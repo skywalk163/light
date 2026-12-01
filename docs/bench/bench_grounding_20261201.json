@@ -1,0 +1,18 @@
+{
+ "schema_version": 1,
+ "probe": "T-0588 bench grounding",
+ "tasks": 123,
+ "contains_total": 194,
+ "contains_sha256": "d34166aea1f341a081c2b43e5abd3054bfebbecf226d6987ee0c60e4526252cd",
+ "grounded_by_distribution": {
+  "prompt": 55,
+  "spec_keyword": 79,
+  "spec_stdlib": 33,
+  "fixture": 1,
+  "explicit_contract": 26
+ },
+ "real_model_rerun": {
+  "status": "未跑",
+  "reason": "DeepSeek 官方端点返回 402 Insufficient Balance；未使用 stub 替代，未把配置伪影计入语言缺陷。"
+ }
+}
