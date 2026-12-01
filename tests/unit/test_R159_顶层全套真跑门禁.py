@@ -129,26 +129,6 @@ _基线文件名 = 'e_顶层全套基线.json'
 # 全部为「断言/语义/环境类」合法失败；**import 类失败无常规欠账通道，直接红**。
 _已知欠账 = {
     # ── phase4 / phase13：纯光明腿（.light）实现与 .py 契约的行为差异 ──
-    'tests/test_stdlib_phase4.py::Test编码解码::test_Base64': (
-        '纯光明腿无 bytes 类型：Base64二进制 回路返 str（本机实测 AssertionError: '
-        "'hello' != b'hello'）；stdlib/编码解码.light 与 .py 契约差异",
-        'R157-B _已知欠账 承接 / _R157_B线交付报告.md §3',
-        '2026-11-30'),
-    'tests/test_stdlib_phase4.py::Test编码解码::test_二进制十六进制转换': (
-        '二进制十六进制转换走 .light 腿，字节序列以串表示致 ord() 收到 int'
-        '（本机实测 TypeError: ord() expected string of length 1, but int found）',
-        'R157-B _已知欠账 承接 / _R157_B线交付报告.md §3',
-        '2026-11-30'),
-    'tests/test_stdlib_phase4.py::Test编码解码::test_字符集转换': (
-        '字符集转换 对 GBK 数据返 str 无 .decode（codecs 依赖按能力边界占位）'
-        '（本机实测 AttributeError: str has no attribute decode）',
-        'R157-B _已知欠账 承接 / _R157_B线交付报告.md §3',
-        '2026-11-30'),
-    'tests/test_stdlib_phase4.py::Test编码解码::test_字节字符串转换': (
-        '字节字符串转换返十六进制串而非 bytes 实例（本机实测 AssertionError: '
-        "'68656c6c6f' is not an instance of bytes）",
-        'R157-B _已知欠账 承接 / _R157_B线交付报告.md §3',
-        '2026-11-30'),
     'tests/test_stdlib_phase4.py::Test数据验证::test_验证IP地址': (
         '数据验证.light 验证IP地址 返否（本机实测 AssertionError: False is not true）',
         'R157-B _已知欠账 承接 / _R157_B线交付报告.md §3',
@@ -198,14 +178,6 @@ _已知欠账.update({
 # 到期日，原理由原样保留；对应卡合入时逐条删除 _已知欠账 键销账。
 # 2026-12-31 前仍未销账者必须再次显式重订期并注明原因，不许静默延期。
 _欠账重订 = {
-    'tests/test_stdlib_phase4.py::Test编码解码::test_Base64':
-        ('T-0590（原 R157-B §3）', '2026-12-31'),
-    'tests/test_stdlib_phase4.py::Test编码解码::test_二进制十六进制转换':
-        ('T-0590（原 R157-B §3）', '2026-12-31'),
-    'tests/test_stdlib_phase4.py::Test编码解码::test_字符集转换':
-        ('T-0590（原 R157-B §3）', '2026-12-31'),
-    'tests/test_stdlib_phase4.py::Test编码解码::test_字节字符串转换':
-        ('T-0590（原 R157-B §3）', '2026-12-31'),
     'tests/test_stdlib_phase4.py::Test数据验证::test_验证IP地址':
         ('T-0591（原 R157-B §3）', '2026-12-31'),
     'tests/test_stdlib_phase4.py::Test数据验证::test_验证JSON':
