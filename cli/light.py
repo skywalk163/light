@@ -745,6 +745,18 @@ def cmd_harness(args):
     cmd_run(run_args)
 
 
+def _ensure_native_builtin_aliases():
+    """T-0587：原生编译前安装 `印` → `打印` 兼容别名（幂等）。
+
+    只在 native/llvm-typed 入口调用；src 转译腿、ANTLR 腿与基准 runner 不受影响。
+    """
+    try:
+        from src.c_backend import install_native_builtin_aliases
+    except ImportError:
+        from c_backend import install_native_builtin_aliases
+    install_native_builtin_aliases()
+
+
 def _native_backend_compile(file_path: str, backend: str, out_base: str,
                             opt_level: int, verbose: bool, optimize_size: bool = False):
     """走生产路径把 .light 编成可执行文件，返回 exe 路径
@@ -756,6 +768,7 @@ def _native_backend_compile(file_path: str, backend: str, out_base: str,
     `native` 与 `llvm-typed` 等价，都走 `compile_light_typed`；
     `--backend llvm`（string 腿，引用不存在的 runtime.c）已在 B9 删除，不接受该值。
     """
+    _ensure_native_builtin_aliases()
     try:
         from src.llvm.compiler import compile_light_typed
     except ImportError:
@@ -893,6 +906,7 @@ def cmd_compile(args):
     # 原生后端（native / llvm-typed，同一生产路径：compile_light_typed）。
     # --backend llvm（string 死腿，引用不存在的 runtime.c）已在 B9 S1 2.1 删除。
     if args.backend in ('native', 'llvm-typed'):
+        _ensure_native_builtin_aliases()
         try:
             from src.llvm.compiler import compile_light_typed, get_exe_extension
         except ImportError:
@@ -1525,6 +1539,7 @@ def cmd_pkg(args):
             sys.exit(ret)
 
     elif args.pkg_command == 'native':
+        _ensure_native_builtin_aliases()
         pm = PackageManager(project_root=project_root)
         try:
             output = pm.build_project_native(
