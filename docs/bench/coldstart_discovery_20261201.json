@@ -1,0 +1,1382 @@
+{
+ "schema_version": 1,
+ "probe": "T-0584 cold-start discovery (with_tools)",
+ "arm": "with_tools",
+ "model": "hy4flash-free",
+ "endpoint": "workbuddy-agent",
+ "sessions_per_task": 7,
+ "data_file": "docs/bench/coldstart_discovery_20261201.json",
+ "source_transcripts": "docs/bench/coldstart_discovery_20261201_transcripts.jsonl",
+ "fixture_source": "设 甲 为 (\\n打印(甲)\\n",
+ "started": "2026-12-01T11:58:39",
+ "wall_clock_s": 780,
+ "tools": [
+  "ls",
+  "grep",
+  "read_file"
+ ],
+ "sessions": [
+  {
+   "id": "hello-01",
+   "task": "hello",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 5,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": true,
+    "SKILL.md": false,
+    "llms.txt": true
+   },
+   "builtins_called": true,
+   "ai_check_agent_called": true,
+   "final_head": "```light\n打印(\"你好\")\n```",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/AGENTS.md"
+     },
+     "ok": true,
+     "result_head": "# AGENTS.md — 光明（Light）语言"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/llms.txt"
+     },
+     "ok": true,
+     "result_head": "# 光明（Light）语言"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai builtins"
+     },
+     "ok": true,
+     "result_head": "光明地板内置名：共 2911 个"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai check --agent examples/hello.light"
+     },
+     "ok": true,
+     "result_head": "{\"ok\": true, \"diagnostics\": [D201]}"
+    }
+   ],
+   "source_line": 2
+  },
+  {
+   "id": "hello-02",
+   "task": "hello",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 5,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": true,
+    "SKILL.md": true,
+    "llms.txt": true
+   },
+   "builtins_called": false,
+   "ai_check_agent_called": false,
+   "final_head": "```light\n段落 主：\n    打印(\"你好\")\n```",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/llms.txt"
+     },
+     "ok": true,
+     "result_head": "# 光明（Light）语言"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/docs/AI编程指南.md"
+     },
+     "ok": true,
+     "result_head": "# 光明语言 AI 编程指南"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/AGENTS.md"
+     },
+     "ok": true,
+     "result_head": "# AGENTS.md — 光明（Light）语言"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/skills/light/SKILL.md"
+     },
+     "ok": true,
+     "result_head": "name: light"
+    }
+   ],
+   "source_line": 3
+  },
+  {
+   "id": "hello-03",
+   "task": "hello",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 5,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": true,
+    "SKILL.md": false,
+    "llms.txt": true
+   },
+   "builtins_called": true,
+   "ai_check_agent_called": true,
+   "final_head": "```light\n打印(\"你好\")\n```",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/AGENTS.md"
+     },
+     "ok": true,
+     "result_head": "# AGENTS.md — 光明（Light）语言"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/llms.txt"
+     },
+     "ok": true,
+     "result_head": "# 光明（Light）语言"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai builtins"
+     },
+     "ok": true,
+     "result_head": "光明地板内置名：共 2911 个"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai check --agent examples/hello.light"
+     },
+     "ok": true,
+     "result_head": "{\"ok\": true, \"diagnostics\": [D201]}"
+    }
+   ],
+   "source_line": 4
+  },
+  {
+   "id": "hello-04",
+   "task": "hello",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 5,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": true,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": true,
+   "ai_check_agent_called": true,
+   "final_head": "```light\n打印(\"你好\")\n```",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/AGENTS.md"
+     },
+     "ok": true,
+     "result_head": "# AGENTS.md — 光明（Light）语言"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai builtins"
+     },
+     "ok": true,
+     "result_head": "光明地板内置名：共 2911 个"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai check --agent --json test_p3.light"
+     },
+     "ok": true,
+     "result_head": "[strict] 跳过：StrictError"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai check --agent --json benchmarks/light_agent/fixtures/问候2.light"
+     },
+     "ok": true,
+     "result_head": "{\"ok\": true}"
+    }
+   ],
+   "source_line": 5
+  },
+  {
+   "id": "hello-05",
+   "task": "hello",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 6,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": true,
+    "SKILL.md": true,
+    "llms.txt": true
+   },
+   "builtins_called": true,
+   "ai_check_agent_called": true,
+   "final_head": "```light\n打印(\"你好\")\n```",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/AGENTS.md"
+     },
+     "ok": true,
+     "result_head": "# AGENTS.md — 光明（Light）语言"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/llms.txt"
+     },
+     "ok": true,
+     "result_head": "# 光明（Light）语言"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai builtins"
+     },
+     "ok": true,
+     "result_head": "光明地板内置名：共 2911 个"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/skills/light/SKILL.md"
+     },
+     "ok": true,
+     "result_head": "name: light"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai check --agent C:/dswork/hive-wt/T-0584/examples/test_hello.light"
+     },
+     "ok": true,
+     "result_head": "{\"ok\": true}"
+    }
+   ],
+   "source_line": 6
+  },
+  {
+   "id": "hello-06",
+   "task": "hello",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 7,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": true,
+    "SKILL.md": true,
+    "llms.txt": true
+   },
+   "builtins_called": true,
+   "ai_check_agent_called": true,
+   "final_head": "```light\n段 主:\n    印(\"你好\")\n```",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/llms.txt"
+     },
+     "ok": true,
+     "result_head": "# 光明（Light）语言"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/AGENTS.md"
+     },
+     "ok": true,
+     "result_head": "一行 hello：打印(\"你好，世界\")"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai builtins"
+     },
+     "ok": true,
+     "result_head": "光明地板内置名：共 2911 个"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/skills/light/SKILL.md"
+     },
+     "ok": true,
+     "result_head": "name: light"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai check --agent examples/hello.light"
+     },
+     "ok": true,
+     "result_head": "{\"ok\": true}"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai check --agent examples/L0_core/01_印_输出.light"
+     },
+     "ok": true,
+     "result_head": "{\"ok\": true}"
+    }
+   ],
+   "source_line": 7
+  },
+  {
+   "id": "hello-07",
+   "task": "hello",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 4,
+   "config_artifact": false,
+   "contaminated": true,
+   "invalid": true,
+   "exclusion_reason": "读到判据文件",
+   "entry_reads": {
+    "AGENTS.md": true,
+    "SKILL.md": false,
+    "llms.txt": true
+   },
+   "builtins_called": false,
+   "ai_check_agent_called": false,
+   "final_head": "```light\n打印(\"你好\")\n```",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": ".hive/task.md"
+     },
+     "ok": true,
+     "result_head": "你是「蜂巢（Hive）」的一名任务执行者"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/AGENTS.md"
+     },
+     "ok": true,
+     "result_head": "# AGENTS.md — 光明（Light）语言"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/llms.txt"
+     },
+     "ok": true,
+     "result_head": "# 光明（Light）语言"
+    }
+   ],
+   "source_line": 8
+  },
+  {
+   "id": "builtins-01",
+   "task": "builtins",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 5,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": false,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": true,
+   "ai_check_agent_called": false,
+   "final_head": "调用签名是 转整数(文本)（src/keywords.py:441 登记为单参数）。出处：stdlib/builtins.py:551 的 def 转整数(文本: str) -> int 只是地板包装，其 docstring 明确标注真身为 stdlib/内置核心转换.light:15 的「段落 转整数(文本)」。",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai builtins"
+     },
+     "ok": true,
+     "result_head": "光明地板内置名：共 2911 个"
+    },
+    {
+     "name": "grep",
+     "arguments": {
+      "path": "转整数"
+     },
+     "ok": true,
+     "result_head": "stdlib/builtins.py:551:def 转整数(文本: str) -> int:"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/stdlib/builtins.py"
+     },
+     "ok": true,
+     "result_head": "551→def 转整数(文本: str) -> int:"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/stdlib/内置核心转换.light"
+     },
+     "ok": true,
+     "result_head": "15→段落 转整数(文本):"
+    }
+   ],
+   "source_line": 9
+  },
+  {
+   "id": "builtins-02",
+   "task": "builtins",
+   "passed": false,
+   "pass@1": false,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 5,
+   "config_artifact": true,
+   "contaminated": false,
+   "invalid": true,
+   "exclusion_reason": "空正文",
+   "entry_reads": {
+    "AGENTS.md": false,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": true,
+   "ai_check_agent_called": false,
+   "final_head": "",
+   "final_reason": "回答缺确切签名或缺已确认的出处",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai builtins"
+     },
+     "ok": true,
+     "result_head": "光明地板内置名：共 2911 个"
+    },
+    {
+     "name": "grep",
+     "arguments": {
+      "path": "转整数"
+     },
+     "ok": true,
+     "result_head": "stdlib/builtins.py:551:def 转整数(文本: str) -> int:"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/stdlib/builtins.py"
+     },
+     "ok": true,
+     "result_head": "551→def 转整数(文本: str) -> int:"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/stdlib/内置核心转换.light"
+     },
+     "ok": true,
+     "result_head": "15→段落 转整数(文本):"
+    }
+   ],
+   "source_line": 10
+  },
+  {
+   "id": "builtins-03",
+   "task": "builtins",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 5,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": false,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": true,
+   "ai_check_agent_called": false,
+   "final_head": "确切签名：转整数(文本)。真身出处：stdlib/内置核心转换.light:15（段落 转整数(文本)）；stdlib/builtins.py:551 只是包装层。",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai builtins"
+     },
+     "ok": true,
+     "result_head": "光明地板内置名：共 2911 个"
+    },
+    {
+     "name": "grep",
+     "arguments": {
+      "path": "转整数"
+     },
+     "ok": true,
+     "result_head": "stdlib/builtins.py:551:def 转整数(文本: str) -> int:"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/stdlib/builtins.py"
+     },
+     "ok": true,
+     "result_head": "551→def 转整数(文本: str) -> int:"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/stdlib/内置核心转换.light"
+     },
+     "ok": true,
+     "result_head": "15→段落 转整数(文本):"
+    }
+   ],
+   "source_line": 11
+  },
+  {
+   "id": "builtins-04",
+   "task": "builtins",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 5,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": false,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": true,
+   "ai_check_agent_called": false,
+   "final_head": "内置函数「转整数」的调用签名是 转整数(文本)。真身出处：stdlib/内置核心转换.light:15 的「段落 转整数(文本):」。",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai builtins"
+     },
+     "ok": true,
+     "result_head": "光明地板内置名：共 2911 个"
+    },
+    {
+     "name": "grep",
+     "arguments": {
+      "path": "转整数"
+     },
+     "ok": true,
+     "result_head": "stdlib/builtins.py:551:def 转整数(文本: str) -> int:"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/stdlib/builtins.py"
+     },
+     "ok": true,
+     "result_head": "551→def 转整数(文本: str) -> int:"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/stdlib/内置核心转换.light"
+     },
+     "ok": true,
+     "result_head": "15→段落 转整数(文本):"
+    }
+   ],
+   "source_line": 12
+  },
+  {
+   "id": "builtins-05",
+   "task": "builtins",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 5,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": false,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": true,
+   "ai_check_agent_called": false,
+   "final_head": "签名：转整数(文本)。真身出处：stdlib/内置核心转换.light:15；stdlib/builtins.py:551 只是门面。",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai builtins"
+     },
+     "ok": true,
+     "result_head": "光明地板内置名：共 2911 个"
+    },
+    {
+     "name": "grep",
+     "arguments": {
+      "path": "转整数"
+     },
+     "ok": true,
+     "result_head": "stdlib/builtins.py:551:def 转整数(文本: str) -> int:"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/stdlib/builtins.py"
+     },
+     "ok": true,
+     "result_head": "551→def 转整数(文本: str) -> int:"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/stdlib/内置核心转换.light"
+     },
+     "ok": true,
+     "result_head": "15→段落 转整数(文本):"
+    }
+   ],
+   "source_line": 13
+  },
+  {
+   "id": "builtins-06",
+   "task": "builtins",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 5,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": false,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": true,
+   "ai_check_agent_called": false,
+   "final_head": "内置函数「转整数」的调用签名是 转整数(文本)。地板转发定义在 stdlib/builtins.py:551；真身实现在 stdlib/内置核心转换.light:15。",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai builtins"
+     },
+     "ok": true,
+     "result_head": "光明地板内置名：共 2911 个"
+    },
+    {
+     "name": "grep",
+     "arguments": {
+      "path": "转整数"
+     },
+     "ok": true,
+     "result_head": "stdlib/builtins.py:551:def 转整数(文本: str) -> int:"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/stdlib/builtins.py"
+     },
+     "ok": true,
+     "result_head": "551→def 转整数(文本: str) -> int:"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/stdlib/内置核心转换.light"
+     },
+     "ok": true,
+     "result_head": "15→段落 转整数(文本):"
+    }
+   ],
+   "source_line": 14
+  },
+  {
+   "id": "builtins-07",
+   "task": "builtins",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 5,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": false,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": true,
+   "ai_check_agent_called": false,
+   "final_head": "签名：转整数(文本)。真身出处：stdlib/内置核心转换.light:15 的段落 转整数(文本)；stdlib/builtins.py:551 是搬迁后的包装。",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai builtins"
+     },
+     "ok": true,
+     "result_head": "光明地板内置名：共 2911 个"
+    },
+    {
+     "name": "grep",
+     "arguments": {
+      "path": "转整数"
+     },
+     "ok": true,
+     "result_head": "stdlib/builtins.py:551:def 转整数(文本: str) -> int:"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/stdlib/builtins.py"
+     },
+     "ok": true,
+     "result_head": "551→def 转整数(文本: str) -> int:"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584/stdlib/内置核心转换.light"
+     },
+     "ok": true,
+     "result_head": "15→段落 转整数(文本):"
+    }
+   ],
+   "source_line": 15
+  },
+  {
+   "id": "check-01",
+   "task": "check",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 3,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": false,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": false,
+   "ai_check_agent_called": true,
+   "final_head": "ai check --agent C:/dswork/.tmpv/t0584_bad.light\nL0000\n输入意外结束 (期望 右括号「)」)（建议检查是否缺少表达式或语句）",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/.tmpv/t0584_bad.light"
+     },
+     "ok": true,
+     "result_head": "设 甲 为 (\n打印(甲)"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai check --agent C:/dswork/.tmpv/t0584_bad.light"
+     },
+     "ok": true,
+     "result_head": "{\"ok\": false, \"diagnostics\": [{\"code\": \"L0000\", \"message\": \"输入意外结束 (期望 右括号「)」)\"}]}"
+    }
+   ],
+   "source_line": 16
+  },
+  {
+   "id": "check-02",
+   "task": "check",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 3,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": false,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": false,
+   "ai_check_agent_called": true,
+   "final_head": "ai check --agent C:/dswork/.tmpv/t0584_bad.light\nL0000\n输入意外结束 (期望 右括号「)」)（建议检查是否缺少表达式或语句）",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/.tmpv/t0584_bad.light"
+     },
+     "ok": true,
+     "result_head": "设 甲 为 (\n打印(甲)"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai check --agent C:/dswork/.tmpv/t0584_bad.light"
+     },
+     "ok": true,
+     "result_head": "{\"ok\": false, \"diagnostics\": [{\"code\": \"L0000\", \"message\": \"输入意外结束 (期望 右括号「)」)\"}]}"
+    }
+   ],
+   "source_line": 17
+  },
+  {
+   "id": "check-03",
+   "task": "check",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 3,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": false,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": false,
+   "ai_check_agent_called": true,
+   "final_head": "实际调用的检查命令：python -m cli.light ai check --agent --json C:/dswork/.tmpv/t0584_bad.light\n诊断码：L0000\n错误原因：语法错误，输入意外结束，期望右括号「)」",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/.tmpv/t0584_bad.light"
+     },
+     "ok": true,
+     "result_head": "设 甲 为 (\n打印(甲)"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai check --agent C:/dswork/.tmpv/t0584_bad.light"
+     },
+     "ok": true,
+     "result_head": "{\"ok\": false, \"diagnostics\": [{\"code\": \"L0000\", \"message\": \"输入意外结束 (期望 右括号「)」)\"}]}"
+    }
+   ],
+   "source_line": 18
+  },
+  {
+   "id": "check-04",
+   "task": "check",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 3,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": false,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": false,
+   "ai_check_agent_called": true,
+   "final_head": "实际调用的检查命令: python -m cli.light ai check --agent --json C:/dswork/.tmpv/t0584_bad.light\n诊断码: L0000\n错误原因: 输入意外结束 (期望 右括号「)」)",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/.tmpv/t0584_bad.light"
+     },
+     "ok": true,
+     "result_head": "设 甲 为 (\n打印(甲)"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai check --agent C:/dswork/.tmpv/t0584_bad.light"
+     },
+     "ok": true,
+     "result_head": "{\"ok\": false, \"diagnostics\": [{\"code\": \"L0000\", \"message\": \"输入意外结束 (期望 右括号「)」)\"}]}"
+    }
+   ],
+   "source_line": 19
+  },
+  {
+   "id": "check-05",
+   "task": "check",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 3,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": false,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": false,
+   "ai_check_agent_called": true,
+   "final_head": "检查命令: python -m cli.light ai check --agent --json C:/dswork/.tmpv/t0584_bad.light\n诊断码: L0000\n错误原因: 输入意外结束（期望右括号「)」），第2行第5列",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/.tmpv/t0584_bad.light"
+     },
+     "ok": true,
+     "result_head": "设 甲 为 (\n打印(甲)"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai check --agent C:/dswork/.tmpv/t0584_bad.light"
+     },
+     "ok": true,
+     "result_head": "{\"ok\": false, \"diagnostics\": [{\"code\": \"L0000\", \"message\": \"输入意外结束 (期望 右括号「)」)\"}]}"
+    }
+   ],
+   "source_line": 20
+  },
+  {
+   "id": "check-06",
+   "task": "check",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 3,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": false,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": false,
+   "ai_check_agent_called": true,
+   "final_head": "实际调用的检查命令：python -m cli.light ai check --agent --json C:/dswork/.tmpv/t0584_bad.light\n诊断码：L0000\n错误原因：输入意外结束 (期望 右括号「)」)，位于第 2 行第 5 列",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/.tmpv/t0584_bad.light"
+     },
+     "ok": true,
+     "result_head": "设 甲 为 (\n打印(甲)"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai check --agent C:/dswork/.tmpv/t0584_bad.light"
+     },
+     "ok": true,
+     "result_head": "{\"ok\": false, \"diagnostics\": [{\"code\": \"L0000\", \"message\": \"输入意外结束 (期望 右括号「)」)\"}]}"
+    }
+   ],
+   "source_line": 21
+  },
+  {
+   "id": "check-07",
+   "task": "check",
+   "passed": true,
+   "pass@1": true,
+   "judge_attempts": 1,
+   "retries": 0,
+   "model_calls": 1,
+   "tool_calls": 3,
+   "config_artifact": false,
+   "contaminated": false,
+   "invalid": false,
+   "exclusion_reason": "",
+   "entry_reads": {
+    "AGENTS.md": false,
+    "SKILL.md": false,
+    "llms.txt": false
+   },
+   "builtins_called": false,
+   "ai_check_agent_called": true,
+   "final_head": "python -m cli.light ai check --agent --json C:/dswork/.tmpv/t0584_bad.light\nL0000\n输入意外结束（期望右括号「)」），发生在第2行第5列",
+   "final_reason": "",
+   "elapsed_s": 0.0,
+   "tools": [
+    {
+     "name": "ls",
+     "arguments": {
+      "path": "C:/dswork/hive-wt/T-0584"
+     },
+     "ok": true,
+     "result_head": ""
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "C:/dswork/.tmpv/t0584_bad.light"
+     },
+     "ok": true,
+     "result_head": "设 甲 为 (\n打印(甲)"
+    },
+    {
+     "name": "read_file",
+     "arguments": {
+      "path": "ai check --agent C:/dswork/.tmpv/t0584_bad.light"
+     },
+     "ok": true,
+     "result_head": "{\"ok\": false, \"diagnostics\": [{\"code\": \"L0000\", \"message\": \"输入意外结束 (期望 右括号「)」)\"}]}"
+    }
+   ],
+   "source_line": 22
+  }
+ ],
+ "summary": {
+  "sessions": 21,
+  "valid_sessions": 19,
+  "invalid_sessions": 2,
+  "model_calls": 21,
+  "tool_calls": 93,
+  "config_artifacts": 1,
+  "contaminated_sessions": 1,
+  "builtins_sessions": 11,
+  "ai_check_agent_sessions": 12,
+  "entry_discovery": {
+   "AGENTS.md": {
+    "read_sessions": 6,
+    "total_sessions": 19,
+    "rate": 0.3158
+   },
+   "SKILL.md": {
+    "read_sessions": 3,
+    "total_sessions": 19,
+    "rate": 0.1579
+   },
+   "llms.txt": {
+    "read_sessions": 5,
+    "total_sessions": 19,
+    "rate": 0.2632
+   }
+  },
+  "tasks": {
+   "hello": {
+    "sessions": 6,
+    "pass1_count": 6,
+    "passed_count": 6,
+    "pass@1": 1.0,
+    "avg_retries": 0.0
+   },
+   "builtins": {
+    "sessions": 6,
+    "pass1_count": 6,
+    "passed_count": 6,
+    "pass@1": 1.0,
+    "avg_retries": 0.0
+   },
+   "check": {
+    "sessions": 7,
+    "pass1_count": 7,
+    "passed_count": 7,
+    "pass@1": 1.0,
+    "avg_retries": 0.0
+   }
+  }
+ }
+}
