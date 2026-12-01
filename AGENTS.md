@@ -33,6 +33,7 @@
 | `light ai card` | 输出精简速查卡；`--full` 出完整版 |
 | `light ai check --json 文件.light` | 机器可读诊断：stdout 单个 JSON，退出码 0 干净 / 1 有 error / 2 用法错 |
 | `light ai snippets` | 列出片段模板，`light ai snippets 变量-整数` 看单个 |
+| `light ai builtins --json 转整数` | 机器可查的内置/标准库名；拼错时给最近名（`整数` → `转整数`） |
 | `light 运行 文件.light` | 解释执行 |
 
 没装 `light` 命令时，把 `light` 换成 `python cli/light.py`，子命令不变。
@@ -55,6 +56,7 @@
 ## 别做
 
 - 别按 Python 惯性写 `def`、`if`、`for`；值只写 `真`/`假`/`空`（`True`/`None` 即使能跑也不用）。
+- 赋值只写 `设 名 为 值`；别发明 `令` / `赋予` / `设定`（会被当普通标识符，`当` 循环里可能死转，0.4.3 起报 D122）。
 - 别用 `&&`、`||`、`+=`；逻辑用 `且`/`或`/`非`，累加用 `加上`。
 - 列表追加统一写 `列表.追加(项)`，别用 `追加(列表, 项)` 的函数式写法。
 - 别新增第三方依赖，也别为了通过检查放宽判据。
@@ -68,4 +70,4 @@
 - `docs/MVP_SURFACE.md` —— 最小可用面，先写这些保过
 - `light ai snippets` —— 现成模板，改占位符就行
 
-三层语法卡按需现出：`light ai card`（compact）、`light ai card --full`（全量）。静态副本随 T-0459 落地，届时以此为准。
+三层语法卡按需现出：`light ai card`（compact）、`light ai card --level standard`、`light ai card --full`（索引页）。静态副本已随 T-0459 落到 `docs/ai/{compact,standard,README}.md`，与生成器逐字一致；0.4.3 起卡内诊断条目与 `spec/light.spec.json` 同源（19 条 L 码 + 25 条 D 码）。

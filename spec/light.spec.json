@@ -1,16 +1,16 @@
 {
   "spec": "light.spec.json",
   "schema_version": 1,
-  "version": "0.4.2",
+  "version": "0.4.3",
   "generated_by": "spec/build_spec.py",
   "generated_from": {
     "说明": "按文件内容取 sha256[:16]；不存 commit，合并后内容不变则 --check 仍绿",
     "文件": {
       "src/keywords.py": "897deee0b468ad5a",
-      "src/lexer.py": "9957b09afd79730e",
-      "src/code_generator.py": "6617d695d233ce0c",
-      "src/version.py": "2c447479a1cf0d97",
-      "src/diagnostics/registry.py": "cbb004f3ec8c38a6",
+      "src/lexer.py": "f69d1435607f2870",
+      "src/code_generator.py": "b7118ebe9640acb7",
+      "src/version.py": "e4832e5af80da4be",
+      "src/diagnostics/registry.py": "33ff3c9254d693ed",
       "docs/language/l0-core.md": "1926890baf209e7f",
       "docs/language/keywords.md": "b733e94dec5a570c",
       "docs/language/l1-l2-style.md": "411f303cc6b613a6",
@@ -21609,6 +21609,206 @@
       "severity": "warning",
       "provisional": true,
       "source": "docs/AI编程指南.md:919-922"
+    },
+    {
+      "code": "D101",
+      "title": "用 def / function 定义函数",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:621-632（六、错误 1）"
+    },
+    {
+      "code": "D102",
+      "title": "用 if 写条件",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:634-645（六、错误 2）"
+    },
+    {
+      "code": "D103",
+      "title": "用 elif 写多分支",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:634-645（六、错误 2）"
+    },
+    {
+      "code": "D104",
+      "title": "用 else 写兜底分支",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:634-645（六、错误 2）"
+    },
+    {
+      "code": "D105",
+      "title": "用 for … in … 写遍历",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:634-645（六、错误 2）"
+    },
+    {
+      "code": "D106",
+      "title": "用 while 写循环",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:634-645（六、错误 2）"
+    },
+    {
+      "code": "D107",
+      "title": "用 return 返回值",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:621-632（六、错误 1）、§2.4"
+    },
+    {
+      "code": "D108",
+      "title": "布尔/空值写成 True / False / None",
+      "stage": "语法",
+      "severity": "warning",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:647-658（六、错误 3）"
+    },
+    {
+      "code": "D109",
+      "title": "逻辑运算符写成 && / || / !",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:660-669（六、错误 4）、§2.2"
+    },
+    {
+      "code": "D110",
+      "title": "逻辑运算符写成 and / or / not",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:660-669（六、错误 4）、§2.2"
+    },
+    {
+      "code": "D111",
+      "title": "用 新建列表() / 新建字典() 创建空容器",
+      "stage": "语法",
+      "severity": "warning",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:671-679（六、错误 5）、§2.1"
+    },
+    {
+      "code": "D112",
+      "title": "用 Python 的 list() / dict() 创建容器",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:671-679（六、错误 5）、§2.1"
+    },
+    {
+      "code": "D113",
+      "title": "列表追加写成函数调用 追加(列表, 项)",
+      "stage": "语法",
+      "severity": "warning",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:681-688（六、错误 6）"
+    },
+    {
+      "code": "D114",
+      "title": "遍历语句里用了推导式介词 之",
+      "stage": "语法",
+      "severity": "warning",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:690-699（六、错误 7）、§2.3"
+    },
+    {
+      "code": "D115",
+      "title": "字符串用单引号",
+      "stage": "语法",
+      "severity": "warning",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:701-708（六、错误 8）、:924-925"
+    },
+    {
+      "code": "D116",
+      "title": "构造函数写成 __init__",
+      "stage": "语法",
+      "severity": "warning",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:710-720（六、错误 9）"
+    },
+    {
+      "code": "D117",
+      "title": "实例属性没写 己.",
+      "stage": "语法",
+      "severity": "warning",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:722-733（六、错误 10）"
+    },
+    {
+      "code": "D118",
+      "title": "导入用英文模块名",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:735-742（六、错误 11）、§2.6"
+    },
+    {
+      "code": "D119",
+      "title": "输出用 print 而不是 打印",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:744-751（六、错误 12）"
+    },
+    {
+      "code": "D120",
+      "title": "用 lambda 写匿名函数",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:753-768（六、错误 13）"
+    },
+    {
+      "code": "D121",
+      "title": "用 with 管理资源",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/AI编程指南.md:770-786（六、错误 14）"
+    },
+    {
+      "code": "D122",
+      "title": "臆造赋值关键字（令 / 赋予 / 设定…）",
+      "stage": "语法",
+      "severity": "error",
+      "provisional": false,
+      "source": "docs/bench/AI友好度_20261126.md:60,85（LA-001：令 x 为 1 → 死循环超时）"
+    },
+    {
+      "code": "D201",
+      "title": "别名写法（非工程体）",
+      "stage": "语法",
+      "severity": "warning",
+      "provisional": false,
+      "source": "cli/light.py:_STRICT_CODE_BY_KIND；src/ai_strict.py"
+    },
+    {
+      "code": "D202",
+      "title": "中文标点混用",
+      "stage": "语法",
+      "severity": "warning",
+      "provisional": false,
+      "source": "cli/light.py:_STRICT_CODE_BY_KIND；src/ai_strict.py"
+    },
+    {
+      "code": "D203",
+      "title": "省略类型标注",
+      "stage": "语法",
+      "severity": "warning",
+      "provisional": false,
+      "source": "cli/light.py:_STRICT_CODE_BY_KIND；src/ai_strict.py"
     }
   ]
 }

@@ -865,6 +865,7 @@ def build_diagnostics() -> list[dict]:
     if not registry_path.is_file():
         return []
     _ensure_src_on_path()
+    from ai_pyisms import code_info
     from diagnostics import registry
 
     out = []
@@ -876,6 +877,32 @@ def build_diagnostics() -> list[dict]:
             "severity": rule.severity,
             "provisional": rule.provisional,
             "source": rule.source,
+        })
+    # T-0540（0.4.3）：D1xx / D2xx 也是 agent 消费的诊断码，必须与 L 码同处
+    # spec/light.spec.json 这一个事实源（AGENTS.md 的「所有事实的单一来源」）。
+    # D1xx 的标题/出处从 ai_pyisms.CodeInfo 取；D2xx 由 cli/light.py 的
+    # `_STRICT_CODE_BY_KIND` 落码，出处固定指到那张映射与检测器。
+    for code, spec in registry.PYISM_DIAGNOSTICS.items():
+        out.append({
+            "code": code,
+            "title": spec.message,
+            "stage": "语法",
+            "severity": spec.severity,
+            "provisional": False,
+            "source": code_info(code).docs,
+        })
+    for code, title, source in (
+        ("D201", "别名写法（非工程体）", "cli/light.py:_STRICT_CODE_BY_KIND；src/ai_strict.py"),
+        ("D202", "中文标点混用", "cli/light.py:_STRICT_CODE_BY_KIND；src/ai_strict.py"),
+        ("D203", "省略类型标注", "cli/light.py:_STRICT_CODE_BY_KIND；src/ai_strict.py"),
+    ):
+        out.append({
+            "code": code,
+            "title": title,
+            "stage": "语法",
+            "severity": "warning",
+            "provisional": False,
+            "source": source,
         })
     return out
 

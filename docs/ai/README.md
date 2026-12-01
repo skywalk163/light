@@ -1,4 +1,4 @@
-光明语法卡索引(full) v0.4.2
+光明语法卡索引(full) v0.4.3
 版本真源:src/version.py;事实真源:spec/light.spec.json
 三层速查卡(docs/ai/):
 - docs/ai/compact.md:≤300字开机卡(agent prompt 默认嵌入这层)

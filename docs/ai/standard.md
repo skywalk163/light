@@ -1,7 +1,7 @@
-光明v0.4.2语法卡(standard)
+光明v0.4.3语法卡(standard)
 事实来源:spec/light.spec.json(keywords/l0_core/stdlib/operators/diagnostics),版本真源:src/version.py
 ════compact 层════
-光明v0.4.2速查(compact)
+光明v0.4.3速查(compact)
 【6条硬规则】
 1.读取(x)编译成input(x)等stdin,读文件用读取文件
 2.print改打印;冒号必选,块靠缩进
@@ -45,7 +45,7 @@
   数学统计:均值/中位数/众数/众数单个/方差/标准差/极差/四分位数
   随机:随机整数/随机浮点/随机选择/随机选择权重/随机洗牌/随机抽样
   JSON:解析JSON/序列化JSON/美化JSON/读取JSON文件/写入JSON文件/生成JSON
-════暗坑(共19条,来自 spec diagnostics,一行一条)════
+════暗坑(共44条,来自 spec diagnostics,一行一条)════
 L1001 用 def/function 定义函数
 L1002 用英文控制流关键字 if/for/while
 L1003 逻辑运算符写成 && / || / !
@@ -65,3 +65,28 @@ L4002 用英文模块名或英文内置名
 L5001 原生后端暂不支持该语句/表达式
 L5002 类系统在 SRC 后端不兼容
 L5003 原生腿容器跨段变异不生效
+D101 用 def / function 定义函数
+D102 用 if 写条件
+D103 用 elif 写多分支
+D104 用 else 写兜底分支
+D105 用 for … in … 写遍历
+D106 用 while 写循环
+D107 用 return 返回值
+D108 布尔/空值写成 True / False / None
+D109 逻辑运算符写成 && / || / !
+D110 逻辑运算符写成 and / or / not
+D111 用 新建列表() / 新建字典() 创建空容器
+D112 用 Python 的 list() / dict() 创建容器
+D113 列表追加写成函数调用 追加(列表, 项)
+D114 遍历语句里用了推导式介词 之
+D115 字符串用单引号
+D116 构造函数写成 __init__
+D117 实例属性没写 己.
+D118 导入用英文模块名
+D119 输出用 print 而不是 打印
+D120 用 lambda 写匿名函数
+D121 用 with 管理资源
+D122 臆造赋值关键字（令 / 赋予 / 设定…）
+D201 别名写法（非工程体）
+D202 中文标点混用
+D203 省略类型标注

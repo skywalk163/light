@@ -480,7 +480,11 @@ def test_diagnostics_match_registry():
         assert codes == []
         return
     from diagnostics import registry
-    assert set(codes) == set(registry.all_codes())
+    # T-0540（0.4.3）：L 码（编译器归因）+ D1xx（源码静态扫描）+ D2xx（strict 非规范
+    # 写法）都是 agent 要消费的诊断码，必须同处 spec 这一个事实源。
+    expected = set(registry.all_codes()) | set(registry.all_pyism_codes()) \
+        | {"D201", "D202", "D203"}
+    assert set(codes) == expected
     assert len(codes) == len(set(codes)), "诊断码重复"
 
 
