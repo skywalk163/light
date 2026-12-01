@@ -27,9 +27,9 @@ rc != 0 即红），但它的文档字符串里明文登记了一个更深的洞
        （`_已知欠账[节点ID] = (理由, issue, 到期日)`，**过期自动红**，R153 体例）。
   4. **静态吞点**：命令式 `pytest.xfail()` 若位于 `except (ImportError|ModuleNotFoundError|
      NameError|Exception)` 处理器内，属 `--runxfail` **无法透视**的吞并（except 先把异常
-     接走，动态层只看到下游二次失败）——必须登记欠账，否则红。活样本：
-     `tests/test_distributed_eval_light.py::_过A1缺口`（except NameError → xfail，
-     吞掉「时间格式化 转译腿零映射」的 NameError）。
+     接走，动态层只看到下游二次失败）——必须登记欠账，否则红。
+     （T-0594 收口：原活样本 `tests/test_distributed_eval_light.py::_过A1缺口` 已拆除；
+     检测器的正向反跑样本改为 `test_枚举覆盖顶层全部xfail构造` 里的隔离探针。）
 * **不做（明确边界）**：
   - 不跑顶层**非 xfail** 用例（「顶层全套真跑」耗时太长，属 E 线候选，任务书 §1.6）；
   - 不改 / 不删任何现有 xfail marker（只诊断 + 登记，修不修由业主裁）；
@@ -109,13 +109,9 @@ _已知欠账 = {
         '见交付报告「新发现」D9 跨平台分叉',
         '_R157_并行任务书.md B 线 / _R157_B线交付报告.md §4 新发现',
         '2026-11-30'),
-    # ── 静态吞点：命令式 xfail 位于 except NameError 内，--runxfail 无法透视 ──
-    'tests/test_distributed_eval_light.py::_过A1缺口': (
-        '静态吞点：pytest.xfail() 位于 except NameError 处理器内（A1 缺口：节点网络.light '
-        '调 时间格式化，转译腿零映射 → NameError 被吞成 xfail，下游只见 TypeError）。'
-        '待 A1 在 src/code_generator.py 补映射后自动转绿；本键为静态登记，非节点 ID',
-        '_R157_并行任务书.md B 线 / _R157_B线交付报告.md §3',
-        '2026-11-30'),
+    # T-0594 已销账：静态吞点 tests/test_distributed_eval_light.py::_过A1缺口 已拆除
+    # （A1 的 `时间格式化` 转译腿映射落在 src/code_generator.py，测试改为真断言）。
+    # 静态吞点检测的反跑样本改在 test_枚举覆盖顶层全部xfail构造 里用隔离探针自证。
 }
 
 # ── 2026-12-01 重订期：原 2026-11-30 到期 → 2026-12-31 ───────────────────────
@@ -131,8 +127,7 @@ _欠账重订 = {
         ('T-0592（原 R157-B §3）', '2026-12-31'),
     'tests/test_path_guard_light.py::Test对抗用例_D9::test_链接指向沙箱外时经过链接的子路径也被拒_附变异反跑':
         ('T-0593（原 R157-B §4 新发现）', '2026-12-31'),
-    'tests/test_distributed_eval_light.py::_过A1缺口':
-        ('T-0594（原 R157-B §3 静态吞点）', '2026-12-31'),
+    # T-0594 已销账：_过A1缺口 键与吞点一起拆除，本表不再重订期。
 }
 for _键, (_新来源, _新到期) in _欠账重订.items():
     _理由, _, _ = _已知欠账[_键]
@@ -462,8 +457,7 @@ def _跑门禁(仅这些节点=None, 超时=900, 根=None):
     欠账问题 = {k: _检查欠账条目(v) for k, v in _已知欠账.items()
                 if _检查欠账条目(v)}
     # 反向：登记了但枚举里已不存在的节点（销账未清清单）——提示不拦
-    僵尸欠账 = sorted(set(_已知欠账) - 节点们
-                     - {'tests/test_distributed_eval_light.py::_过A1缺口'})
+    僵尸欠账 = sorted(set(_已知欠账) - 节点们)
 
     if 枚举['无法解析']:
         raise AssertionError(
@@ -532,11 +526,45 @@ def test_枚举覆盖顶层全部xfail构造():
         文件 = 节点ID.split('::')[0]
         assert 文件.startswith('tests/') and 文件.endswith('.py'), 节点ID
         assert os.path.exists(os.path.join(_REPO, 文件)), '节点 ID 指向不存在的文件：%s' % 节点ID
-    # 活样本：_过A1缺口 必须被判为静态吞点（except NameError）
-    吞点描述 = ['tests/%s::%s' % (位置.split(':')[0], 函数名)
-                for 位置, 函数名, _ in 枚举['吞点']]
-    assert 'tests/test_distributed_eval_light.py::_过A1缺口' in 吞点描述, \
-        '活吞点 _过A1缺口 没被抓到——吞点检测坏了：%s' % 吞点描述
+    # 静态吞点检测必须有牙。T-0594 之前靠「活样本」_过A1缺口；该吞点已拆除，
+    # 改在隔离目录注入一个「except NameError → pytest.xfail」探针反跑：
+    # 再造一个同款吞点，检测器必须仍能抓到（不靠仓里留一个真吞点当测试夹具）。
+    探针文件 = 'test_R157B_吞点探针_自动清理.py'
+    隔离根 = tempfile.mkdtemp(prefix='r157b_吞点隔离_')
+    探针路径 = os.path.join(隔离根, 探针文件)
+    内容 = (
+        '# -*- coding: utf-8 -*-\n'
+        '"""R157-B 静态吞点检测反跑探针（临时存在数秒，finally 强制删除）。"""\n'
+        'import pytest\n'
+        '\n'
+        '\n'
+        'def _假吞点(名):\n'
+        '    try:\n'
+        '        return 名()\n'
+        '    except NameError as e:\n'
+        '        pytest.xfail("探针：这条必须被判静态吞点：%s" % e)\n'
+        '\n'
+        '\n'
+        'def test_假吞点探针():\n'
+        '    _假吞点(None)\n'
+    )
+    try:
+        with open(探针路径, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(内容)
+        探针枚举 = _枚举xfail(隔离根)
+        吞点描述 = ['%s::%s' % (位置.split(':')[0], 函数名)
+                    for 位置, 函数名, _ in 探针枚举['吞点']]
+        assert 探针文件 + '::_假吞点' in 吞点描述, \
+            '静态吞点检测没抓到隔离探针——检测器坏了：%s' % 吞点描述
+        assert not 探针枚举['无法解析'], \
+            '隔离探针有无法解析的调用点：%s' % 探针枚举['无法解析']
+    finally:
+        if os.path.exists(探针路径):
+            os.remove(探针路径)
+        shutil.rmtree(隔离根, ignore_errors=True)
+    # 仓内现状：真实 tests/ 顶层不再有静态吞点（T-0594 收口后应为空）
+    assert not 枚举['吞点'], \
+        'tests/ 顶层仍有未登记的静态吞点：%s' % (枚举['吞点'],)
 
 
 def test_欠账清单条目字段完整():
