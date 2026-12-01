@@ -1,6 +1,6 @@
 # 光明（Light）语言
 
-> 中文关键字编程语言，v0.4.3。解释器用 Python 实现，CLI 提供 `run` / `ai check` / `ai card` / `ai builtins`，事实以 `spec/light.spec.json` 为准。
+> 中文关键字编程语言，v0.4.4。解释器用 Python 实现，CLI 提供 `run` / `ai check` / `ai card` / `ai builtins`，事实以 `spec/light.spec.json` 为准。
 
 光明（Light）用中文写代码：`如果`、`遍历`、`段落`、`返回`、`设`，块靠缩进，冒号必选。本文件只列权威入口，不含教程正文。
 

@@ -6,14 +6,14 @@
 """
 
 # 版本号
-__version__ = "0.4.3"
-VERSION = "0.4.3"
+__version__ = "0.4.4"
+VERSION = "0.4.4"
 VERSION_MAJOR = 0
 VERSION_MINOR = 4
-VERSION_PATCH = 3
+VERSION_PATCH = 4
 
 # 版本名称
-VERSION_NAME = "v0.4.3 Agent 友善版"
+VERSION_NAME = "v0.4.4 Agent 友善版收口"
 
 # 发布日期
 RELEASE_DATE = "2026-12-01"

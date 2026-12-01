@@ -1,6 +1,6 @@
 # 光明（LightLang）用户手册
 
-**版本**: v0.4.3  
+**版本**: v0.4.4  
 **日期**: 2026-11-15
 
 ---
@@ -77,16 +77,33 @@ light --version
 
 ### 3.1 运行光明程序
 
+CLI 用**子命令**，不是把选项直接挂在文件名后面（`light 程序.light --native` 这类 0.4.2 之前的写法已失效）。
+`run` / `compile` / `check` 分别有中文别名 `运行` / `编译` / `检查`。
+
 ```bash
-# 直接运行
-light 程序.light
+# 解释执行（默认 src 转译腿，无需额外依赖）
+light run 程序.light
+light 运行 程序.light
 
-# 生成 Python 代码但不执行
-light 程序.light --emit-python
+# 只做语法/类型检查，不执行
+light check 程序.light
 
-# 编译为可执行文件
-light 程序.light --native
+# 生成 Python 转译代码（默认输出同名 .py；不是原生可执行文件）
+light compile 程序.light -o 程序.py
+
+# 原生腿（需 clang；0.4.4 起「印 / 打印」别名在 native / llvm-typed 已修）
+light run 程序.light --backend native
+light run 程序.light --backend llvm-typed
+
+# 给 AI Agent 的机器可读自查（相对路径按调用方 cwd 解析）
+light ai check --json 程序.light
+light ai builtins --json 转整数
 ```
+
+> 后端口径：`src` 是默认转译腿；`native` / `llvm-typed` 走 C 运行时，
+> 需要本机 clang 且能链接 `stdio.h`。工具链缺失时请用 `--backend src`，
+> 不要把工具链失败记成语言能力失败。判据与勘误见
+> [`benchmarks/light-lang-bench/06-design/评测方案修订版.md`](benchmarks/light-lang-bench/06-design/评测方案修订版.md) §1.1。
 
 ### 3.2 变量与类型
 

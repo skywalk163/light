@@ -8,8 +8,9 @@ Light Agent Benchmark —— 面向 AI 编程能力的可离线判定集。
   * ``--model stub``（默认）用 ``stub_answers/`` 里记录好的补丁文件重放，
     在临时工作区跑 ``light check`` / ``light run`` / ``light compile``，
     只用「进程返回码 + 文件内容断言」判对错，不调模型、不联网、不用 LLM 打分。
-  * ``--model <其它名字>`` 是给后续「模型接入」卡留的接口；现在未接线，
-    直接报错退出（rc=2），不会假装跑出结果。
+  * ``--model <OpenAI 兼容模型名>``（T-0588 补跑）走标准库 ``urllib`` 调
+    ``OPENAI_BASE_URL`` / ``OPENAI_API_KEY``，让真实模型按同一套判据答题；
+    仍**不用 LLM 打分**，判定完全复用 stub 路径的 ``judge_output``。
 
 用法::
 
@@ -32,6 +33,8 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -499,6 +502,250 @@ def format_human(records: list[dict], summary: dict, model: str) -> str:
     return "\n".join(lines)
 
 
+# ── 真实模型模式（OpenAI 兼容端点，T-0588 补跑）─────────────────────────
+# 判定仍复用上面的 judge_output / harvest_error_code；这里只负责「让模型写文件」，
+# 绝不引入 LLM 打分。模型侧的空正文 / 限流 / 402 归类为 LA_E_MODEL，不算语言缺陷。
+
+FENCE_RE = re.compile(r"```(?:光明|light|Light)?\s*\n(.*?)```", re.S)
+MODEL_MAX_TOKENS = 4096
+MODEL_TEMPERATURE = 0.1
+MODEL_CALL_TIMEOUT = 120
+
+
+def load_model_config(repo_root: Path, model_arg: str) -> dict | None:
+    """环境变量优先，其次是仓库根 ``.env``；``--model env`` 用配置里的模型名。"""
+    cfg: dict[str, str] = {}
+    # 凭据通常放在工作区根（light 的上一级），仓内 .env 优先。
+    env_path = repo_root / ".env"
+    if not env_path.is_file():
+        env_path = repo_root.parent / ".env"
+    if env_path.is_file():
+        for line in env_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            cfg[key.strip()] = value.strip().strip('"').strip("'")
+    for key in ("OPENAI_BASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL"):
+        if os.environ.get(key):
+            cfg[key] = os.environ[key]
+    if model_arg and model_arg != "env":
+        cfg["OPENAI_MODEL"] = model_arg
+    missing = [key for key in ("OPENAI_BASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL")
+               if not cfg.get(key)]
+    if missing:
+        print("真实模型模式缺配置: " + "、".join(missing)
+              + "（可放在仓库根 .env 或环境变量）", file=sys.stderr)
+        return None
+    return cfg
+
+
+def call_model(cfg: dict, messages: list[dict]) -> dict:
+    """标准库 urllib 调 chat/completions；空正文且 finish_reason=length 时加倍预算重试。"""
+    url = cfg["OPENAI_BASE_URL"].rstrip("/") + "/chat/completions"
+    max_tokens = MODEL_MAX_TOKENS
+    budget_retries = 0
+    started = time.monotonic()
+    while True:
+        body = json.dumps({
+            "model": cfg["OPENAI_MODEL"],
+            "messages": messages,
+            "max_tokens": max_tokens,
+            "temperature": MODEL_TEMPERATURE,
+        }).encode("utf-8")
+        req = urllib.request.Request(url, data=body, headers={
+            "Authorization": "Bearer " + cfg["OPENAI_API_KEY"],
+            "Content-Type": "application/json",
+        })
+        try:
+            with urllib.request.urlopen(req, timeout=MODEL_CALL_TIMEOUT) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:200]
+            raise TaskError("model", "LA_E_MODEL",
+                            f"HTTP {exc.code}: {detail}") from exc
+        except Exception as exc:
+            raise TaskError("model", "LA_E_MODEL",
+                            f"{type(exc).__name__}: {exc}") from exc
+        choice = payload["choices"][0]
+        content = choice["message"].get("content") or ""
+        finish = choice.get("finish_reason")
+        if content.strip() or finish != "length" or budget_retries >= 2:
+            break
+        budget_retries += 1
+        max_tokens *= 2
+    return {
+        "content": content,
+        "finish_reason": finish,
+        "latency": round(time.monotonic() - started, 3),
+        "budget_retries": budget_retries,
+        "max_tokens": max_tokens,
+        "usage": payload.get("usage", {}),
+    }
+
+
+def extract_code(text: str) -> str:
+    """模型只交目标文件：优先最长围栏代码，否则整段回复。"""
+    blocks = [match.group(1) for match in FENCE_RE.finditer(text)]
+    return max(blocks, key=len) if blocks else text
+
+
+def workspace_snapshot(workspace: Path) -> str:
+    parts = []
+    for path in sorted(workspace.rglob("*")):
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        parts.append(f"### 文件 {path.relative_to(workspace)}\n{text}")
+    return "\n\n".join(parts)
+
+
+def system_prompt(arm: str, repo_root: Path) -> str:
+    base = (
+        "你是一个刚接手这个仓库的编程 Agent。仓库里是一门叫「光明（Light）」的中文关键字编程语言。\n"
+        "规则：只输出目标文件的**完整内容**（整文件，不是 diff），放在一个 ```光明 围栏里；"
+        "不要解释，不要输出其它文件，不要新增依赖。\n"
+    )
+    if arm != "with_entry":
+        return base
+    agents = (repo_root / "AGENTS.md").read_text(encoding="utf-8")
+    skill = (repo_root / "skills" / "light" / "SKILL.md").read_text(encoding="utf-8")
+    return (base + "\n以下是这个仓库给 Agent 的入口文档，按它说的写。\n\n"
+            + "<AGENTS.md>\n" + agents + "\n</AGENTS.md>\n\n"
+            + "<skills/light/SKILL.md>\n" + skill + "\n</skills/light/SKILL.md>\n")
+
+
+def user_prompt(task: dict, workspace: Path, failure: dict | None = None) -> str:
+    if failure is None:
+        return (
+            "任务：" + task["prompt"] + "\n\n"
+            + "允许触碰的文件：" + "、".join(task["paths"]) + "\n"
+            + "要交付的文件：" + task["entry"] + "\n\n"
+            + "当前工作区内容：\n" + workspace_snapshot(workspace) + "\n"
+        )
+    return (
+        "上一版产物跑判定命令 `" + task["expected"]["cmd"] + "` 时失败。\n"
+        + "返回码：" + str(failure.get("rc", "")) + "\n"
+        + "stdout（截断）：\n" + (failure.get("stdout") or "")[:600] + "\n"
+        + "stderr（截断）：\n" + (failure.get("stderr") or "")[:600] + "\n"
+        + "语言诊断码：" + (failure.get("code") or "（无）") + "\n\n"
+        + "请据此改对，仍然只输出「" + task["entry"] + "」的完整内容。"
+    )
+
+
+def run_model_task(task: dict, bench_dir: Path, repo_root: Path, work_root: Path,
+                   cfg: dict, arm: str, rounds: int, timeout: float, keep: bool) -> dict:
+    """真实模型单卡：最多 rounds 轮，判定与 stub 路径完全同源。"""
+    started = time.monotonic()
+    workspace, _ = prepare_workspace(task, bench_dir, work_root)
+    conversation = [{"role": "system", "content": system_prompt(arm, repo_root)}]
+    record: dict = {
+        "id": task["id"], "arm": arm, "ok": False, "stage": "setup",
+        "error_code": "", "error_class": task.get("error_class", ""),
+        "retries": 0, "elapsed": 0.0, "attempts": [], "pass_at_1": False,
+    }
+    last_failure: dict = {}
+    for index in range(1, max(1, rounds) + 1):
+        conversation.append({"role": "user",
+                             "content": user_prompt(task, workspace,
+                                                    None if index == 1 else last_failure)})
+        try:
+            call = call_model(cfg, conversation)
+        except TaskError as exc:
+            record.update(stage=exc.stage, error_code=exc.code, elapsed=round(time.monotonic() - started, 3))
+            record["attempts"].append({"n": index, "ok": False, "stage": exc.stage,
+                                       "error_code": exc.code, "detail": exc.detail[:240]})
+            break
+        code = extract_code(call["content"])
+        try:
+            (workspace / task["entry"]).write_text(code, encoding="utf-8")
+        except OSError as exc:
+            record.update(stage="setup", error_code=E_MISSING_FILE,
+                          elapsed=round(time.monotonic() - started, 3))
+            break
+        conversation.append({"role": "assistant", "content": call["content"]})
+
+        failure: dict = {}
+        proc = None
+        try:
+            proc = run_command(task["expected"]["cmd"], task["entry"], workspace,
+                               repo_root, timeout)
+            assert_stdout = None
+            if "post_cmd" in task["expected"]:
+                post_stdout = ""
+                for post in task["expected"]["post_cmd"]:
+                    post_proc = run_command(post, task["entry"], workspace, repo_root, timeout)
+                    if post_proc.returncode != 0:
+                        failure = {"stage": "command", "code": f"{E_RC}_{post_proc.returncode}",
+                                   "detail": f"后置命令失败: {post}"}
+                        break
+                    post_stdout += post_proc.stdout or ""
+                assert_stdout = post_stdout
+            if not failure:
+                failure = judge_output(task, proc, workspace, assert_stdout)
+        except TaskError as exc:
+            failure = {"stage": exc.stage, "code": exc.code, "detail": exc.detail}
+        if failure and proc is not None and not failure.get("code"):
+            failure["code"] = harvest_error_code(task, proc, workspace, repo_root, timeout)
+        if failure and proc is not None:
+            last_failure = {"rc": proc.returncode, "stdout": proc.stdout or "",
+                            "stderr": proc.stderr or "", "code": failure.get("code") or ""}
+
+        step = {"n": index, "ok": not failure,
+                "stage": "ok" if not failure else failure.get("stage", ""),
+                "error_code": "" if not failure else (failure.get("code") or ""),
+                "latency": call["latency"], "chars": len(code),
+                "finish_reason": call["finish_reason"],
+                "budget_retries": call["budget_retries"]}
+        if failure:
+            step["detail"] = (failure.get("detail") or "")[:240]
+        record["attempts"].append(step)
+        if not failure:
+            record.update(ok=True, stage="ok", error_code="", retries=index - 1)
+            if index == 1:
+                record["pass_at_1"] = True
+            break
+        record.update(stage=failure.get("stage", ""),
+                      error_code=failure.get("code") or "", retries=index)
+
+    if not keep:
+        shutil.rmtree(workspace, ignore_errors=True)
+    record["elapsed"] = round(time.monotonic() - started, 3)
+    return record
+
+
+def summarize_model(records: list[dict], rounds: int) -> dict:
+    """按臂给 pass@1 / pass@N / 自愈率；错误码按尝试统计，与 stub 口径一致。"""
+    out: dict[str, dict] = {}
+    for arm in sorted({item.get("arm", "") for item in records}):
+        rows = [item for item in records if item.get("arm", "") == arm]
+        total = len(rows)
+        pass1 = sum(1 for item in rows if item.get("pass_at_1"))
+        passed = sum(1 for item in rows if item.get("ok"))
+        first_fail = total - pass1
+        healed = sum(1 for item in rows if item.get("ok") and not item.get("pass_at_1"))
+        codes: dict[str, int] = {}
+        for item in rows:
+            for attempt in item.get("attempts", []):
+                code = attempt.get("error_code")
+                if code:
+                    codes[code] = codes.get(code, 0) + 1
+        out[arm] = {
+            "total": total,
+            "pass_at_1": round(pass1 / total, 4) if total else None,
+            f"pass_at_{rounds}": round(passed / total, 4) if total else None,
+            "pass1_count": pass1, "passed_count": passed,
+            "self_heal_rate": round(healed / first_fail, 4) if first_fail else None,
+            "first_fail_count": first_fail,
+            "rounds_total": sum(len(item.get("attempts", [])) for item in rows),
+            "error_codes": dict(sorted(codes.items(), key=lambda kv: (-kv[1], kv[0]))),
+        }
+    return out
+
+
 # ── 入口 ──────────────────────────────────────────────────────────────────
 
 
@@ -506,7 +753,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Light Agent Benchmark：可离线判定的 AI 编程能力任务集")
     parser.add_argument("--model", default="stub",
-                        help="stub=用记录好的补丁离线判定（默认）；其它值当前未接线")
+                        help="stub=用记录好的补丁离线判定（默认）；其它值=OpenAI 兼容模型名"
+                             "（env 表示用 OPENAI_MODEL）")
+    parser.add_argument("--rounds", type=int, default=1,
+                        help="真实模型模式的最大轮数（默认 1；旧报告口径为 3）")
+    parser.add_argument("--arms", default="with_entry",
+                        help="真实模型模式的文档臂，逗号分隔：with_entry,no_entry")
     parser.add_argument("--task", action="append", default=[],
                         help="只跑指定任务 id（可重复）")
     parser.add_argument("--json", action="store_true", help="只输出 JSON 结果")
@@ -527,14 +779,11 @@ def main(argv: list[str] | None = None) -> int:
     bench_dir = Path(args.bench_dir).resolve()
     repo_root = Path(args.repo).resolve()
 
+    model_cfg = None
     if args.model != "stub":
-        print(
-            f"未接线：--model {args.model} 还没有实现。\n"
-            "本卡只交付可离线判定的骨架（--model stub）；模型接入是后续任务，"
-            "这里不会假装跑出通过率。",
-            file=sys.stderr,
-        )
-        return 2
+        model_cfg = load_model_config(repo_root, args.model)
+        if model_cfg is None:
+            return 2
 
     if not (bench_dir / "tasks.jsonl").is_file():
         print(f"找不到任务集: {bench_dir / 'tasks.jsonl'}", file=sys.stderr)
@@ -563,29 +812,63 @@ def main(argv: list[str] | None = None) -> int:
     work_root = Path(args.workspace) if args.workspace else \
         Path(tempfile.mkdtemp(prefix="light-agent-bench-"))
     jobs = max(1, args.jobs)
-    if not args.json:
-        print(f"跑 {len(tasks)} 条任务（jobs={jobs}）…", file=sys.stderr)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-        # map 保序：records 与 tasks 一一对应，结果可复现。
-        records = list(pool.map(
-            lambda task: run_task(task, bench_dir, repo_root, work_root,
-                                  args.timeout, args.keep),
-            tasks,
-        ))
 
-    summary = summarize(records)
-    payload = {
-        "bench": "light_agent",
-        "model": args.model,
-        "repo": str(repo_root),
-        "tasks": records,
-        "summary": summary,
-    }
-
-    if args.json:
-        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    if model_cfg is not None:
+        arms = [item.strip() for item in args.arms.split(",") if item.strip()]
+        invalid = [arm for arm in arms if arm not in ("with_entry", "no_entry")]
+        if invalid:
+            print("未知文档臂: " + "、".join(invalid), file=sys.stderr)
+            return 2
+        rounds = max(1, args.rounds)
+        pairs = [(arm, task) for arm in arms for task in tasks]
+        if not args.json:
+            print(f"跑 {len(tasks)} 条 × {len(arms)} 臂（jobs={jobs}, rounds={rounds}）…",
+                  file=sys.stderr)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+            records = list(pool.map(
+                lambda pair: run_model_task(pair[1], bench_dir, repo_root, work_root,
+                                            model_cfg, pair[0], rounds,
+                                            args.timeout, args.keep),
+                pairs,
+            ))
+        summary = summarize(records)
+        payload = {
+            "bench": "light_agent",
+            "model": model_cfg["OPENAI_MODEL"],
+            "arms": arms,
+            "rounds": rounds,
+            "repo": str(repo_root),
+            "tasks": records,
+            "summary": summary,
+            "arms_summary": summarize_model(records, rounds),
+        }
+        if args.json:
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+        else:
+            print(format_human(records, summary, model_cfg["OPENAI_MODEL"]))
+            print("按臂：" + json.dumps(payload["arms_summary"], ensure_ascii=False))
     else:
-        print(format_human(records, summary, args.model))
+        if not args.json:
+            print(f"跑 {len(tasks)} 条任务（jobs={jobs}）…", file=sys.stderr)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+            # map 保序：records 与 tasks 一一对应，结果可复现。
+            records = list(pool.map(
+                lambda task: run_task(task, bench_dir, repo_root, work_root,
+                                      args.timeout, args.keep),
+                tasks,
+            ))
+        summary = summarize(records)
+        payload = {
+            "bench": "light_agent",
+            "model": args.model,
+            "repo": str(repo_root),
+            "tasks": records,
+            "summary": summary,
+        }
+        if args.json:
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+        else:
+            print(format_human(records, summary, args.model))
 
     if not args.keep and args.workspace is None:
         shutil.rmtree(work_root, ignore_errors=True)

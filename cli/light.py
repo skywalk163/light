@@ -25,6 +25,7 @@ import os
 import json
 import argparse
 import importlib
+import importlib.util  # T-0586 的别名注册表按路径加载需要 util 子模块（3.13 不再隐式导入）
 import subprocess
 import time
 from pathlib import Path
@@ -45,7 +46,7 @@ try:
     if is_dev_branch():
         VERSION = f'光明编译器 v{LANG_VERSION}dev (开发分支)'
 except ImportError:
-    VERSION = '光明编译器 v0.4.3'
+    VERSION = '光明编译器 v0.4.4'
 
 # 反馈收集子命令
 from feedback_collector import setup_feedback_subparser, run_feedback_cli

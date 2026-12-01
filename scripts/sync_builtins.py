@@ -330,7 +330,13 @@ def normalize_param_names(text):
 
 FUNC_RE = re.compile(r"^def ([^\(]+)\(")
 # 顶层语句行（用于函数块结束判定：def 之间出现的模块级赋值等）
-TOPLEVEL_RE = re.compile(r"^[A-Za-z_一-鿿][\w一-鿿]*\s*=")
+# T-0586 在文件尾加了模块级 `from ... import` / `for ...` 接线；旧正则只认赋值行，
+# 会把这些顶层语句误吸进最后一个函数块，让 drift 门禁假红。这里按「列 0 的控制流 /
+# import / 赋值」统一判定顶层边界，函数块解析因此与 Python 的作用域一致。
+TOPLEVEL_RE = re.compile(
+    r"^(?:[A-Za-z_一-鿿][\w一-鿿]*\s*="
+    r"|(?:from|import|for|while|if|elif|else|try|except|finally|with|class|def|return)\b)"
+)
 
 
 # ---------------------------------------------------------------------------

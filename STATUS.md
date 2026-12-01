@@ -5,12 +5,12 @@
 
 ## 版本与定位
 
-- 版本：**0.4.3**（唯一真源为 [pyproject.toml](pyproject.toml) 的 `project.version`，`src/version.py` 同步）。
+- 版本：**0.4.4**（唯一真源为 [pyproject.toml](pyproject.toml) 的 `project.version`，`src/version.py` 同步）。
 - 定位：中文关键字编程语言，L0–L7 分层语法，转译腿（Python）与原生腿（C runtime）双后端，CLI 入口 `light` / `lightc`。
 
 ## 已稳定
 
-- 全量门禁：9421 collected / 9323 passed / 88 skipped / 10 xfailed / 0 failed / 0 errors，`new_reds=0`（最近一次全量：2026-10-26，R167，0.88 全量门 `-n 0` 连跑两轮；快照见 [tests/ci_baseline_failures.txt](tests/ci_baseline_failures.txt)）。
+- 全量门禁（2026-12-01，`tests/unit`，0.4.4 发版前）：**262 failed / 5372 passed / 276 skipped / 2 xfailed / 1 error / 290 subtests passed**；失败集合与 0.4.3 基线逐条一致（`new_reds=0`），集中在 native/llvm 后端、多模块同名、对象池等历史存量。历史快照：2026-10-26 R167 全量门 `-n 0` 连跑两轮，见 [tests/ci_baseline_failures.txt](tests/ci_baseline_failures.txt)。
 - 用例数口径：junit `<skipped>` 记 98 = 88 skipped + 10 xfailed；`failed` / `errors` 按 pytest 汇总行，不按 junit 元素数（口径写在基线文件头）。
 - 标准库：`stdlib/*.light` 顶层模块 **119 个**（口径 `ls stdlib/*.light | wc -l`；本页数值为 2026-11-10 在本分支实算，子目录模块不计入）。
 - 版本号单一真源：`tests/unit/test_version_single_source.py` 覆盖 `pyproject.toml` / `src/version.py` / CLI 兜底串（T-0228，2026-11-02 恢复全绿）。

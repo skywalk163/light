@@ -11,6 +11,47 @@
 > 也不代表 `v0.4.x` 之后的版本。**以后新 tag 一律用 `v0.4.x`。**
 > 历史 tag 仍保留可回溯；看到 `v7.0.0` 不必当成比 `v0.4.x` 更新。
 
+## [0.4.4] — 2026-12-01 — Agent 友善版收口：六卡合入、真实模型复跑补齐、CLI 文档纠偏
+
+> 主题：把 0.4.3 之后 Hive 批次 **T-0583～T-0588** 的合入结果收口成可发布状态，
+> 并补上上一轮明确登记的两个遗留项。版本号按现行 `v0.4.x` 口径递增（历史
+> `v4.0.0`–`v7.0.0` 仍冻结，不代表当前版本线）。
+
+### 本批已合入能力（T-0583～T-0588）
+
+- **T-0583**：`light ai check --agent`（`--strict --fast` 预设），退出码契约不变，agent 高频自查更快。
+- **T-0584**：带工具 agent 的冷启动发现率实测，报告落 `docs/bench/冷启动发现率_20261201.md`（不再以「未跑」占位）。
+- **T-0585**：`light ai lint --style=工程体|教学体` 文体收敛 linter，只告警不阻塞。
+- **T-0586**：stdlib 中文关键字参数别名 + 导入名影子变量告警；`ai builtins` 同步可查别名。
+- **T-0587**：native / llvm-typed 后端 `印` → `打印` 别名修复与 smoke 门禁；工具链缺失时明确提示改用 `--backend src`。
+- **T-0588**：LightAgentBench 123 题 `contains` 全量 `grounded_by` 溯源门禁，反跑可红。
+
+### 本次收口新增
+
+- **真实模型 pass@1 补齐**：Runner 新增 `--model <OpenAI 兼容模型名>` / `--arms` / `--rounds`，
+  标准库 `urllib` 调用，判定仍复用 `judge_output`，模型不参与打分。用
+  `buddy/deepseek-v4.1-flash` 跑 20 题 × 两臂 × 最多 3 轮：
+  with_entry **pass@1 17/20=85.0%**（旧 65.0%）、pass@3 18/20=90.0%；
+  no_entry **pass@1 11/20=55.0%**（旧 40.0%）、pass@3 17/20=85.0%。
+  模型和旧报告不同族版本，差值不可全部归因于语言改动；`LA_E_MODEL` 2 次单列，不计语言缺陷。
+  原始数据与说明见 `docs/bench/la_pass1_rerun_20261201.json` 与
+  `docs/bench/LightAgentBench判据溯源_20261201.md`。
+- **文档纠偏**：`docs/user_guide.md` §3.1 从失效的 `light 程序.light --native` /
+  `--emit-python` 改为真实子命令 `light run` / `light compile` / `light check` /
+  `light ai check --json`，并记录 native/llvm-typed 的 clang 前置条件。
+  `docs/LightAgentBench说明.md` 同步模型模式、两臂与「文档注入≠自己发现」边界。
+- **门禁与 CLI 修复**：`scripts/sync_builtins.py` 的顶层边界正则纳入 `from` / `import` / `for`
+  等列 0 语句，避免 T-0586 的模块级别名接线被误吸进最后一个函数块，造成
+  `test_builtins_drift` 假红；未改写 boot / lightharness 副本内容。`cli/light.py`
+  补 `import importlib.util`，修掉 T-0586 别名注册表按路径加载时
+  `light ai builtins --json` 在 Python 3.13 上报「module 'importlib' has no attribute 'util'」的问题。
+
+### 版本声明点
+
+`0.4.3` → `0.4.4`：真源 `pyproject.toml` + `src/version.py`，跟随同步
+CLI 兜底串、三个安装脚本、`README.md`、`STATUS.md`、`spec/light.spec.json`、
+`llms.txt`、文档首页与 `mkdocs.yml`。
+
 ## [0.4.3] — 2026-12-01 — Agent 友善版：修三处「假绿/假红」断裂，给机器可查的名字与诊断
 
 > 主题：**对 agent 更加友善的中文编程语言**。本版不是新语法大版本，而是把 lightharness

@@ -1,7 +1,7 @@
 {
   "spec": "light.spec.json",
   "schema_version": 1,
-  "version": "0.4.3",
+  "version": "0.4.4",
   "generated_by": "spec/build_spec.py",
   "generated_from": {
     "说明": "按文件内容取 sha256[:16]；不存 commit，合并后内容不变则 --check 仍绿",
@@ -9,7 +9,7 @@
       "src/keywords.py": "897deee0b468ad5a",
       "src/lexer.py": "f69d1435607f2870",
       "src/code_generator.py": "b7118ebe9640acb7",
-      "src/version.py": "e4832e5af80da4be",
+      "src/version.py": "b0a181aea378cd39",
       "src/diagnostics/registry.py": "33ff3c9254d693ed",
       "docs/language/l0-core.md": "1926890baf209e7f",
       "docs/language/keywords.md": "b733e94dec5a570c",
@@ -18,7 +18,7 @@
       "docs/分层语法设计_v4.0.md": "39399bed6ae58e61",
       "tests/unit/test_spec_docs_sync.py": "9666b59d5a654d04"
     },
-    "stdlib_汇总": "393f4ca8c98d1559"
+    "stdlib_汇总": "37f94b6254ca78b8"
   },
   "l0_core": {
     "声明总数": 44,

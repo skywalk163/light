@@ -232,13 +232,22 @@ def test_broken_fixture_makes_task_fail():
         assert json.loads(healthy.stdout)["tasks"][0]["ok"] is True
 
 
-def test_unwired_model_is_reported_not_faked():
-    """未接线的模型必须明确报错，不能假装跑出通过率。"""
-    proc = _run("--model", "deepseek-chat")
+def test_model_config_missing_is_reported_not_faked(tmp_path):
+    """0.4.4 起模型已接线；缺端点/凭据时必须明确报错，不能假装跑出通过率。"""
+    empty_repo = tmp_path / "empty-repo"
+    empty_repo.mkdir()
+    env = os.environ.copy()
+    for key in ("OPENAI_BASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL"):
+        env.pop(key, None)
+    proc = subprocess.run(
+        [sys.executable, str(RUNNER), "--model", "deepseek-chat",
+         "--repo", str(empty_repo), "--bench-dir", str(BENCH_DIR)],
+        cwd=str(REPO_ROOT), env=env, capture_output=True, text=True,
+        encoding="utf-8", errors="replace", timeout=60,
+    )
     assert proc.returncode == 2
-    assert "未接线" in proc.stderr
+    assert "缺配置" in proc.stderr
     assert "pass_rate" not in proc.stdout
-    assert "deepseek-chat" in proc.stderr
 
 
 def _git_tracked_bench_files() -> set[str] | None:

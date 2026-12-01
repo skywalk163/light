@@ -1,7 +1,7 @@
-光明v0.4.3语法卡(standard)
+光明v0.4.4语法卡(standard)
 事实来源:spec/light.spec.json(keywords/l0_core/stdlib/operators/diagnostics),版本真源:src/version.py
 ════compact 层════
-光明v0.4.3速查(compact)
+光明v0.4.4速查(compact)
 【6条硬规则】
 1.读取(x)编译成input(x)等stdin,读文件用读取文件
 2.print改打印;冒号必选,块靠缩进

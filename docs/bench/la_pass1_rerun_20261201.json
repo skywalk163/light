@@ -1,0 +1,1191 @@
+{
+  "bench": "light_agent",
+  "model": "buddy/deepseek-v4.1-flash",
+  "arms": [
+    "with_entry",
+    "no_entry"
+  ],
+  "rounds": 3,
+  "repo": "/home/skywalk/dswork/light",
+  "tasks": [
+    {
+      "id": "LA-001",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "新建",
+      "retries": 0,
+      "elapsed": 11.229,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 4.808,
+          "chars": 76,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-002",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "新建",
+      "retries": 0,
+      "elapsed": 22.552,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 16.375,
+          "chars": 127,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-003",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "新建",
+      "retries": 0,
+      "elapsed": 11.171,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 4.759,
+          "chars": 108,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-004",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "新建",
+      "retries": 0,
+      "elapsed": 13.28,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 6.238,
+          "chars": 127,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-005",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "新建",
+      "retries": 0,
+      "elapsed": 19.283,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 12.703,
+          "chars": 39,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-006",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "stdlib",
+      "retries": 0,
+      "elapsed": 26.852,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 20.726,
+          "chars": 82,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-007",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "alias",
+      "retries": 0,
+      "elapsed": 8.118,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 1.998,
+          "chars": 24,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-008",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "pyism",
+      "retries": 0,
+      "elapsed": 9.118,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 2.623,
+          "chars": 68,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-009",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "alias",
+      "retries": 0,
+      "elapsed": 8.911,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 2.557,
+          "chars": 50,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-010",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "stdlib",
+      "retries": 1,
+      "elapsed": 40.834,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": false,
+          "stage": "assert",
+          "error_code": "LA_E_FILE_CONTAINS",
+          "latency": 10.955,
+          "chars": 76,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "统计.light 缺少片段: 求和"
+        },
+        {
+          "n": 2,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 17.788,
+          "chars": 39,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": false
+    },
+    {
+      "id": "LA-011",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "stdlib",
+      "retries": 0,
+      "elapsed": 8.693,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 2.708,
+          "chars": 60,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-012",
+      "arm": "with_entry",
+      "ok": false,
+      "stage": "assert",
+      "error_code": "LA_E_FILE_CONTAINS",
+      "error_class": "alias",
+      "retries": 3,
+      "elapsed": 86.32,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": false,
+          "stage": "assert",
+          "error_code": "LA_E_FILE_CONTAINS",
+          "latency": 37.181,
+          "chars": 147,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "条件.light 缺少片段: 段落 判定(分数)："
+        },
+        {
+          "n": 2,
+          "ok": false,
+          "stage": "assert",
+          "error_code": "LA_E_FILE_CONTAINS",
+          "latency": 8.341,
+          "chars": 94,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "条件.light 缺少片段: 段落 判定(分数)："
+        },
+        {
+          "n": 3,
+          "ok": false,
+          "stage": "assert",
+          "error_code": "LA_E_FILE_CONTAINS",
+          "latency": 12.013,
+          "chars": 63,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "条件.light 缺少片段: 段落 判定(分数)："
+        }
+      ],
+      "pass_at_1": false
+    },
+    {
+      "id": "LA-013",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "alias",
+      "retries": 0,
+      "elapsed": 12.017,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 6.302,
+          "chars": 35,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-014",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "alias",
+      "retries": 0,
+      "elapsed": 17.935,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 11.235,
+          "chars": 70,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-015",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "pyism",
+      "retries": 0,
+      "elapsed": 7.524,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 2.309,
+          "chars": 16,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-016",
+      "arm": "with_entry",
+      "ok": false,
+      "stage": "assert",
+      "error_code": "LA_E_FILE_CONTAINS",
+      "error_class": "pyism",
+      "retries": 3,
+      "elapsed": 73.346,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": false,
+          "stage": "assert",
+          "error_code": "LA_E_FILE_CONTAINS",
+          "latency": 20.752,
+          "chars": 77,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "除法.light 缺少片段: 如果 甲 等于 0"
+        },
+        {
+          "n": 2,
+          "ok": false,
+          "stage": "assert",
+          "error_code": "LA_E_FILE_CONTAINS",
+          "latency": 6.654,
+          "chars": 89,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "除法.light 缺少片段: 如果 甲 等于 0"
+        },
+        {
+          "n": 3,
+          "ok": false,
+          "stage": "assert",
+          "error_code": "LA_E_FILE_CONTAINS",
+          "latency": 16.855,
+          "chars": 69,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "除法.light 缺少片段: 如果 甲 等于 0"
+        }
+      ],
+      "pass_at_1": false
+    },
+    {
+      "id": "LA-017",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "pyism",
+      "retries": 0,
+      "elapsed": 7.469,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 2.16,
+          "chars": 76,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-018",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "pyism",
+      "retries": 0,
+      "elapsed": 9.509,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 2.587,
+          "chars": 46,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-019",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "stdlib",
+      "retries": 0,
+      "elapsed": 14.465,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 6.577,
+          "chars": 29,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-020",
+      "arm": "with_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "alias",
+      "retries": 0,
+      "elapsed": 13.384,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 5.73,
+          "chars": 52,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-001",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "新建",
+      "retries": 1,
+      "elapsed": 20.729,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": false,
+          "stage": "command",
+          "error_code": "L0000",
+          "latency": 4.251,
+          "chars": 53,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "返回码 1，期望 0: 错误: 解析错误\n  \n┌─ 语法错误\n│ 原因: 发现 2 个语法错误（下面详列前 2 个，建议从第 1 个开始修）:\n\n错误 1/2:\n\n┌─ 语法错误\n│ 位置: 行 3, 列 9\n│ 原因: 期望 冒号「:」，但得到 换行（附近: '\n'）\n│ 附近: '\n'\n│ 建议: 可能缺少冒号「:」。函数定义、条件、循环后面都需要冒号。\n│ 教程: 30分钟入门光明.md 第3章「条件判断」\n└─\n\n---\n\n错误 2/2:\n\n┌─ 语法错误\n│ 位置"
+        },
+        {
+          "n": 2,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 3.244,
+          "chars": 55,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": false
+    },
+    {
+      "id": "LA-002",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "新建",
+      "retries": 2,
+      "elapsed": 72.874,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": false,
+          "stage": "command",
+          "error_code": "L0000",
+          "latency": 5.983,
+          "chars": 76,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "返回码 1，期望 0: 错误: 解析错误\n  \n┌─ 语法错误\n│ 原因: 发现 2 个语法错误（下面详列前 2 个，建议从第 1 个开始修）:\n\n错误 1/2:\n\n┌─ 语法错误\n│ 位置: 行 4, 列 13\n│ 原因: 期望 冒号「:」，但得到 标识符（名称）（附近: '时'）\n│ 附近: '时'\n│ 建议: 可能缺少冒号「:」。函数定义、条件、循环后面都需要冒号。\n│ 教程: 30分钟入门光明.md 第3章「条件判断」\n└─\n\n---\n\n错误 2/2:\n\n┌─ 语法错"
+        },
+        {
+          "n": 2,
+          "ok": false,
+          "stage": "command",
+          "error_code": "D122",
+          "latency": 19.117,
+          "chars": 73,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "返回码 1，期望 0: 错误: 名称错误\n  name '置' is not defined\n 3 \n 4 当 数 小于等于 10:\n 5     置 总和 为 总和 加 数\n │\n │                 ^\n │\n 6     置 数 为 数 加 1\n 7 \n  建议: 请检查变量名是否拼写正确，使用前需先通过「设」关键字定义变量。光明中变量必须先定义后使用。\n  参考示例：\n  设 变量名 为 值\n  打印(变量名)  # 先定义后使用"
+        },
+        {
+          "n": 3,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 13.217,
+          "chars": 73,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": false
+    },
+    {
+      "id": "LA-003",
+      "arm": "no_entry",
+      "ok": false,
+      "stage": "assert",
+      "error_code": "LA_E_FILE_CONTAINS",
+      "error_class": "新建",
+      "retries": 3,
+      "elapsed": 300.475,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": false,
+          "stage": "command",
+          "error_code": "L0000",
+          "latency": 19.267,
+          "chars": 102,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "返回码 1，期望 0: 错误: 名称错误\n  name '判定' is not defined\n  1 段落 判定(分数) {\n  │\n  │           ^\n  │\n  2     若 分数 >= 60 {\n  3         返回「及格」\n  建议: 请检查变量名是否拼写正确，使用前需先通过「设」关键字定义变量。光明中变量必须先定义后使用。\n  参考示例：\n  设 变量名 为 值\n  打印(变量名)  # 先定义后使用"
+        },
+        {
+          "n": 2,
+          "ok": false,
+          "stage": "command",
+          "error_code": "L0000",
+          "latency": 76.622,
+          "chars": 106,
+          "finish_reason": "stop",
+          "budget_retries": 1,
+          "detail": "返回码 1，期望 0: 错误: 名称错误\n  name '段落' is not defined\n  1 设 判定 为 段落(分数) {\n  │\n  │               ^\n  │\n  2     若 分数 >= 60 {\n  3         返回「及格」\n  建议: 请检查变量名是否拼写正确，使用前需先通过「设」关键字定义变量。光明中变量必须先定义后使用。\n  参考示例：\n  设 变量名 为 值\n  打印(变量名)  # 先定义后使用"
+        },
+        {
+          "n": 3,
+          "ok": false,
+          "stage": "assert",
+          "error_code": "LA_E_FILE_CONTAINS",
+          "latency": 154.434,
+          "chars": 123,
+          "finish_reason": "stop",
+          "budget_retries": 1,
+          "detail": "成绩.light 缺少片段: 段落 判定"
+        }
+      ],
+      "pass_at_1": false
+    },
+    {
+      "id": "LA-004",
+      "arm": "no_entry",
+      "ok": false,
+      "stage": "model",
+      "error_code": "LA_E_MODEL",
+      "error_class": "新建",
+      "retries": 1,
+      "elapsed": 399.784,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": false,
+          "stage": "command",
+          "error_code": "LA_E_RC_1",
+          "latency": 113.709,
+          "chars": 80,
+          "finish_reason": "stop",
+          "budget_retries": 1,
+          "detail": "后置命令失败: python {out}"
+        },
+        {
+          "n": 2,
+          "ok": false,
+          "stage": "model",
+          "error_code": "LA_E_MODEL",
+          "detail": "TimeoutError: timed out"
+        }
+      ],
+      "pass_at_1": false
+    },
+    {
+      "id": "LA-005",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "新建",
+      "retries": 0,
+      "elapsed": 14.199,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 4.776,
+          "chars": 37,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-006",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "stdlib",
+      "retries": 0,
+      "elapsed": 40.128,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 31.076,
+          "chars": 44,
+          "finish_reason": "stop",
+          "budget_retries": 1
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-007",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "alias",
+      "retries": 0,
+      "elapsed": 10.045,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 2.082,
+          "chars": 24,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-008",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "pyism",
+      "retries": 0,
+      "elapsed": 11.371,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 1.115,
+          "chars": 68,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-009",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "alias",
+      "retries": 0,
+      "elapsed": 16.07,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 7.597,
+          "chars": 44,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-010",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "stdlib",
+      "retries": 1,
+      "elapsed": 79.791,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": false,
+          "stage": "command",
+          "error_code": "L0000",
+          "latency": 20.275,
+          "chars": 39,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "返回码 1，期望 0: 错误: 名称错误\n  name '总和' is not defined\n 1 设 数据 为 列(3, 1, 2)\n 2 打印(长(数据))\n 3 打印(总和(数据))\n │\n │          ^\n │\n 4 \n  建议: 请检查变量名是否拼写正确，使用前需先通过「设」关键字定义变量。光明中变量必须先定义后使用。\n  参考示例：\n  设 变量名 为 值\n  打印(变量名)  # 先定义后使用"
+        },
+        {
+          "n": 2,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 29.934,
+          "chars": 39,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": false
+    },
+    {
+      "id": "LA-011",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "stdlib",
+      "retries": 0,
+      "elapsed": 11.851,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 2.977,
+          "chars": 44,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-012",
+      "arm": "no_entry",
+      "ok": false,
+      "stage": "model",
+      "error_code": "LA_E_MODEL",
+      "error_class": "alias",
+      "retries": 1,
+      "elapsed": 245.222,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": false,
+          "stage": "assert",
+          "error_code": "LA_E_FILE_CONTAINS",
+          "latency": 19.427,
+          "chars": 59,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "条件.light 缺少片段: 段落 判定(分数)："
+        },
+        {
+          "n": 2,
+          "ok": false,
+          "stage": "model",
+          "error_code": "LA_E_MODEL",
+          "detail": "TimeoutError: timed out"
+        }
+      ],
+      "pass_at_1": false
+    },
+    {
+      "id": "LA-013",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "alias",
+      "retries": 0,
+      "elapsed": 9.347,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 1.514,
+          "chars": 33,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-014",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "alias",
+      "retries": 0,
+      "elapsed": 41.736,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 33.098,
+          "chars": 70,
+          "finish_reason": "stop",
+          "budget_retries": 1
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-015",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "pyism",
+      "retries": 2,
+      "elapsed": 42.092,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": false,
+          "stage": "assert",
+          "error_code": "LA_E_FILE_NOT_CONTAINS",
+          "latency": 3.189,
+          "chars": 18,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "名称.light 不应出现片段: 计数器"
+        },
+        {
+          "n": 2,
+          "ok": false,
+          "stage": "assert",
+          "error_code": "LA_E_FILE_NOT_CONTAINS",
+          "latency": 15.061,
+          "chars": 28,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "名称.light 不应出现片段: 计数器"
+        },
+        {
+          "n": 3,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 3.443,
+          "chars": 16,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": false
+    },
+    {
+      "id": "LA-016",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "pyism",
+      "retries": 0,
+      "elapsed": 15.77,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 8.903,
+          "chars": 69,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-017",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "pyism",
+      "retries": 0,
+      "elapsed": 8.407,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 1.785,
+          "chars": 72,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    },
+    {
+      "id": "LA-018",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "pyism",
+      "retries": 1,
+      "elapsed": 90.595,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": false,
+          "stage": "assert",
+          "error_code": "LA_E_FILE_NOT_CONTAINS",
+          "latency": 16.961,
+          "chars": 77,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "去重.light 不应出现片段: 设 乙 为"
+        },
+        {
+          "n": 2,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 60.282,
+          "chars": 61,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": false
+    },
+    {
+      "id": "LA-019",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "stdlib",
+      "retries": 1,
+      "elapsed": 36.631,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": false,
+          "stage": "assert",
+          "error_code": "LA_E_FILE_CONTAINS",
+          "latency": 3.005,
+          "chars": 39,
+          "finish_reason": "stop",
+          "budget_retries": 0,
+          "detail": "内建.light 缺少片段: 打印(求和(数据))"
+        },
+        {
+          "n": 2,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 19.727,
+          "chars": 29,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": false
+    },
+    {
+      "id": "LA-020",
+      "arm": "no_entry",
+      "ok": true,
+      "stage": "ok",
+      "error_code": "",
+      "error_class": "alias",
+      "retries": 0,
+      "elapsed": 9.641,
+      "attempts": [
+        {
+          "n": 1,
+          "ok": true,
+          "stage": "ok",
+          "error_code": "",
+          "latency": 2.55,
+          "chars": 50,
+          "finish_reason": "stop",
+          "budget_retries": 0
+        }
+      ],
+      "pass_at_1": true
+    }
+  ],
+  "summary": {
+    "total": 40,
+    "passed": 35,
+    "failed": 5,
+    "pass_rate": 0.875,
+    "retries_total": 20,
+    "avg_retries": 0.5,
+    "error_codes": {
+      "D122": 1,
+      "L0000": 5,
+      "LA_E_FILE_CONTAINS": 10,
+      "LA_E_FILE_NOT_CONTAINS": 3,
+      "LA_E_MODEL": 2,
+      "LA_E_RC_1": 1
+    },
+    "by_error_class": {
+      "新建": {
+        "total": 10,
+        "passed": 8,
+        "failed": 2,
+        "pass_rate": 0.8
+      },
+      "pyism": {
+        "total": 10,
+        "passed": 9,
+        "failed": 1,
+        "pass_rate": 0.9
+      },
+      "alias": {
+        "total": 12,
+        "passed": 10,
+        "failed": 2,
+        "pass_rate": 0.8333
+      },
+      "stdlib": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0,
+        "pass_rate": 1.0
+      }
+    }
+  },
+  "arms_summary": {
+    "no_entry": {
+      "total": 20,
+      "pass_at_1": 0.55,
+      "pass_at_3": 0.85,
+      "pass1_count": 11,
+      "passed_count": 17,
+      "self_heal_rate": 0.6667,
+      "first_fail_count": 9,
+      "rounds_total": 32,
+      "error_codes": {
+        "L0000": 5,
+        "LA_E_FILE_CONTAINS": 3,
+        "LA_E_FILE_NOT_CONTAINS": 3,
+        "LA_E_MODEL": 2,
+        "D122": 1,
+        "LA_E_RC_1": 1
+      }
+    },
+    "with_entry": {
+      "total": 20,
+      "pass_at_1": 0.85,
+      "pass_at_3": 0.9,
+      "pass1_count": 17,
+      "passed_count": 18,
+      "self_heal_rate": 0.3333,
+      "first_fail_count": 3,
+      "rounds_total": 25,
+      "error_codes": {
+        "LA_E_FILE_CONTAINS": 7
+      }
+    }
+  }
+}

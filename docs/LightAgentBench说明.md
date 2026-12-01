@@ -20,8 +20,8 @@
 
 **不做什么**（红线，和任务卡一致）：
 
-- 不接真实模型 API，不引入网络依赖。模型接入是后续卡的事。
-- 不用 LLM 打分、不用模糊匹配、不用「看起来差不多」——判据只有返回码和文件内容断言。
+- 默认不接真实模型 API，离线 stub 路径不引入网络依赖；0.4.4 起可用 OpenAI 兼容端点跑真实模型复跑，但仍只用同一套确定性判据。
+- 不用 LLM 打分、不用模糊匹配、不用「看起来差不多」——判据只有返回码和文件内容断言（真实模型只负责写代码，不参与判定）。
 - 不动 `benchmarks/` 下已有的 9 个性能类脚本（编译/运行时/热区/内存），它们是另一条线。
 - 不把 `tests/` 里既有用例挪进来：这里放的是「给 Agent 的题目」，不是仓的单元测试。
 
@@ -134,7 +134,7 @@ T-0462 扩到 120 条后，category 不再按固定比例卡（现为 新建 99 
 
 一句话：能用 `rc` 和字符串断言说清的事，不要交给模型去「感觉」。
 
-## 5. `--model stub` 与「未接线」
+## 5. `--model stub` 与真实模型模式
 
 ```bash
 python benchmarks/light_agent/run_benchmarks_agent.py --model stub                 # 人读
@@ -146,8 +146,19 @@ python benchmarks/light_agent/run_benchmarks_agent.py --list                    
 `--jobs N` 并行判定（默认 `min(4, CPU 数)`，任务间无共享状态，`threading` 之外没有别的并发假设）；
 `--workspace DIR` 指定临时工作区根，`--keep` 保留工作区便于排查失败。
 
-`--model <其它名字>` 现在**明确报错退出（rc=2）**，并提示「未接线」。这是故意的：
-宁可当场红，也不要假装跑出一个通过率。
+0.4.4 起非 stub 模型已接线（T-0588 补跑）：
+
+```bash
+python benchmarks/light_agent/run_benchmarks_agent.py \
+  --model buddy/deepseek-v4.1-flash --arms with_entry,no_entry \
+  --rounds 3 --jobs 4 --json
+```
+
+- 端点读 `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL`（环境变量优先，其次仓库根或工作区根 `.env`）；`--model env` 表示沿用配置里的模型名。
+- `--arms with_entry,no_entry` 控制是否注入 `AGENTS.md` + `SKILL.md`；**文档注入 ≠ agent 自己发现文档**，两臂不可混算。
+- `--rounds N` 最多 N 轮；`pass_at_1` 只看第一轮，`pass_at_N` 看最终是否通过，失败信息（rc / stderr / 诊断码）会回喂模型。
+- 模型侧限流、402、空正文都落 `LA_E_MODEL`，**不算语言缺陷**；`--model stub` 的 20/20 也不能冒充真实模型通过率。
+- 判定仍由 `judge_output` / `harvest_error_code` 独立完成，真实模型不参与打分。
 
 `--json` 输出：
 
