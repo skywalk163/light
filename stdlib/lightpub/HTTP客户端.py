@@ -28,6 +28,7 @@ lightpub 原始包通过 C FFI 实现 TCP/SSL，本桥接模块用 Python reques
 
 import json as _json
 import os as _os
+import socket as _socket
 from typing import Optional, Any
 from urllib.parse import urlencode, urlparse, urlunparse
 
@@ -64,6 +65,39 @@ class HTTP状态错误(HTTP错误):
 class SSL错误(HTTP错误):
     """SSL/TLS 错误"""
     pass
+
+
+def _连接未建立(url, 超时):
+    """超时发生时判定「连接是否根本没建立起来」（T-0595）。
+
+    Windows 的某些网络栈对 127.0.0.1 上的死端口不回即时 RST，而是让 connect
+    挂到超时；requests/urllib3 在部分版本里把这报成 ReadTimeout/Timeout
+    （不是 ConnectTimeout），于是 except 连接错误 捕不到。这里在超时分支做一次
+    短 TCP 探测：连不上 => 是连接失败，归并到 连接错误；连得上 => 连接已建立，
+    保留 超时错误，不影响真正的读超时（如服务端 accept 后不回包）。
+
+    探测时长上限 0.5s，且只走 TCP connect，不收发数据、不改变异常层次。
+    """
+    try:
+        解析 = urlparse(url)
+        主机 = 解析.hostname
+        端口 = 解析.port or (443 if 解析.scheme == 'https' else 80)
+    except (TypeError, ValueError):
+        return False
+    if not 主机:
+        return False
+    # requests 允许 (connect, read) 二元超时；探测只看 connect 那一段。
+    探测超时 = 超时[0] if isinstance(超时, (tuple, list)) and 超时 else 超时
+    try:
+        上限 = min(0.5, max(0.05, float(探测超时 or 0.5)))
+    except (TypeError, ValueError):
+        上限 = 0.5
+    try:
+        套 = _socket.create_connection((主机, 端口), timeout=上限)
+        套.close()
+        return False
+    except Exception:
+        return True
 
 
 # =============================================================================
@@ -322,6 +356,10 @@ class 会话:
         except _requests.exceptions.ConnectionError as e:
             raise 连接错误(f"连接失败: {url}") from e
         except _requests.exceptions.Timeout as e:
+            # Windows 死端口的 connect 挂起可能被报成 Timeout/ReadTimeout，
+            # 探测确认连接没建立起来才归并到 连接错误；真读超时原样保留。
+            if _连接未建立(url, timeout):
+                raise 连接错误(f"连接失败(连接未建立): {url}") from e
             raise 超时错误(f"请求超时 ({timeout}s): {url}") from e
         except _requests.exceptions.RequestException as e:
             raise HTTP错误(f"请求失败: {e}") from e
@@ -753,6 +791,9 @@ def _请求(method, url, params=None, data=None, json=None, files=None,
     except _requests.exceptions.ConnectionError as e:
         raise 连接错误(f"连接失败: {url}") from e
     except _requests.exceptions.Timeout as e:
+        # 同上：Windows 死端口的 connect 挂起归并到 连接错误，真读超时不动。
+        if _连接未建立(url, timeout):
+            raise 连接错误(f"连接失败(连接未建立): {url}") from e
         raise 超时错误(f"请求超时 ({timeout}s): {url}") from e
     except _requests.exceptions.RequestException as e:
         raise HTTP错误(f"请求失败: {e}") from e
