@@ -101,14 +101,6 @@ _已知欠账 = {
         '_R157_并行任务书.md B 线 / _R157_B线交付报告.md §3',
         '2026-11-30'),
     # ── path_guard D9：Windows 特异性真失败（Linux 同节点通过）──
-    'tests/test_path_guard_light.py::Test对抗用例_D9::test_链接指向沙箱外时经过链接的子路径也被拒_附变异反跑': (
-        'Windows 特异性真失败（非 import 类），Linux 同节点反而通过 —— 跨平台分叉，疑真实缺陷候选。'
-        '本机 Windows 实测 assert True is False：junction 指向外部时，穿过链接的子路径未被路径护栏拒绝'
-        '（用例内命令式 xfail 因 symlink 可建而未触发，故落到真断言）。0.86 Linux 同节点 [通过]，'
-        '说明断言逻辑本身正确、缺口仅在 Windows 的 junction 解析路径上。修复前维持登记，'
-        '见交付报告「新发现」D9 跨平台分叉',
-        '_R157_并行任务书.md B 线 / _R157_B线交付报告.md §4 新发现',
-        '2026-11-30'),
     # ── 静态吞点：命令式 xfail 位于 except NameError 内，--runxfail 无法透视 ──
     'tests/test_distributed_eval_light.py::_过A1缺口': (
         '静态吞点：pytest.xfail() 位于 except NameError 处理器内（A1 缺口：节点网络.light '
@@ -129,8 +121,6 @@ _欠账重订 = {
         ('T-0592（原 R157-B §3）', '2026-12-31'),
     'tests/test_stdlib_phase13.py::测试高级文件模块::test_命令存在':
         ('T-0592（原 R157-B §3）', '2026-12-31'),
-    'tests/test_path_guard_light.py::Test对抗用例_D9::test_链接指向沙箱外时经过链接的子路径也被拒_附变异反跑':
-        ('T-0593（原 R157-B §4 新发现）', '2026-12-31'),
     'tests/test_distributed_eval_light.py::_过A1缺口':
         ('T-0594（原 R157-B §3 静态吞点）', '2026-12-31'),
 }
