@@ -3090,6 +3090,232 @@ def _ai_lint(args):
     return AI_LINT_EXIT_OK
 
 
+# ═══════════════════════════════════════════════════════════════════
+# T-0586 · light ai builtins：内置名 / 签名 / 中文关键字别名
+# ═══════════════════════════════════════════════════════════════════
+AI_BUILTINS_SCHEMA_VERSION = 1
+
+
+def _load_kwarg_alias_registry():
+    """按文件路径加载 stdlib/_kwarg_alias_runtime.py。
+
+    走 spec 直接加载而不是 `import stdlib...`：stdlib 包的 ``__init__`` 会
+    star-import 一长串模块并安装导入钩子，查个签名不该触发这些副作用。
+    """
+    path = os.path.join(_PROJECT_DIR, 'stdlib', '_kwarg_alias_runtime.py')
+    if not os.path.isfile(path):
+        return None
+    try:
+        spec = importlib.util.spec_from_file_location(
+            '_kwarg_alias_runtime_ai', path)
+        if spec is None or spec.loader is None:
+            return None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    except Exception as exc:  # noqa: BLE001 —— 查名字失败不该让 CLI 崩
+        _ai_log(f'[内置] 别名注册表加载失败: {exc}')
+        return None
+
+
+def _ast_signatures(path):
+    """用 AST 取 .py 顶层函数签名（不执行被查模块）。"""
+    try:
+        with open(path, 'r', encoding='utf-8') as f:
+            tree = ast.parse(f.read())
+    except (OSError, SyntaxError):
+        return {}
+    out = {}
+    for node in tree.body:
+        if not isinstance(node, ast.FunctionDef):
+            continue
+        args = list(node.args.posonlyargs) + list(node.args.args)
+        defaults = list(node.args.defaults)
+        n_def = len(defaults)
+        parts = []
+        for i, a in enumerate(args):
+            if i >= len(args) - n_def:
+                d = defaults[i - (len(args) - n_def)]
+                try:
+                    parts.append(f"{a.arg}={ast.unparse(d)}")
+                except Exception:  # noqa: BLE001
+                    parts.append(f"{a.arg}=…")
+            else:
+                parts.append(a.arg)
+        if node.args.vararg:
+            parts.append('*' + node.args.vararg.arg)
+        if node.args.kwarg:
+            parts.append('**' + node.args.kwarg.arg)
+        out[node.name] = f"{node.name}({', '.join(parts)})"
+    return out
+
+
+def _ai_builtins_index():
+    """从 spec 汇总一份「可调用名 → 模块 / 签名」索引（T-0540）。
+
+    不新造第二份名字清单：L0 动词来自 ``spec.keywords``，标准库导出来自
+    ``spec.stdlib.模块[].导出``。同名（如「求和」在多模块出现）合并成一条，
+    模块列表保留全部来源，避免 agent 误以为只有一个。
+    """
+    spec_path = os.path.join(_PROJECT_DIR, 'spec', 'light.spec.json')
+    with open(spec_path, 'r', encoding='utf-8') as handle:
+        spec = json.load(handle)
+    index = {}
+    for keyword in spec.get('keywords', []):
+        name = keyword.get('字')
+        if not name or keyword.get('类别') != '运算符动词':
+            continue
+        index[name] = {
+            'name': name,
+            'signature': name + '(…)',
+            'module': '内建',
+            'modules': ['内建'],
+            'alias_of': keyword.get('主形式') or '',
+            'source': keyword.get('来源') or '',
+        }
+    for module in spec.get('stdlib', {}).get('模块', []):
+        module_name = module.get('模块', '')
+        for entry in module.get('导出', []):
+            name = entry.get('名字')
+            if not name:
+                continue
+            required = entry.get('必填参数', 0)
+            total = entry.get('参数个数', required)
+            signature = '%s(%s)' % (name, '…' if total == required else '…[, …]')
+            record = index.setdefault(name, {
+                'name': name, 'signature': signature, 'module': module_name,
+                'modules': [], 'alias_of': '', 'source': entry.get('来源', ''),
+            })
+            if module_name and module_name not in record['modules']:
+                record['modules'].append(module_name)
+            if record['module'] == '内建':
+                record['module'] = module_name
+            record['source'] = record['source'] or entry.get('来源') or ''
+    return index
+
+
+def _ai_builtins(args):
+    """``light ai builtins`` 主流程：列内置名、签名与中文关键字别名。
+
+    ``--json`` 时 stdout 只有一个 JSON 对象。T-0586 合并要点：spec 索引
+    （``items``，1000+ 条、含 ``module`` 与 ``closest`` 最近名）与 T-0586 的
+    ``builtins`` / ``keyword_aliases`` / ``coverage`` 并存——两套契约各有
+    消费者（T-0540 的机器查询测试锁 ``items``/``found``/``closest``，
+    T-0586 的别名测试锁 ``builtins``/``keyword_aliases``），不能二选一。
+    退出码恒 0（查询类命令，不含判据）。
+    """
+    started = time.monotonic()
+    registry = _load_kwarg_alias_registry()
+    if registry is None:
+        return 2
+    aliases = dict(getattr(registry, 'KEYWORD_ALIASES', {}) or {})
+    source_callable = dict(getattr(registry, 'SOURCE_CALLABLE', {}) or {})
+    uncovered = dict(getattr(registry, '未覆盖说明', {}) or {})
+
+    # T-0540：spec 是单一事实源，全量名与最近名都以它为准。
+    index = _ai_builtins_index()
+    spec_names = sorted(index)
+
+    # T-0586：AST 签名（真实形参名），给别名归一后的签名展示用。
+    signatures = {}
+    signatures.update(_ast_signatures(
+        os.path.join(_PROJECT_DIR, 'stdlib', 'builtins.py')))
+    signatures.update(_ast_signatures(
+        os.path.join(_PROJECT_DIR, 'stdlib', 'HTTP.py')))
+
+    wanted = getattr(args, 'name', None)
+    # 名字全集 = spec 索引 ∪ 别名注册表（后者含打开文件等 Python 侧补充）。
+    all_names = sorted(set(spec_names) | set(aliases))
+    if wanted:
+        all_names = [n for n in all_names if n == wanted]
+
+    entries = []
+    for name in all_names:
+        record = index.get(name) or {}
+        entries.append({
+            'name': name,
+            'signature': signatures.get(name) or record.get('signature') or name,
+            'module': record.get('module', ''),
+            'modules': record.get('modules', []),
+            'alias_of': record.get('alias_of', ''),
+            'source': record.get('source', ''),
+            'keyword_aliases': dict(aliases.get(name, {})),
+            '源码直呼可用': bool(source_callable.get(name, name not in aliases)),
+        })
+
+    payload = {
+        'schema_version': AI_BUILTINS_SCHEMA_VERSION,
+        # count 语义取 T-0586（本次返回条数）；T-0540 断言 count == len(items)，
+        # 故单名查询时 items 也只放命中的那一条，全量时两者自然相等。
+        'count': len(entries),
+        # T-0586 契约
+        'builtins': entries,
+        'keyword_aliases': aliases,
+        'coverage': {
+            '源码直呼可用': sorted(
+                n for n in aliases if source_callable.get(n, True)),
+            '仅Python侧': sorted(
+                n for n in aliases if not source_callable.get(n, True)),
+            '未覆盖说明': uncovered,
+        },
+        # T-0540 契约（同一批数据，键名不同）
+        'query': wanted or '',
+        'found': bool(wanted and wanted in index),
+        'matches': ([index[wanted]] if wanted and wanted in index else []),
+        'closest': ([] if not wanted or wanted in index
+                    else difflib.get_close_matches(wanted, spec_names,
+                                                   n=3, cutoff=0.4)),
+        # items 与 entries 同一批数据（含 3 个仅在别名注册表里的名字），
+        # 这样 T-0540 的 `count == len(items)` 恒成立，不必依赖两套计数。
+        'items': [{
+            'name': e['name'],
+            'signature': e['signature'],
+            'module': e['module'] or '内建',
+            'modules': e['modules'],
+            'alias_of': e['alias_of'],
+            'source': e['source'],
+        } for e in entries],
+    }
+
+    if getattr(args, 'json', False):
+        return _ai_emit_json(payload, started, 0)
+
+    aliased = [e for e in entries if e['keyword_aliases']]
+    if wanted:
+        if payload['found']:
+            item = entries[0] if entries else {}
+            print(f"找到：{item.get('name')}  签名：{item.get('signature')}  "
+                  f"模块：{item.get('module') or '（未知）'}")
+            if item.get('keyword_aliases'):
+                grouped = {}
+                for a, c in item['keyword_aliases'].items():
+                    if a != c:
+                        grouped.setdefault(c, []).append(a)
+                for c, als in grouped.items():
+                    print(f"  关键字别名: {' / '.join(sorted(als))} -> {c}")
+        else:
+            print(f"未找到：{wanted}")
+            if payload['closest']:
+                print('最接近的名字：' + '、'.join(payload['closest']))
+        return 0
+
+    print(f"[内置] {len(entries)} 个名字，其中 {len(aliased)} 个带中文关键字别名")
+    for e in aliased:
+        print(f"  {e['signature']}  [{e['module'] or e['source'] or '标准库'}]")
+        grouped = {}
+        for a, c in e['keyword_aliases'].items():
+            if a != c:
+                grouped.setdefault(c, []).append(a)
+        for c, als in grouped.items():
+            print(f"    关键字别名: {' / '.join(sorted(als))} -> {c}")
+    if payload['coverage']['仅Python侧']:
+        print('  仅 Python 侧可用（.light 源码直呼需改代码生成器）: '
+              + '、'.join(payload['coverage']['仅Python侧']))
+    if '请求' in uncovered:
+        print('  说明: 光明没有名为「请求」的全局内置，请用 HTTP获取 / HTTP发送 家族。')
+    return 0
+
+
 def _ai_fast_syntax_diagnostics(source, filepath):
     """`ai check --fast`：进程内只做语法解析（不起子进程、不跑类型检查/运行检查）。
 
@@ -3272,71 +3498,6 @@ def _ai_check_json(args):
         AI_CHECK_EXIT_OK if payload['ok'] else AI_CHECK_EXIT_DIAGNOSTIC)
 
 
-def _ai_builtins_index():
-    """从 spec 汇总一份「可调用名 → 模块 / 签名」索引（T-0540）。
-
-    不新造第二份名字清单：L0 动词来自 ``spec.keywords``，标准库导出来自
-    ``spec.stdlib.模块[].导出``。同名（如「求和」在多模块出现）合并成一条，
-    模块列表保留全部来源，避免 agent 误以为只有一个。
-    """
-    spec_path = os.path.join(_PROJECT_DIR, 'spec', 'light.spec.json')
-    with open(spec_path, 'r', encoding='utf-8') as handle:
-        spec = json.load(handle)
-    index = {}
-    for keyword in spec.get('keywords', []):
-        name = keyword.get('字')
-        if not name or keyword.get('类别') != '运算符动词':
-            continue
-        index[name] = {
-            'name': name,
-            'signature': name + '(…)',
-            'module': '内建',
-            'modules': ['内建'],
-            'alias_of': keyword.get('主形式') or '',
-            'source': keyword.get('来源') or '',
-        }
-    for module in spec.get('stdlib', {}).get('模块', []):
-        module_name = module.get('模块', '')
-        for entry in module.get('导出', []):
-            name = entry.get('名字')
-            if not name:
-                continue
-            required = entry.get('必填参数', 0)
-            total = entry.get('参数个数', required)
-            signature = '%s(%s)' % (name, '…' if total == required else '…[, …]')
-            record = index.setdefault(name, {
-                'name': name, 'signature': signature, 'module': module_name,
-                'modules': [], 'alias_of': '', 'source': entry.get('来源', ''),
-            })
-            if module_name and module_name not in record['modules']:
-                record['modules'].append(module_name)
-            if record['module'] == '内建':
-                record['module'] = module_name
-            record['source'] = record['source'] or entry.get('来源') or ''
-    return index
-
-
-def _ai_builtins_payload(name=None):
-    """`light ai builtins` 的 JSON 载荷：全量清单或单名查询 + 最近名。"""
-    index = _ai_builtins_index()
-    names = sorted(index)
-    payload = {'schema_version': 1, 'count': len(names)}
-    if not name:
-        payload.update({'query': '', 'found': False, 'matches': [], 'closest': [],
-                        'items': [index[key] for key in names]})
-        return payload
-    payload['query'] = name
-    if name in index:
-        payload.update({'found': True, 'matches': [index[name]], 'closest': []})
-    else:
-        payload.update({
-            'found': False,
-            'matches': [],
-            'closest': difflib.get_close_matches(name, names, n=3, cutoff=0.4),
-        })
-    return payload
-
-
 def _cmd_ai(args):
     """AI Copilot 入口"""
     _ensure_utf8()
@@ -3348,7 +3509,7 @@ def _cmd_ai(args):
     ai_cmd = getattr(args, 'ai_command', None)
     if not ai_cmd:
         print('用法: light ai <子命令> [选项]')
-        print('子命令: prompt, card, snippets, examples, check, lint')
+        print('子命令: prompt, card, snippets, examples, check, lint, builtins')
         return
 
     if ai_cmd == 'prompt':
@@ -3411,25 +3572,6 @@ def _cmd_ai(args):
         else:
             print(list_snippets())
 
-    elif ai_cmd == 'builtins':
-        payload = _ai_builtins_payload(getattr(args, 'name', None))
-        if getattr(args, 'json', False):
-            print(json.dumps(payload, ensure_ascii=False))
-        elif payload['query']:
-            if payload['found']:
-                item = payload['matches'][0]
-                print(f"找到：{item['name']}  签名：{item['signature']}  "
-                      f"模块：{item['module']}")
-            else:
-                print(f"未找到：{payload['query']}")
-                if payload['closest']:
-                    print('最接近的名字：' + '、'.join(payload['closest']))
-        else:
-            print(f"可调用名共 {payload['count']} 个（来自 spec/light.spec.json）：")
-            for item in payload['items']:
-                print(f"  {item['signature']:<24} {item['module']}")
-        return
-
     elif ai_cmd == 'examples':
         from syntax_card import generate_example_pairs
         print(generate_example_pairs())
@@ -3437,6 +3579,12 @@ def _cmd_ai(args):
     elif ai_cmd == 'lint':
         # 文体收敛：只告警不阻塞，退出码恒 0（用法错 2）。
         sys.exit(_ai_lint(args))
+
+    elif ai_cmd == 'builtins':
+        # T-0586：查询类命令，退出码恒 0（注册表缺失时 2）。
+        # 合并时这里曾有两条同名分支（T-0540 的旧实现在前），导致本条不可达；
+        # 已删除旧分支，`ai builtins --json` 统一走 T-0586 实现。
+        sys.exit(_ai_builtins(args))
 
     elif ai_cmd == 'check':
         # 机器可读路径：单条 JSON、进度走 stderr、退出码 0/1/2（T-0318）。
@@ -3980,12 +4128,16 @@ def main():
     ai_snippets = ai_sub.add_parser('snippets', help='列出代码片段库')
     ai_snippets.add_argument('name', nargs='?', help='查看指定片段详情')
 
-    # T-0540（0.4.3）：给 agent 的机器可查名字接口，取代「去翻 STDLIB_REFERENCE」。
+    # T-0586：内置名 + 签名 + 中文关键字别名查询（agent 查签名时一并看到别名）。
+    # 取代 T-0540 的旧实现（_ai_builtins_payload），合并时两套曾并存导致
+    # dispatch 出现重复分支、新实现变死代码，这里统一收敛到 T-0586 版。
     ai_builtins = ai_sub.add_parser(
-        'builtins', help='机器可查的内置/标准库名清单（名字不存在时给最近名）')
-    ai_builtins.add_argument('name', nargs='?', help='要查的名字；省略时列出全量')
-    ai_builtins.add_argument('--json', action='store_true',
-                             help='输出单个 JSON 对象（schema_version=1）')
+        'builtins', help='列出内置名 / 签名 / 中文关键字别名')
+    ai_builtins.add_argument(
+        'name', nargs='?', help='只看指定名字（缺省列出全部）')
+    ai_builtins.add_argument(
+        '--json', action='store_true',
+        help='输出机器可读 JSON：含 builtins[] 与顶层 keyword_aliases；退出码恒 0')
 
     ai_sub.add_parser('examples', help='Python→光明对照示例')
 

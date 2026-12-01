@@ -2008,20 +2008,26 @@ def check_import_shadow(source: str, filename: str = '') -> List[str]:
 
 
 def _check_import_shadow_impl(source: str, filename: str = '') -> List[str]:
-    """L-166 导入名被局部遮蔽告警实现（LH-09）。"""
+    """L-166 导入名被局部遮蔽告警实现（LH-09 / T-0586）。
+
+    T-0586 把覆盖面从「模块顶层的段落」扩到**所有函数作用域**：
+    类方法、段落内嵌段落同样会被扫描。`_collect_defs` 本身不进入嵌套作用域，
+    因此每个作用域各自判定，既补齐盲区也不会把内层的赋值错算到外层。
+    """
     module = _parse_module(source)
     if module is None:
         return []
 
     imports = _collect_module_imports(module)
+    if imports is None:
+        # 通配导入：名字来源无法静态判定，按「宁可漏报」放弃整份文件。
+        return []
     if not imports:
         return []
 
     warnings: List[str] = []
-    for st in getattr(module, 'statements', None) or []:
-        cls = type(st).__name__
-        if cls not in ('Paragraph', 'MethodDefinition'):
-            continue
+    已报 = set()
+    for st in _iter_scope_nodes(module):
         local = _collect_defs(getattr(st, 'body', None) or [])
         params = _param_names(st)
         for name, line in sorted(local.items()):
@@ -2029,6 +2035,10 @@ def _check_import_shadow_impl(source: str, filename: str = '') -> List[str]:
                 continue
             if name in params:
                 continue
+            key = (name, line)
+            if key in 已报:
+                continue
+            已报.add(key)
             where = f'{filename}:{line}' if filename else f'第{line}行'
             warnings.append(
                 f"⚠ 编译警告（L-166 影子变量）：{where} 段落『{st.name}』内给『{name}』赋值，"
@@ -2038,6 +2048,16 @@ def _check_import_shadow_impl(source: str, filename: str = '') -> List[str]:
                 f"请给局部变量换个名字，或在段落内用『全局 {name}。』显式声明后再赋值。"
             )
     return warnings
+
+
+def _iter_scope_nodes(node: Any):
+    """深度遍历 AST，产出所有函数作用域节点（段落 / 方法，含类内与嵌套）。"""
+    stack = [node]
+    while stack:
+        cur = stack.pop()
+        if type(cur).__name__ in ('Paragraph', 'MethodDefinition'):
+            yield cur
+        stack.extend(_children(cur))
 
 
 def _extract_line_no(message: str) -> int:
