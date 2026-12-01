@@ -23,6 +23,14 @@
     L2 要求显式类型标注，``设 甲 为 10。`` 这类无标注的声明只报不给 replacement——
     类型得靠人 / agent 判断，不编。
 
+文体收敛（T-0585）
+------------------
+:func:`check_style` 按 ``--style=工程体|教学体`` 报告「同一语义的另一种写法」。
+规则仍只从 spec 的 ``主形式`` / ``别名`` 派生，且只取 ``类别 == 异常处理``
+（试/尝试、捕/捕获、掷/抛出）；只报行首关键字位置，不把当标识符用的单字关键字
+误判成文体偏差。``构造/初始化`` / ``读取/读取文件`` 在 spec 里没有别名登记，
+按卡面红线整对跳过，不猜。
+
 位置口径
 --------
 ``line`` / ``column`` 与 ``src/lexer.py`` 的 token 位置完全一致（行、列都从 1 起，
@@ -50,6 +58,18 @@ __all__ = [
     "load_spec",
     "check",
     "check_report",
+    # ---- T-0585：文体收敛（工程体 / 教学体）----
+    "STYLES",
+    "STYLE_ENGINEERING",
+    "STYLE_TEACHING",
+    "STYLE_CODE",
+    "STYLE_SEGMENT",
+    "StyleError",
+    "StyleFinding",
+    "StyleReport",
+    "style_rules",
+    "check_style",
+    "check_style_report",
 ]
 
 
@@ -627,3 +647,242 @@ def check(source: str, *, canonical: str = "L2", spec_path=None) -> List[StrictF
 def check_report(source: str, *, canonical: str = "L2", spec_path=None) -> StrictReport:
     """同 :func:`check`，额外带回「spec 缺信息而跳过」与「替换不安全而跳过」两清单。"""
     return _check(source, canonical, spec_path)
+
+
+# --------------------------------------------------------------------------- #
+# T-0585：文体收敛（工程体 / 教学体）
+# --------------------------------------------------------------------------- #
+# 职责边界与 T-0458 一致：纯模块、只读 lexer token、不改 parser / keywords。
+# 规则表**仍然只从 spec 派生**：
+#   * 只有 ``keywords[].主形式`` / ``keywords[].别名`` 登记过的「同一语义两种写法」
+#     才成规则；
+#   * 只保留 ``类别 == 异常处理``（试/尝试、捕/捕获、掷/抛出）。M5 卡面另外点名的
+#     ``构造/初始化`` 与 ``读取/读取文件`` 在 spec 里**没有别名登记**（构造的主形式是
+#     ``构``，parser 的构造名只认 ``初始化`` / ``构造``），按卡面「不新造第二份词表」
+#     的红线**整对跳过**，留待 spec 补齐；
+#   * 只报告**关键字位置**的写法：行首语句关键字。像 ``设 例 为 …`` /
+#     ``段落 f(文本, 遍)`` 这种把单字关键字当标识符用的位置一律不报（否则工程体
+#     扫描 lightharness 会把变量名误判成文体偏差）。
+
+STYLE_ENGINEERING = "工程体"
+STYLE_TEACHING = "教学体"
+STYLES = (STYLE_ENGINEERING, STYLE_TEACHING)
+
+#: 文体诊断码：D2xx 段位 = 「非规范写法」（D201–D203 已被 T-0464 占用）。
+STYLE_SEGMENT = "D2"
+STYLE_CODE = "D204"
+
+#: 参与文体收敛的 spec ``类别``（对应 M5 卡面的分歧点）。
+_STYLE_CATEGORIES = frozenset({"异常处理"})
+
+
+class StyleError(StrictError):
+    """文体检查自身的错误（如 style 取值非法）。"""
+
+
+@dataclass(frozen=True)
+class StyleFinding:
+    """一处文体偏差（只告警，不阻塞）。"""
+
+    line: int
+    column: int
+    end_column: int
+    code: str
+    style_kind: str
+    actual: str
+    expected: str
+    message: str
+    hint: str
+    fixes: Tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.style_kind not in STYLES:
+            raise ValueError(f"未知 style_kind: {self.style_kind!r}（只允许 {STYLES}）")
+        if self.line < 1 or self.column < 1:
+            raise ValueError("位置从 1 起：line / column 必须 >= 1")
+        if self.end_column < self.column:
+            raise ValueError("end_column 是开区间右端，必须 >= column")
+        if not self.actual or not self.expected:
+            raise ValueError("文体偏差必须同时给出 actual 与 expected")
+
+    def to_dict(self) -> dict:
+        """``ai check --json`` 的诊断字段 + ``style_kind`` / 原文/目标写法。"""
+        return {
+            "code": self.code,
+            "severity": "warning",
+            "stage": "文体检查",
+            "line": self.line,
+            "column": self.column,
+            "message": self.message,
+            "hint": self.hint,
+            "fixes": list(self.fixes),
+            "candidates": [],
+            "provisional": False,
+            "style_kind": self.style_kind,
+            "actual": self.actual,
+            "expected": self.expected,
+        }
+
+
+@dataclass(frozen=True)
+class StyleReport:
+    """``check_style_report`` 的返回值：命中项 + 文体 + 规则条数。"""
+
+    findings: List[StyleFinding] = field(default_factory=list)
+    style: str = STYLE_ENGINEERING
+    rule_count: int = 0
+    spec_path: str = ""
+
+    def to_dict(self) -> dict:
+        return {
+            "style": self.style,
+            "style_kind": self.style,
+            "rule_count": self.rule_count,
+            "spec_path": self.spec_path,
+            "findings": [f.to_dict() for f in self.findings],
+        }
+
+
+@dataclass(frozen=True)
+class _StylePair:
+    """同一语义的两种写法：``main`` 是 spec 主形式（单字），``alias`` 是多字别名。"""
+
+    main: str
+    alias: str
+    category: str
+    role: str
+
+
+def _derive_style_pairs(spec: dict) -> List[_StylePair]:
+    """从 spec 派生文体规则对（去重，按主形式在 spec 中的出现顺序稳定）。"""
+    keywords = [k for k in spec.get("keywords") or [] if isinstance(k, dict)]
+    by_word = {k["字"]: k for k in keywords if isinstance(k.get("字"), str)}
+    pairs: List[_StylePair] = []
+    seen = set()
+
+    def add(main: str, alias: str) -> None:
+        if not main or not alias or main == alias:
+            return
+        if (main, alias) in seen:
+            return
+        main_item = by_word.get(main) or {}
+        category = str(main_item.get("类别") or "")
+        role = str(main_item.get("作用") or "")
+        # M5 只收敛异常处理；其余别名轴不属于本卡的「文体」范围。
+        if category not in _STYLE_CATEGORIES:
+            return
+        seen.add((main, alias))
+        pairs.append(_StylePair(
+            main=main, alias=alias, category=category, role=role))
+
+    for item in keywords:
+        word = item.get("字")
+        if not isinstance(word, str) or not word:
+            continue
+        main = item.get("主形式")
+        if isinstance(main, str) and main and main != word:
+            add(main, word)
+        for alias in item.get("别名") or []:
+            if isinstance(alias, str) and alias and alias != word:
+                add(word, alias)
+    return pairs
+
+
+def style_rules(spec_path=None) -> List[_StylePair]:
+    """返回文体规则对（供 CLI/测试展示规则条数；不产生任何诊断）。"""
+    resolved = Path(spec_path) if spec_path is not None else DEFAULT_SPEC_PATH
+    return _derive_style_pairs(load_spec(resolved))
+
+
+def _line_prefix_is_blank(source: str, starts: Sequence[int], token) -> bool:
+    """``token`` 是否是行首语句关键字（同一行前面只有空白）。"""
+    if not (1 <= token.line <= len(starts)):
+        return False
+    base = starts[token.line - 1]
+    end = base + token.col - 1
+    if end < base or end > len(source):
+        return False
+    return source[base:end].strip() == ""
+
+
+def _check_style(source: str, style: str, spec_path) -> StyleReport:
+    if style not in STYLES:
+        raise StyleError(f"未知文体 {style!r}（只允许 {STYLES}）")
+    if not isinstance(source, str):
+        raise TypeError("source 必须是 str")
+
+    resolved = Path(spec_path) if spec_path is not None else DEFAULT_SPEC_PATH
+    spec = load_spec(resolved)
+    pairs = _derive_style_pairs(spec)
+
+    # 目标文体决定规范形态：工程体偏好多字别名，教学体偏好单字主形式。
+    prefer_alias = style == STYLE_ENGINEERING
+    rules = {}
+    for pair in pairs:
+        actual = pair.main if prefer_alias else pair.alias
+        expected = pair.alias if prefer_alias else pair.main
+        rules.setdefault(actual, []).append((pair, expected))
+
+    Lexer, LexerError, _unused = _import_lexer()
+    try:
+        tokens = Lexer().tokenize(source)
+    except LexerError as exc:
+        raise StrictError(
+            f"源码无法分词（行{getattr(exc, 'line', '?')} 列{getattr(exc, 'col', '?')}）：{exc}"
+        ) from exc
+
+    starts = _line_starts(source)
+    findings: List[StyleFinding] = []
+    for index, token in enumerate(tokens):
+        if _type_name(token) != "KEYWORD":
+            continue
+        value = _token_text(token)
+        candidates = rules.get(value)
+        if not candidates:
+            continue
+        if not _line_prefix_is_blank(source, starts, token):
+            continue
+        for pair, expected in candidates:
+            actual_text = _text_at(source, starts, token.line, token.col, len(value))
+            if actual_text != value:
+                continue
+            findings.append(StyleFinding(
+                line=token.line,
+                column=token.col,
+                end_column=token.col + len(value),
+                code=STYLE_CODE,
+                style_kind=style,
+                actual=value,
+                expected=expected,
+                message=f"{style}应写「{expected}」，这里是「{value}」",
+                hint=f"把「{value}」改为「{expected}」",
+                fixes=(expected,),
+            ))
+
+    findings.sort(key=lambda f: (f.line, f.column, f.actual))
+    return StyleReport(
+        findings=findings,
+        style=style,
+        rule_count=len(pairs),
+        spec_path=str(resolved),
+    )
+
+
+def check_style(source: str, *, style: str = STYLE_ENGINEERING,
+                spec_path=None) -> List[StyleFinding]:
+    """检测 ``source`` 里与目标文体不一致的关键字写法（只读，只告警）。
+
+    :param style: ``"工程体"``（偏好 尝试/捕获/抛出/构造）或 ``"教学体"``
+        （偏好 试/捕/掷/构）。
+    :param spec_path: 覆盖 spec 路径（测试用），默认仓库内 ``spec/light.spec.json``。
+    :raises StyleError: style 取值非法。
+    :raises StrictSpecError: spec 读不到或结构不对。
+    :raises StrictError: 源码无法分词。
+    """
+    return _check_style(source, style, spec_path).findings
+
+
+def check_style_report(source: str, *, style: str = STYLE_ENGINEERING,
+                       spec_path=None) -> StyleReport:
+    """同 :func:`check_style`，额外带回文体与规则条数。"""
+    return _check_style(source, style, spec_path)

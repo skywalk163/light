@@ -2916,6 +2916,164 @@ def _print_strict_warnings(source):
               f'[{diag["code"]} {kind}] {diag["message"]}')
 
 
+# ═══════════════════════════════════════════════════════════════════
+# T-0585：`light ai lint --style=工程体|教学体`（文体收敛，只告警不阻塞）
+# ═══════════════════════════════════════════════════════════════════
+AI_LINT_SCHEMA_VERSION = 1
+AI_LINT_EXIT_OK = 0
+AI_LINT_EXIT_USAGE = 2
+AI_LINT_DEFAULT_STYLE = '工程体'
+AI_LINT_STYLES = ('工程体', '教学体')
+#: 卡面红线：stdlib/ 存量双轨名是兼容契约，一律不扫。
+_AI_LINT_SKIP_DIRS = frozenset({'stdlib', '.git', '__pycache__', 'node_modules'})
+
+
+def _ai_lint_style_from_config():
+    """从最近的 light.toml 读 ``[linter].style``；没有就返回 None。"""
+    try:
+        import tomllib
+    except ImportError:          # py<3.11：不引入新依赖，退回默认文体
+        return None
+    candidates = []
+    here = os.path.abspath(os.getcwd())
+    while True:
+        candidates.append(os.path.join(here, 'light.toml'))
+        parent = os.path.dirname(here)
+        if parent == here:
+            break
+        here = parent
+    candidates.append(os.path.join(_PROJECT_DIR, 'light.toml'))
+    for path in candidates:
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, 'rb') as f:
+                data = tomllib.load(f)
+        except Exception:
+            continue
+        section = data.get('linter') if isinstance(data, dict) else None
+        value = section.get('style') if isinstance(section, dict) else None
+        if value in AI_LINT_STYLES:
+            return value
+    return None
+
+
+def _ai_lint_collect(target):
+    """收集待检查的 .light 文件（目录递归；跳过 stdlib/ 等）。"""
+    if os.path.isfile(target):
+        return [target]
+    files = []
+    for root, dirs, names in os.walk(target):
+        dirs[:] = sorted(
+            d for d in dirs
+            if d not in _AI_LINT_SKIP_DIRS and not d.startswith('.'))
+        for name in sorted(names):
+            if name.endswith('.light'):
+                files.append(os.path.join(root, name))
+    return files
+
+
+def _ai_lint_display_path(path):
+    """尽量给相对路径，失败退绝对值。"""
+    try:
+        rel = os.path.relpath(path)
+    except ValueError:
+        return path
+    return rel if not rel.startswith('..') else path
+
+
+def _ai_lint_usage_error(args, message, started):
+    """用法错：JSON 时也输出一个可消费的诊断，退出码 2。"""
+    if getattr(args, 'json', False):
+        payload = {
+            'schema_version': AI_LINT_SCHEMA_VERSION,
+            'ok': False,
+            'style': getattr(args, 'style', None),
+            'style_kind': getattr(args, 'style', None),
+            'target': getattr(args, 'target', None),
+            'rule_count': 0,
+            'files': 0,
+            'diagnostics': [_ai_json_diagnostic(
+                'L0000', 'error', '用法', 0, 0, message, '', [], [], True)],
+            'duration_ms': 0,
+        }
+        return _ai_emit_json(payload, started, AI_LINT_EXIT_USAGE)
+    print(f'用法错误: {message}', file=sys.stderr)
+    return AI_LINT_EXIT_USAGE
+
+
+def _ai_lint(args):
+    """``light ai lint`` 主流程：只告警不阻塞，成功时退出码恒 0。"""
+    started = time.monotonic()
+    style = getattr(args, 'style', None) or _ai_lint_style_from_config()
+    if style is None:
+        style = AI_LINT_DEFAULT_STYLE
+    if style not in AI_LINT_STYLES:
+        return _ai_lint_usage_error(
+            args, f'未知文体 {style!r}（只允许 {AI_LINT_STYLES}）', started)
+
+    target = args.target
+    if not os.path.exists(target):
+        return _ai_lint_usage_error(args, f'路径不存在: {target}', started)
+
+    module = _ai_import_module('ai_strict')
+    check_style = getattr(module, 'check_style', None) if module is not None else None
+    if check_style is None:
+        return _ai_lint_usage_error(
+            args, '找不到 src/ai_strict.py（文体规则表入口）', started)
+
+    files = _ai_lint_collect(target)
+    diagnostics = []
+    rule_count = 0
+    for filepath in files:
+        try:
+            with open(filepath, 'r', encoding='utf-8') as f:
+                source = f.read()
+        except (OSError, UnicodeDecodeError) as exc:
+            _ai_log(f'[文体] 跳过不可读文件 {filepath}: {exc}')
+            continue
+        try:
+            report = module.check_style_report(source, style=style)
+        except Exception as exc:
+            # spec 读不到 / 分词失败：不硬凑结果，按用法错退出。
+            return _ai_lint_usage_error(
+                args, f'文体检查失败: {type(exc).__name__}: {exc}', started)
+        rule_count = max(rule_count, int(getattr(report, 'rule_count', 0)))
+        for finding in getattr(report, 'findings', []):
+            diag = _ai_json_diagnostic(
+                finding.code, 'warning', '文体检查', finding.line, finding.column,
+                finding.message, finding.hint, list(finding.fixes), [], False)
+            diag['style_kind'] = finding.style_kind
+            diag['file'] = _ai_lint_display_path(filepath)
+            diag['actual'] = finding.actual
+            diag['expected'] = finding.expected
+            diag['fix_edits'] = [_ai_edit(
+                finding.line, finding.column, finding.line, finding.end_column,
+                finding.expected)]
+            diagnostics.append(diag)
+
+    payload = {
+        'schema_version': AI_LINT_SCHEMA_VERSION,
+        'ok': True,       # 文体只告警，永不阻塞
+        'style': style,
+        'style_kind': style,
+        'target': target,
+        'rule_count': rule_count,
+        'files': len(files),
+        'diagnostics': diagnostics,
+        'duration_ms': 0,
+    }
+    if getattr(args, 'json', False):
+        return _ai_emit_json(payload, started, AI_LINT_EXIT_OK)
+
+    print(f'[文体] 目标={style}，规则 {rule_count} 条，扫描 {len(files)} 个文件')
+    for diag in diagnostics:
+        print(f"  {diag['file']}:{diag['line']}:{diag['column']}  "
+              f"[{diag['code']}] {diag['message']} → {diag['hint']}")
+    print(f'共 {len(diagnostics)} 处风格告警（只告警，不阻塞）')
+    return AI_LINT_EXIT_OK
+
+
 def _ai_fast_syntax_diagnostics(source, filepath):
     """`ai check --fast`：进程内只做语法解析（不起子进程、不跑类型检查/运行检查）。
 
@@ -3103,7 +3261,7 @@ def _cmd_ai(args):
     ai_cmd = getattr(args, 'ai_command', None)
     if not ai_cmd:
         print('用法: light ai <子命令> [选项]')
-        print('子命令: prompt, card, snippets, examples, check')
+        print('子命令: prompt, card, snippets, examples, check, lint')
         return
 
     if ai_cmd == 'prompt':
@@ -3169,6 +3327,10 @@ def _cmd_ai(args):
     elif ai_cmd == 'examples':
         from syntax_card import generate_example_pairs
         print(generate_example_pairs())
+
+    elif ai_cmd == 'lint':
+        # 文体收敛：只告警不阻塞，退出码恒 0（用法错 2）。
+        sys.exit(_ai_lint(args))
 
     elif ai_cmd == 'check':
         # 机器可读路径：单条 JSON、进度走 stderr、退出码 0/1/2（T-0318）。
@@ -3713,6 +3875,18 @@ def main():
     ai_snippets.add_argument('name', nargs='?', help='查看指定片段详情')
 
     ai_sub.add_parser('examples', help='Python→光明对照示例')
+
+    ai_lint = ai_sub.add_parser(
+        'lint', help='文体收敛检查（工程体/教学体，只告警不阻塞）')
+    ai_lint.add_argument('target', help='光明代码文件或目录路径')
+    ai_lint.add_argument(
+        '--style', choices=list(AI_LINT_STYLES), default=None,
+        help='目标文体（默认读 light.toml 的 [linter].style，缺省 工程体）')
+    ai_lint.add_argument(
+        '--json', action='store_true',
+        help='输出机器可读诊断：stdout 只有一个 JSON 对象（schema_version=1）；'
+             '每条诊断沿用 ai check --json 的字段形状，另加 style_kind / file / '
+             'actual / expected。退出码：0=只告警不阻塞，2=用法或文件错误。')
 
     ai_check = ai_sub.add_parser('check', help='校验光明代码（语法+运行+后端感知）')
     ai_check.add_argument('file', help='光明代码文件路径')
