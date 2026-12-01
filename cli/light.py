@@ -3074,6 +3074,152 @@ def _ai_lint(args):
     return AI_LINT_EXIT_OK
 
 
+# ═══════════════════════════════════════════════════════════════════
+# T-0586 · light ai builtins：内置名 / 签名 / 中文关键字别名
+# ═══════════════════════════════════════════════════════════════════
+AI_BUILTINS_SCHEMA_VERSION = 1
+
+
+def _load_kwarg_alias_registry():
+    """按文件路径加载 stdlib/_kwarg_alias_runtime.py。
+
+    走 spec 直接加载而不是 `import stdlib...`：stdlib 包的 ``__init__`` 会
+    star-import 一长串模块并安装导入钩子，查个签名不该触发这些副作用。
+    """
+    path = os.path.join(_PROJECT_DIR, 'stdlib', '_kwarg_alias_runtime.py')
+    if not os.path.isfile(path):
+        return None
+    try:
+        spec = importlib.util.spec_from_file_location(
+            '_kwarg_alias_runtime_ai', path)
+        if spec is None or spec.loader is None:
+            return None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    except Exception as exc:  # noqa: BLE001 —— 查名字失败不该让 CLI 崩
+        _ai_log(f'[内置] 别名注册表加载失败: {exc}')
+        return None
+
+
+def _ast_signatures(path):
+    """用 AST 取 .py 顶层函数签名（不执行被查模块）。"""
+    try:
+        with open(path, 'r', encoding='utf-8') as f:
+            tree = ast.parse(f.read())
+    except (OSError, SyntaxError):
+        return {}
+    out = {}
+    for node in tree.body:
+        if not isinstance(node, ast.FunctionDef):
+            continue
+        args = list(node.args.posonlyargs) + list(node.args.args)
+        defaults = list(node.args.defaults)
+        n_def = len(defaults)
+        parts = []
+        for i, a in enumerate(args):
+            if i >= len(args) - n_def:
+                d = defaults[i - (len(args) - n_def)]
+                try:
+                    parts.append(f"{a.arg}={ast.unparse(d)}")
+                except Exception:  # noqa: BLE001
+                    parts.append(f"{a.arg}=…")
+            else:
+                parts.append(a.arg)
+        if node.args.vararg:
+            parts.append('*' + node.args.vararg.arg)
+        if node.args.kwarg:
+            parts.append('**' + node.args.kwarg.arg)
+        out[node.name] = f"{node.name}({', '.join(parts)})"
+    return out
+
+
+def _ai_builtins(args):
+    """``light ai builtins`` 主流程：列出内置名、签名与中文关键字别名。
+
+    ``--json`` 时 stdout 只有一个 JSON 对象，顶层含任务卡要求的
+    ``keyword_aliases`` 字段；退出码恒 0（查询类命令，不含判据）。
+    """
+    started = time.monotonic()
+    registry = _load_kwarg_alias_registry()
+    if registry is None:
+        return 2
+    aliases = dict(getattr(registry, 'KEYWORD_ALIASES', {}) or {})
+    source_callable = dict(getattr(registry, 'SOURCE_CALLABLE', {}) or {})
+    uncovered = dict(getattr(registry, '未覆盖说明', {}) or {})
+
+    try:
+        from linter.builtins import get_builtin_sources
+        sources = dict(get_builtin_sources())
+    except Exception:  # noqa: BLE001
+        sources = {}
+
+    signatures = {}
+    signatures.update(_ast_signatures(
+        os.path.join(_PROJECT_DIR, 'stdlib', 'builtins.py')))
+    signatures.update(_ast_signatures(
+        os.path.join(_PROJECT_DIR, 'stdlib', 'HTTP.py')))
+
+    wanted = getattr(args, 'name', None)
+    names = set(sources) | set(aliases)
+    if wanted:
+        names = {n for n in names if n == wanted}
+
+    entries = []
+    for name in sorted(names):
+        if name in sources:
+            source = sources[name]
+        elif name in aliases:
+            source = '标准库函数'
+        else:
+            source = '内置函数'
+        entries.append({
+            'name': name,
+            'signature': signatures.get(name, name),
+            'source': source,
+            'keyword_aliases': dict(aliases.get(name, {})),
+            '源码直呼可用': bool(source_callable.get(name, name not in aliases)),
+        })
+
+    payload = {
+        'schema_version': AI_BUILTINS_SCHEMA_VERSION,
+        'count': len(entries),
+        'builtins': entries,
+        'keyword_aliases': aliases,
+        'coverage': {
+            '源码直呼可用': sorted(
+                n for n in aliases if source_callable.get(n, True)),
+            '仅Python侧': sorted(
+                n for n in aliases if not source_callable.get(n, True)),
+            '未覆盖说明': uncovered,
+        },
+    }
+
+    if getattr(args, 'json', False):
+        return _ai_emit_json(payload, started, 0)
+
+    aliased = [e for e in entries if e['keyword_aliases']]
+    plain = [e for e in entries if not e['keyword_aliases']]
+    print(f"[内置] {len(entries)} 个名字，其中 {len(aliased)} 个带中文关键字别名")
+    for e in aliased:
+        print(f"  {e['signature']}  [{e['source']}]")
+        grouped = {}
+        for a, c in e['keyword_aliases'].items():
+            if a != c:
+                grouped.setdefault(c, []).append(a)
+        for c, als in grouped.items():
+            print(f"    关键字别名: {' / '.join(sorted(als))} -> {c}")
+    if plain:
+        print(f"  其余 {len(plain)} 个名字（无别名）: "
+              + '、'.join(e['name'] for e in plain))
+    if payload['coverage']['仅Python侧']:
+        print('  仅 Python 侧可用（.light 源码直呼需改代码生成器）: '
+              + '、'.join(payload['coverage']['仅Python侧']))
+    if '请求' in uncovered:
+        print('  说明: 光明没有名为「请求」的全局内置，请用 HTTP获取 / HTTP发送 家族。')
+    return 0
+
+
 def _ai_fast_syntax_diagnostics(source, filepath):
     """`ai check --fast`：进程内只做语法解析（不起子进程、不跑类型检查/运行检查）。
 
@@ -3261,7 +3407,7 @@ def _cmd_ai(args):
     ai_cmd = getattr(args, 'ai_command', None)
     if not ai_cmd:
         print('用法: light ai <子命令> [选项]')
-        print('子命令: prompt, card, snippets, examples, check, lint')
+        print('子命令: prompt, card, snippets, examples, check, lint, builtins')
         return
 
     if ai_cmd == 'prompt':
@@ -3331,6 +3477,10 @@ def _cmd_ai(args):
     elif ai_cmd == 'lint':
         # 文体收敛：只告警不阻塞，退出码恒 0（用法错 2）。
         sys.exit(_ai_lint(args))
+
+    elif ai_cmd == 'builtins':
+        # T-0586：查询类命令，退出码恒 0（注册表缺失时 2）。
+        sys.exit(_ai_builtins(args))
 
     elif ai_cmd == 'check':
         # 机器可读路径：单条 JSON、进度走 stderr、退出码 0/1/2（T-0318）。
@@ -3873,6 +4023,15 @@ def main():
 
     ai_snippets = ai_sub.add_parser('snippets', help='列出代码片段库')
     ai_snippets.add_argument('name', nargs='?', help='查看指定片段详情')
+
+    # T-0586：内置名 + 签名 + 中文关键字别名查询（agent 查签名时一并看到别名）。
+    ai_builtins = ai_sub.add_parser(
+        'builtins', help='列出内置名 / 签名 / 中文关键字别名')
+    ai_builtins.add_argument(
+        'name', nargs='?', help='只看指定名字（缺省列出全部）')
+    ai_builtins.add_argument(
+        '--json', action='store_true',
+        help='输出机器可读 JSON：含 builtins[] 与顶层 keyword_aliases；退出码恒 0')
 
     ai_sub.add_parser('examples', help='Python→光明对照示例')
 

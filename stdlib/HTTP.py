@@ -267,3 +267,21 @@ __all__ = [
     'HTTP构建查询参数', 'HTTP拼接URL', 'HTTP解析URL',
     'HTTP编码URL', 'HTTP解码URL',
 ]
+
+
+# =============================================================================
+# T-0586 · 中文关键字参数别名（薄转发）
+# =============================================================================
+# 形参名里 `url` 是英文，agent 会写 `地址=` / `网址=`；这里统一折叠成 `url`。
+# 只重绑模块级名字，不改既有函数体与签名。注册表在 _kwarg_alias_runtime.py。
+try:  # 被 `导入 HTTP` 直接加载时，stdlib 目录已在 sys.path
+    from _kwarg_alias_runtime import 薄转发 as _别名薄转发
+except ImportError:  # 被当包成员 `stdlib.HTTP` 导入时
+    from ._kwarg_alias_runtime import 薄转发 as _别名薄转发
+
+for _别名名 in ('HTTP获取', 'HTTP获取JSON', 'HTTP发送', 'HTTP发送JSON',
+              'HTTPPost', 'HTTPPut', 'HTTPDelete', 'HTTP下载文件',
+              'HTTP检查状态码'):
+    _别名原实现 = globals().get(_别名名)
+    if callable(_别名原实现):
+        globals()[_别名名] = _别名薄转发(_别名原实现, _别名名)
