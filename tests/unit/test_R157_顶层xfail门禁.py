@@ -92,14 +92,6 @@ _已知欠账 = {
     # 原 marker 条件 `_原生腿环境分叉_XFAIL = platform.system() != "Windows"` 与现状脱节
     # （Windows 现在同样失败，只因顶层从不被执行而不可见）。修法（改实现/改测试/改条件）
     # 由业主裁，B 线只登记。
-    'tests/test_stdlib_phase13.py::测试高级文件模块::test_磁盘使用情况': (
-        '高级文件.light 磁盘使用情况 返 0（本机实测 AssertionError: 0 not greater than 0）',
-        '_R157_并行任务书.md B 线 / _R157_B线交付报告.md §3',
-        '2026-11-30'),
-    'tests/test_stdlib_phase13.py::测试高级文件模块::test_命令存在': (
-        '高级文件.light 命令存在 判否（本机实测 AssertionError: False is not true）',
-        '_R157_并行任务书.md B 线 / _R157_B线交付报告.md §3',
-        '2026-11-30'),
     # ── path_guard D9：Windows 特异性真失败（Linux 同节点通过）──
     # ── 静态吞点：命令式 xfail 位于 except NameError 内，--runxfail 无法透视 ──
     'tests/test_distributed_eval_light.py::_过A1缺口': (
@@ -117,10 +109,6 @@ _已知欠账 = {
 # 与到期日，原理由原样保留，不洗白欠账；对应卡合入时逐条删除 _已知欠账 键销账。
 # 2026-12-31 前仍未销账者必须再次显式重订期并注明原因，不许静默延期。
 _欠账重订 = {
-    'tests/test_stdlib_phase13.py::测试高级文件模块::test_磁盘使用情况':
-        ('T-0592（原 R157-B §3）', '2026-12-31'),
-    'tests/test_stdlib_phase13.py::测试高级文件模块::test_命令存在':
-        ('T-0592（原 R157-B §3）', '2026-12-31'),
     'tests/test_distributed_eval_light.py::_过A1缺口':
         ('T-0594（原 R157-B §3 静态吞点）', '2026-12-31'),
 }
