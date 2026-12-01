@@ -5,7 +5,7 @@
 - **这是什么**：一门中文关键字的编程语言。解释器在 `src/`，CLI 在 `cli/`，标准库在 `stdlib/`，机器可读规格在 `spec/light.spec.json`。
 - **一行 hello**：`打印("你好，世界")`
 - **怎么跑**：`python cli/light.py run hello.light`（装好后：`light 运行 hello.light`）
-- **怎么查**：`python cli/light.py ai card` 出速查卡；`python cli/light.py ai check --json hello.light` 出机器可读诊断
+- **怎么查**：`python cli/light.py ai card` 出速查卡；`python cli/light.py ai check --agent --json hello.light` 出机器可读诊断（`profile="agent"`，strict+fast，warning 不翻转 `ok`）
 - **改完怎么验**：`python -m pytest -q tests/unit`
 
 ## 六条硬规则
@@ -31,7 +31,7 @@
 | 命令 | 作用 |
 |------|------|
 | `light ai card` | 输出精简速查卡；`--full` 出完整版 |
-| `light ai check --json 文件.light` | 机器可读诊断：stdout 单个 JSON，退出码 0 干净 / 1 有 error / 2 用法错 |
+| `light ai check --agent --json 文件.light` | Agent 自查推荐：stdout 单个 JSON（顶层 `profile="agent"`），strict+fast；退出码 0 干净 / 1 有 error / 2 用法错，D2xx warning 不翻转 `ok`；与 `--run` 同给时跳过运行并在 stderr 提示 |
 | `light ai snippets` | 列出片段模板，`light ai snippets 变量-整数` 看单个 |
 | `light 运行 文件.light` | 解释执行 |
 

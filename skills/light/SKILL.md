@@ -1,7 +1,7 @@
 ---
 name: light
 description: 写、跑、改、自查光明（Light）中文编程语言代码。当任务涉及 .light 文件、中文关键字语法、需要把逻辑翻成光明，或要用 light ai check 拿到机器可读诊断时使用。
-when_to_use: 用户要求写/改/运行/诊断 .light 代码；仓库里出现 .light 文件；需要中文关键字的代码生成或语法纠错；需要 light ai check --json 的退出码与 JSON 诊断。
+when_to_use: 用户要求写/改/运行/诊断 .light 代码；仓库里出现 .light 文件；需要中文关键字的代码生成或语法纠错；需要 light ai check --agent --json 的退出码与 JSON 诊断。
 ---
 
 # 光明（Light）代码工作流
@@ -12,7 +12,7 @@ when_to_use: 用户要求写/改/运行/诊断 .light 代码；仓库里出现 .
 
 1. **读卡**：`light ai card` 拿精简速查卡（`--full` 出全量）；需要模板就 `light ai snippets`。事实以 `spec/light.spec.json` 为准，别凭记忆。
 2. **写码**：套模板，守六条硬规则——中文关键字、块首行带冒号、`print` 写 `打印`、`读取(x)` 是读 stdin、读文件用 `读取文件`、块靠 4 空格缩进。
-3. **自查**：`light ai check --json 目标.light`。退出码 0 = 无 error，1 = 有 error，2 = 用法/文件错误。stdout 只有一个 JSON，读 `diagnostics[].fixes` 按提示改，再跑一遍直到 0 或只剩 warning。
+3. **自查**：`light ai check --agent --json 目标.light`（推荐；等价于 `--strict --fast`，顶层 `profile="agent"`）。退出码 0 = 无 error，1 = 有 error，2 = 用法/文件错误。stdout 只有一个 JSON；D2xx（别名/中文标点/省略类型）作为 warning 出现，不翻转 `ok`。读 `diagnostics[].fixes` 按提示改，再跑一遍直到 0 或只剩 warning。与 `--run` 同给时会跳过运行检查并在 stderr 提示；需要原始默认预设时去掉 `--agent`，`--json` 单 JSON 契约不变。
 4. **跑一遍**：`light 运行 目标.light`；需要脚本参数就用 `--` 分隔，`--` 之后原样交给脚本。
 
 ## 完整可跑示例

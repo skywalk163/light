@@ -2970,6 +2970,11 @@ def _ai_check_json(args):
     """``light ai check --json`` 主流程：返回退出码 0/1/2。"""
     started = time.monotonic()
     filepath = args.file
+    # T-0583：`--agent` 是 agent 侧预设，等价于 `--strict --fast`。只在显式给出时
+    # 改变本次调用；默认 strict/fast 关态与存量语义逐字不变。
+    agent = bool(getattr(args, 'agent', False))
+    strict = agent or bool(getattr(args, 'strict', False))
+    fast = agent or bool(getattr(args, 'fast', False))
     payload = {
         'schema_version': AI_CHECK_SCHEMA_VERSION,
         'ok': False,
@@ -2978,6 +2983,8 @@ def _ai_check_json(args):
         'diagnostics': [],
         'duration_ms': 0,
     }
+    if agent:
+        payload['profile'] = 'agent'
 
     if not os.path.isfile(filepath):
         payload['diagnostics'].append(_ai_json_diagnostic(
@@ -3004,7 +3011,6 @@ def _ai_check_json(args):
         _ai_log(f"[0/2] 后端感知：检测到「{hint['keyword']}」({hint['desc']})"
                 f" → {hint['suggestion']}")
 
-    fast = bool(getattr(args, 'fast', False))
     if fast:
         _ai_log(f'[1/2] 语法检查（--fast：进程内，跳过类型检查/运行检查）: {filepath}')
         payload['diagnostics'].extend(_ai_fast_syntax_diagnostics(source, filepath))
@@ -3035,15 +3041,18 @@ def _ai_check_json(args):
 
     # T-0464：D1xx 惯性诊断接管同义行上的 L0000（`def`/`if`/`&&`/单引号…）。
     payload['diagnostics'] = _ai_wire_pyisms(payload['diagnostics'], source)
-    # T-0464：--strict 才输出 D2xx（别名/中文标点/省略类型），默认关。
-    if getattr(args, 'strict', False):
+    # T-0464/T-0583：--strict 或 --agent 才输出 D2xx（别名/中文标点/省略类型），默认关。
+    if strict:
         strict_diags = _ai_strict_diagnostics(source)
         if strict_diags:
             _ai_log(f'[strict] 非规范写法 {len(strict_diags)} 处（warning，不影响退出码）')
             payload['diagnostics'].extend(strict_diags)
 
     if fast and getattr(args, 'run', False):
-        _ai_log('[2/2] --fast 与 --run 互斥：已跳过运行检查')
+        if agent:
+            _ai_log('[2/2] --agent 预设跳过 --run（与 --fast 同口径）：运行检查已跳过')
+        else:
+            _ai_log('[2/2] --fast 与 --run 互斥：已跳过运行检查')
     elif args.run:
         _ai_log(f'[2/2] 运行测试: {filepath}')
         try:
@@ -3438,6 +3447,7 @@ def main():
   light compile hello.light --src       用旧版后端编译
   light ast hello.light                 显示 AST
   light tokens hello.light              显示 Token 流
+  light ai check --agent --json x.light  Agent 自查预设（strict+fast）
   light ai check --json --fast x.light  机器可读诊断（快路径）
   light ai card --level compact         三层语法卡（compact/standard/full）
   light --version                      显示版本
@@ -3729,6 +3739,10 @@ def main():
         '--fast', action='store_true',
         help='快路径：进程内只做语法解析 + D1xx 诊断，跳过类型检查、代码生成与运行检查'
              '（与 --run 互斥）；不改变 error 判据，只省时间')
+    ai_check.add_argument(
+        '--agent', action='store_true',
+        help='Agent 自查预设：等价于 --strict --fast，输出顶层 profile="agent"；'
+             '与 --run 同给时跳过运行检查并在 stderr 提示；默认关，退出码 0/1/2 不变')
 
     ai_gen = ai_sub.add_parser('generate', help='★ 一键生成：需求→完整prompt（推荐）')
     ai_gen.add_argument('requirement', help='代码需求描述，如"写一个冒泡排序"')
