@@ -129,14 +129,6 @@ _基线文件名 = 'e_顶层全套基线.json'
 # 全部为「断言/语义/环境类」合法失败；**import 类失败无常规欠账通道，直接红**。
 _已知欠账 = {
     # ── phase4 / phase13：纯光明腿（.light）实现与 .py 契约的行为差异 ──
-    'tests/test_stdlib_phase4.py::Test数据验证::test_验证IP地址': (
-        '数据验证.light 验证IP地址 返否（本机实测 AssertionError: False is not true）',
-        'R157-B _已知欠账 承接 / _R157_B线交付报告.md §3',
-        '2026-11-30'),
-    'tests/test_stdlib_phase4.py::Test数据验证::test_验证JSON': (
-        '数据验证.light 验证JSON 边界口径分歧返真（本机实测 AssertionError: True is not false）',
-        'R157-B _已知欠账 承接 / _R157_B线交付报告.md §3',
-        '2026-11-30'),
     'tests/test_stdlib_phase13.py::测试高级文件模块::test_磁盘使用情况': (
         '高级文件.light 磁盘使用情况 返 0（本机实测 AssertionError: 0 not greater than 0）',
         'R157-B _已知欠账 承接 / _R157_B线交付报告.md §3',
@@ -178,10 +170,6 @@ _已知欠账.update({
 # 到期日，原理由原样保留；对应卡合入时逐条删除 _已知欠账 键销账。
 # 2026-12-31 前仍未销账者必须再次显式重订期并注明原因，不许静默延期。
 _欠账重订 = {
-    'tests/test_stdlib_phase4.py::Test数据验证::test_验证IP地址':
-        ('T-0591（原 R157-B §3）', '2026-12-31'),
-    'tests/test_stdlib_phase4.py::Test数据验证::test_验证JSON':
-        ('T-0591（原 R157-B §3）', '2026-12-31'),
     'tests/test_stdlib_phase13.py::测试高级文件模块::test_磁盘使用情况':
         ('T-0592（原 R157-B §3）', '2026-12-31'),
     'tests/test_stdlib_phase13.py::测试高级文件模块::test_命令存在':
