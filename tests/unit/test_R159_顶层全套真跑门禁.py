@@ -129,23 +129,7 @@ _基线文件名 = 'e_顶层全套基线.json'
 # 全部为「断言/语义/环境类」合法失败；**import 类失败无常规欠账通道，直接红**。
 _已知欠账 = {
     # ── phase4 / phase13：纯光明腿（.light）实现与 .py 契约的行为差异 ──
-    'tests/test_stdlib_phase13.py::测试高级文件模块::test_磁盘使用情况': (
-        '高级文件.light 磁盘使用情况 返 0（本机实测 AssertionError: 0 not greater than 0）',
-        'R157-B _已知欠账 承接 / _R157_B线交付报告.md §3',
-        '2026-11-30'),
-    'tests/test_stdlib_phase13.py::测试高级文件模块::test_命令存在': (
-        '高级文件.light 命令存在 判否（本机实测 AssertionError: False is not true）',
-        'R157-B _已知欠账 承接 / _R157_B线交付报告.md §3',
-        '2026-11-30'),
     # ── path_guard D9：Windows 特异性真失败（Linux 同节点通过）──
-    'tests/test_path_guard_light.py::Test对抗用例_D9::test_链接指向沙箱外时经过链接的子路径也被拒_附变异反跑': (
-        'Windows 特异性真失败（非 import 类），Linux 同节点反而通过 —— 跨平台分叉，疑真实缺陷候选。'
-        '本机 Windows 实测 assert True is False：junction 指向外部时，穿过链接的子路径未被路径护栏拒绝'
-        '（用例内命令式 xfail 因 symlink 可建而未触发，故落到真断言）。0.86 Linux 同节点 [通过]，'
-        '说明断言逻辑本身正确、缺口仅在 Windows 的 junction 解析路径上。修复前维持登记，'
-        '见交付报告「新发现」D9 跨平台分叉',
-        'R157-B _已知欠账 承接 / _R157_B线交付报告.md §4 新发现',
-        '2026-11-30'),
 }
 
 # ── R159-E 首跑 full 增量登记（2026-10-17 L0 本机 full 首跑实测；0.86 复跑核对）──
@@ -170,12 +154,6 @@ _已知欠账.update({
 # 到期日，原理由原样保留；对应卡合入时逐条删除 _已知欠账 键销账。
 # 2026-12-31 前仍未销账者必须再次显式重订期并注明原因，不许静默延期。
 _欠账重订 = {
-    'tests/test_stdlib_phase13.py::测试高级文件模块::test_磁盘使用情况':
-        ('T-0592（原 R157-B §3）', '2026-12-31'),
-    'tests/test_stdlib_phase13.py::测试高级文件模块::test_命令存在':
-        ('T-0592（原 R157-B §3）', '2026-12-31'),
-    'tests/test_path_guard_light.py::Test对抗用例_D9::test_链接指向沙箱外时经过链接的子路径也被拒_附变异反跑':
-        ('T-0593（原 R157-B §4 新发现）', '2026-12-31'),
     'tests/test_http_client.py::test_connection_error':
         ('T-0595（原 R159-E §3 首跑新发现）', '2026-12-31'),
 }

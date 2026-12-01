@@ -92,26 +92,11 @@ _已知欠账 = {
     # 原 marker 条件 `_原生腿环境分叉_XFAIL = platform.system() != "Windows"` 与现状脱节
     # （Windows 现在同样失败，只因顶层从不被执行而不可见）。修法（改实现/改测试/改条件）
     # 由业主裁，B 线只登记。
-    'tests/test_stdlib_phase13.py::测试高级文件模块::test_磁盘使用情况': (
-        '高级文件.light 磁盘使用情况 返 0（本机实测 AssertionError: 0 not greater than 0）',
-        '_R157_并行任务书.md B 线 / _R157_B线交付报告.md §3',
-        '2026-11-30'),
-    'tests/test_stdlib_phase13.py::测试高级文件模块::test_命令存在': (
-        '高级文件.light 命令存在 判否（本机实测 AssertionError: False is not true）',
-        '_R157_并行任务书.md B 线 / _R157_B线交付报告.md §3',
-        '2026-11-30'),
     # ── path_guard D9：Windows 特异性真失败（Linux 同节点通过）──
-    'tests/test_path_guard_light.py::Test对抗用例_D9::test_链接指向沙箱外时经过链接的子路径也被拒_附变异反跑': (
-        'Windows 特异性真失败（非 import 类），Linux 同节点反而通过 —— 跨平台分叉，疑真实缺陷候选。'
-        '本机 Windows 实测 assert True is False：junction 指向外部时，穿过链接的子路径未被路径护栏拒绝'
-        '（用例内命令式 xfail 因 symlink 可建而未触发，故落到真断言）。0.86 Linux 同节点 [通过]，'
-        '说明断言逻辑本身正确、缺口仅在 Windows 的 junction 解析路径上。修复前维持登记，'
-        '见交付报告「新发现」D9 跨平台分叉',
-        '_R157_并行任务书.md B 线 / _R157_B线交付报告.md §4 新发现',
-        '2026-11-30'),
     # T-0594 已销账：静态吞点 tests/test_distributed_eval_light.py::_过A1缺口 已拆除
     # （A1 的 `时间格式化` 转译腿映射落在 src/code_generator.py，测试改为真断言）。
     # 静态吞点检测的反跑样本改在 test_枚举覆盖顶层全部xfail构造 里用隔离探针自证。
+
 }
 
 # ── 2026-12-01 重订期：原 2026-11-30 到期 → 2026-12-31 ───────────────────────
@@ -121,13 +106,8 @@ _已知欠账 = {
 # 与到期日，原理由原样保留，不洗白欠账；对应卡合入时逐条删除 _已知欠账 键销账。
 # 2026-12-31 前仍未销账者必须再次显式重订期并注明原因，不许静默延期。
 _欠账重订 = {
-    'tests/test_stdlib_phase13.py::测试高级文件模块::test_磁盘使用情况':
-        ('T-0592（原 R157-B §3）', '2026-12-31'),
-    'tests/test_stdlib_phase13.py::测试高级文件模块::test_命令存在':
-        ('T-0592（原 R157-B §3）', '2026-12-31'),
-    'tests/test_path_guard_light.py::Test对抗用例_D9::test_链接指向沙箱外时经过链接的子路径也被拒_附变异反跑':
-        ('T-0593（原 R157-B §4 新发现）', '2026-12-31'),
     # T-0594 已销账：_过A1缺口 键与吞点一起拆除，本表不再重订期。
+
 }
 for _键, (_新来源, _新到期) in _欠账重订.items():
     _理由, _, _ = _已知欠账[_键]
