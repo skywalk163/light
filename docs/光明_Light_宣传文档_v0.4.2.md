@@ -1,6 +1,6 @@
 # 光明（Light）中文编程语言 · 宣传文档
 
-> 版本：**v0.4.2「智能原语版」** ｜ 状态：**正式版，已发布到 PyPI**（`pip install guangming==0.4.2`）
+> 版本：**v0.4.3「智能原语版」** ｜ 状态：**正式版，已发布到 PyPI**（`pip install guangming==0.4.3`）
 > 发布/更新日期：2026-11-15 ｜ 三远端：内网 Gitea `192.168.1.5/skywalk/light` · GitHub `skywalk163/light` · GitCode `skywalk163/light`
 > 一句话定位：**一门让中国人用母语思维编程、并能被自己复刻的语言。**
 

@@ -94,3 +94,6 @@ runner 逐字节比对 stdout / stderr / `--output` 文件，并检查退出码�
   中间格式 + 3 adapter；正式跑之前必须用 1 个真实 trial 确认 adapter 选择。
 - 只有 Python 一份 oracle；修订版 §7.1 建议再用 Go 实现做交叉对拍，排除同源错误。
 - L3–L7 在光明 v0.4.2 属实验态，Track B 结论只对被测版本 + commit 成立。
+- **Light 只能走转译腿**：实测 `--backend native` 在 v0.4.2 报「未定义的段落：印」，
+  故 Track A 的 Light trial 均为 `backend=transpile`（依赖 Python 运行时）。
+  详见 `06-design/评测方案修订版.md` §1.1 勘误。

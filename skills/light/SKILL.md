@@ -10,9 +10,9 @@ when_to_use: 用户要求写/改/运行/诊断 .light 代码；仓库里出现 .
 
 ## 三步闭环
 
-1. **读卡**：`light ai card` 拿精简速查卡（`--full` 出全量）；需要模板就 `light ai snippets`。事实以 `spec/light.spec.json` 为准，别凭记忆。
+1. **读卡 + 查名**：`light ai card` 拿精简速查卡（`--full` 出全量）；需要模板就 `light ai snippets`。不确定的函数名先跑 `light ai builtins --json 名字` 查真实签名与模块（拼错会给最近名），别凭记忆。事实以 `spec/light.spec.json` 为准。
 2. **写码**：套模板，守六条硬规则——中文关键字、块首行带冒号、`print` 写 `打印`、`读取(x)` 是读 stdin、读文件用 `读取文件`、块靠 4 空格缩进。
-3. **自查**：`light ai check --agent --json 目标.light`（推荐；等价于 `--strict --fast`，顶层 `profile="agent"`）。退出码 0 = 无 error，1 = 有 error，2 = 用法/文件错误。stdout 只有一个 JSON；D2xx（别名/中文标点/省略类型）作为 warning 出现，不翻转 `ok`。读 `diagnostics[].fixes` 按提示改，再跑一遍直到 0 或只剩 warning。与 `--run` 同给时会跳过运行检查并在 stderr 提示；需要原始默认预设时去掉 `--agent`，`--json` 单 JSON 契约不变。
+3. **自查**：`light ai check --agent --json 目标.light`（推荐；等价于 `--strict --fast`，顶层 `profile="agent"`）。相对路径按当前工作目录解析，0.4.3 起不再假「文件不存在」。退出码 0 = 无 error，1 = 有 error，2 = 用法/文件错误。stdout 只有一个 JSON；D2xx（别名/中文标点/省略类型）作为 warning 出现，不翻转 `ok`。优先读 `diagnostics[].code` 分支处理，再读 `fixes` / 照 `fix_edits` 套修复，重复到 0 或只剩 warning。与 `--run` 同给时会跳过运行检查并在 stderr 提示；需要原始默认预设时去掉 `--agent`，`--json` 单 JSON 契约不变。
 4. **跑一遍**：`light 运行 目标.light`；需要脚本参数就用 `--` 分隔，`--` 之后原样交给脚本。
 
 ## 完整可跑示例
@@ -36,7 +36,8 @@ when_to_use: 用户要求写/改/运行/诊断 .light 代码；仓库里出现 .
 |------|----------|------|
 | `语法错误`：期望 冒号「:」 | 块首行漏了冒号 | 段落/如果/遍历/当 行末补 `：` |
 | 程序停住等输入 | 用了 `读取(x)`，它读的是 stdin | 读文件改 `读取文件(路径)` |
-| `导入错误`：cannot import name | 函数名猜错（文件系统里是 `遍历目录`，不是 `列出目录`） | 以 `docs/STDLIB_REFERENCE.md` 的导出名为准 |
+| `导入错误`：cannot import name | 函数名猜错（文件系统里是 `遍历目录`，不是 `列出目录`） | 先跑 `light ai builtins --json 列出目录` 看最近名；权威表见 `docs/STDLIB_REFERENCE.md` |
+| `当` 循环一直不退出 | 赋值写成了 `令` / `赋予` / `设定`，赋值没生效（D122） | 改成 `设 名 为 值`；照 `fix_edits` 套整行替换 |
 | 追加元素写法不统一 | 函数式与方法式混用 | 统一 `列表.追加(项)` |
 
 ## 边界

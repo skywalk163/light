@@ -119,8 +119,11 @@ T-0462 扩到 120 条后，category 不再按固定比例卡（现为 新建 99 
 - 优先用语言自己的诊断码：`light ai check --json` 的 `diagnostics[].code`；拿不到就在 stdout/stderr 里找 `L\d{4}`；
 - 都拿不到才落骨架码：`LA_E_RC_<rc>` / `LA_E_TIMEOUT` / `LA_E_FILE_CONTAINS` / `LA_E_STDOUT` / …
 
-> 当前 `L0000` 是占位码（`src/diagnostics/` 码表由 B 线落地）。**这不是缺陷**：骨架只认「码的形状」，
-> 等 `L1xxx–L5xxx` 注册表合入，同一套判据会自动开始产出细粒度分布，不需要改 benchmark。
+> 现状（0.4.3 起）：`src/diagnostics/` 的 L 码注册表（T-0378）与 D1xx / D2xx
+> （T-0457 / T-0458 / T-0540）均已合入，并进入 `spec/light.spec.json` 的
+> `diagnostics`（44 条）。判据仍只认「码的形状」，因此细粒度分布由
+> `ai check --json` 的 `diagnostics[].code` 直接产出，不需要改 benchmark；
+> 只有拿不到任何码时才落 `L0000` 或 `LA_E_*` 骨架码。
 
 **为什么不用 LLM 打分**：
 

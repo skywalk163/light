@@ -11,6 +11,54 @@
 > 也不代表 `v0.4.x` 之后的版本。**以后新 tag 一律用 `v0.4.x`。**
 > 历史 tag 仍保留可回溯；看到 `v7.0.0` 不必当成比 `v0.4.x` 更新。
 
+## [0.4.3] — 2026-12-01 — Agent 友善版：修三处「假绿/假红」断裂，给机器可查的名字与诊断
+
+> 主题：**对 agent 更加友善的中文编程语言**。本版不是新语法大版本，而是把 lightharness
+> 实战与冷启动实测（[AI 友好度报告](docs/bench/AI友好度_20261126.md)）里最烧 retry 的
+> 三处断裂修成可判定契约，并把 0.4.2 之后已合入的 AI 特性正式纳入发布。
+>
+> 已合入但此前未随 0.4.2 发布的 AI 能力：T-0457（D1xx Python 惯性诊断）、
+> T-0458（`--strict` D2xx）、T-0459（三层语法卡）、T-0460（`AGENTS.md` / `llms.txt` /
+> Skill 三入口）、T-0461（`light-mcp` 三工具）、T-0462（LightAgentBench 20→120）、
+> T-0463（≥500 配对语料导出）、T-0464（中文子命令 + `--strict` / `--fast` 接线）、
+> T-0465（冷启动四指标报告），以及 T-0444 / T-0529 / T-0537 的静默错判修复。
+
+### 修复（P0：直接对应 agent 实测的假绿/假红）
+
+- **`ai check --json` 相对路径假阴性**：CLI 子进程固定 `cwd=_PROJECT_DIR`，
+  agent 按 `SKILL.md` 教的路径自查时 60/60 报「文件不存在」（绝对路径 60/60 通过）。
+  现在按**调用方 cwd** 解析绝对路径后再检查；`file` 字段仍回显原输入，新增
+  `resolved_path` 字段（`cli/light.py::_ai_check_json`）。
+- **臆造关键字诊断空洞**：冷启动 LA-001 里模型写 `令 计数 为 1`，赋值不生效导致
+  `当` 循环 60s 超时，诊断只落 `L0000`、修复建议是人话。新增 **D122
+  `PY_UNKNOWN_ASSIGN`**：只认「行首臆造词 + 名 + 为」形状，给真码 + 整行可套用替换
+  `设 名 为 值`（`src/ai_pyisms.py`）。不扫正文、不误伤含关键字词根的合法标识符。
+- **判据与提示对齐**：LightAgentBench 的 LA-005/009/013/018/020 曾出现
+  「rc=0、输出正确，只因 prompt 没要求字面片段而判红」。把 `求和` / `长` / `整除` /
+  段落签名 / `打印(结果)` 写进 prompt，并加静态门禁：这五条的 `contains` 必须在
+  prompt 里出现（`tests/test_T0540_agent_friendly_043.py`）。
+- **静默错判固化成回归题**：新增 LA-121（`//` 括号组）、LA-122（`(A 或 B) == 假`）、
+  LA-123（标识符含关键字词根），判 stdout 与结构，不只看 rc；基准 120→123 条。
+
+### 新增（P1：让 agent 少猜）
+
+- **`light ai builtins --json`**：从 `spec/light.spec.json` 汇总可调用名（内置动词 +
+  标准库导出），给 `{name, signature, module, alias_of, source}`；查不到的名字返回
+  编辑距离最近的 3 个真实名（例：`整数` → `转整数`）。`AGENTS.md` / `SKILL.md` /
+  `llms.txt` 同步登记。
+- **诊断码进入单一事实源**：`spec/light.spec.json` 的 `diagnostics` 由 19 条 L 码扩到
+  **44 条**（+ D101–D122 + D201–D203）；三层语法卡随生成器刷新。这消除了
+  `AGENTS.md`「spec 是所有事实的单一来源」与 D 码不在 spec 的自相矛盾。
+- **文档防腐**：`AGENTS.md` 的「届时以此为准」改为完成时口径；`docs/ai/*` 重新生成，
+  与生成器逐字一致；bench 修订版补入 CLI 入口/后端勘误（此前误把 `light compile` /
+  `light run` 当成不存在的子命令）。
+
+### 版本声明点
+
+`0.4.2` → `0.4.3`：真源 `pyproject.toml` + `src/version.py`，跟随同步
+`cli/light.py` / `cli/light_unified.py` 兜底串、三个安装脚本、`README.md`、
+`STATUS.md`、`spec/light.spec.json`、`llms.txt`、文档首页与 `mkdocs.yml`。
+
 ## [0.4.2] — 2026-11-15 — 智能原语与中文语法兼容：L1 双字形式 + 弹性映射层 + 编译期轨迹
 
 > 主题：让「智能原语」与中文自然词法共存，而不是互相抢关键字。

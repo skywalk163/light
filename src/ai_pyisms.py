@@ -206,6 +206,13 @@ PYISM_CODES: Tuple[CodeInfo, ...] = (
         hint="with 不支持：用 尝试 / 最终 手写清理",
         severity="error", docs=_GUIDE + ":770-786（六、错误 14）",
     ),
+    CodeInfo(
+        code="D122", name="PY_UNKNOWN_ASSIGN",
+        title="臆造赋值关键字（令 / 赋予 / 设定…）",
+        hint="赋值用「设 名 为 值」；臆造词会被当普通标识符，可能静默不死或死循环",
+        severity="error",
+        docs="docs/bench/AI友好度_20261126.md:60,85（LA-001：令 x 为 1 → 死循环超时）",
+    ),
 )
 
 _BY_CODE: Dict[str, CodeInfo] = {info.code: info for info in PYISM_CODES}
@@ -424,6 +431,9 @@ def _assemble(body: str, comment: str) -> str:
 _PY_BOOLS = {"True": "真", "False": "假", "None": "空"}
 _PY_LOGIC_WORDS = {"and": "且", "or": "或", "not": "非"}
 _LOGIC_CHAR = {"&&": "且", "||": "或", "!": "非"}
+# D122：模型臆造、但形状明显是赋值的行首词（均不在 spec.keywords 里）。
+# 只做整词匹配，绝不扫正文；「令」等字出现在标识符中间不受影响。
+_HALLUCINATED_ASSIGN = frozenset(("令", "赋予", "设定", "赋值", "置"))
 _PY_COLLECTION_ALIAS = {"新建列表": "列表创建", "新建字典": "字典创建"}
 _PY_COLLECTION_BUILTIN = {"list": "列表创建", "dict": "字典创建"}
 
@@ -713,6 +723,20 @@ def _scan_line(number: int, raw: str, state: _LineState, stack: List[_Block]) ->
         emit("D121", *_span(head), "with", "尝试 / 最终",
              "with 不支持：用 `尝试:` 打开、`最终:` 里关闭；简单读写直接用 读取文件() / 写入文件()。",
              "")
+
+    # ---- 臆造赋值关键字 -------------------------------------------------
+    # T-0540（0.4.3）：冷启动实测 LA-001 里模型把赋值写成 `令 计数 为 1`，
+    # 词法器把「令」当普通标识符，赋值不生效 → 当循环死转 60s 超时，落 L0000。
+    # 只认「行首臆造词 + 名 + 为」这一种形状：词不在 spec.keywords 里，
+    # 且替换成「设」后整行仍是合法赋值，不会误伤用户自定义标识符。
+    elif head_text in _HALLUCINATED_ASSIGN and len(toks) >= 3 \
+            and _text(toks[2]) == "为":
+        rest = code[_span(head)[1]:]
+        fix = _mechanical(" " * indent + "设" + rest)
+        head_fix = fix or None
+        emit("D122", *_span(head), head_text, "设",
+             "「%s」不是光明关键字，会被当普通标识符，赋值不生效还可能导致死循环；"
+             "赋值写「设 名 为 值」。" % head_text, fix)
 
     # ---- 从 <英文模块> 导入 --------------------------------------------
     if head_text == "从" and len(toks) >= 3 and _text(toks[2]) == "导入":

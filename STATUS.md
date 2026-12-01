@@ -5,7 +5,7 @@
 
 ## 版本与定位
 
-- 版本：**0.4.2**（唯一真源为 [pyproject.toml](pyproject.toml) 的 `project.version`，`src/version.py` 同步）。
+- 版本：**0.4.3**（唯一真源为 [pyproject.toml](pyproject.toml) 的 `project.version`，`src/version.py` 同步）。
 - 定位：中文关键字编程语言，L0–L7 分层语法，转译腿（Python）与原生腿（C runtime）双后端，CLI 入口 `light` / `lightc`。
 
 ## 已稳定

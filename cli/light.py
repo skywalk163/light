@@ -18,6 +18,7 @@
 """
 
 import ast
+import difflib
 import re
 import sys
 import os
@@ -44,7 +45,7 @@ try:
     if is_dev_branch():
         VERSION = f'光明编译器 v{LANG_VERSION}dev (开发分支)'
 except ImportError:
-    VERSION = '光明编译器 v0.4.2'
+    VERSION = '光明编译器 v0.4.3'
 
 # 反馈收集子命令
 from feedback_collector import setup_feedback_subparser, run_feedback_cli
@@ -3127,7 +3128,12 @@ def _ai_fast_syntax_diagnostics(source, filepath):
 def _ai_check_json(args):
     """``light ai check --json`` 主流程：返回退出码 0/1/2。"""
     started = time.monotonic()
-    filepath = args.file
+    # T-0540（0.4.3）：agent 按相对路径自查时，子进程固定 cwd=_PROJECT_DIR，
+    # 相对路径会被解释成「仓库根下的同名文件」→ 60/60 假「文件不存在」。
+    # 这里按**调用方 cwd** 解析成绝对路径后再走原有流程；`file` 仍回显原输入，
+    # 兼容既有 consumer，新增 `resolved_path` 给需要落盘的调用方。
+    requested_path = args.file
+    filepath = os.path.abspath(os.path.expanduser(requested_path))
     # T-0583：`--agent` 是 agent 侧预设，等价于 `--strict --fast`。只在显式给出时
     # 改变本次调用；默认 strict/fast 关态与存量语义逐字不变。
     agent = bool(getattr(args, 'agent', False))
@@ -3136,7 +3142,8 @@ def _ai_check_json(args):
     payload = {
         'schema_version': AI_CHECK_SCHEMA_VERSION,
         'ok': False,
-        'file': filepath,
+        'file': requested_path,
+        'resolved_path': filepath,
         'backend_hints': [],
         'diagnostics': [],
         'duration_ms': 0,
@@ -3250,6 +3257,71 @@ def _ai_check_json(args):
         AI_CHECK_EXIT_OK if payload['ok'] else AI_CHECK_EXIT_DIAGNOSTIC)
 
 
+def _ai_builtins_index():
+    """从 spec 汇总一份「可调用名 → 模块 / 签名」索引（T-0540）。
+
+    不新造第二份名字清单：L0 动词来自 ``spec.keywords``，标准库导出来自
+    ``spec.stdlib.模块[].导出``。同名（如「求和」在多模块出现）合并成一条，
+    模块列表保留全部来源，避免 agent 误以为只有一个。
+    """
+    spec_path = os.path.join(_PROJECT_DIR, 'spec', 'light.spec.json')
+    with open(spec_path, 'r', encoding='utf-8') as handle:
+        spec = json.load(handle)
+    index = {}
+    for keyword in spec.get('keywords', []):
+        name = keyword.get('字')
+        if not name or keyword.get('类别') != '运算符动词':
+            continue
+        index[name] = {
+            'name': name,
+            'signature': name + '(…)',
+            'module': '内建',
+            'modules': ['内建'],
+            'alias_of': keyword.get('主形式') or '',
+            'source': keyword.get('来源') or '',
+        }
+    for module in spec.get('stdlib', {}).get('模块', []):
+        module_name = module.get('模块', '')
+        for entry in module.get('导出', []):
+            name = entry.get('名字')
+            if not name:
+                continue
+            required = entry.get('必填参数', 0)
+            total = entry.get('参数个数', required)
+            signature = '%s(%s)' % (name, '…' if total == required else '…[, …]')
+            record = index.setdefault(name, {
+                'name': name, 'signature': signature, 'module': module_name,
+                'modules': [], 'alias_of': '', 'source': entry.get('来源', ''),
+            })
+            if module_name and module_name not in record['modules']:
+                record['modules'].append(module_name)
+            if record['module'] == '内建':
+                record['module'] = module_name
+            record['source'] = record['source'] or entry.get('来源') or ''
+    return index
+
+
+def _ai_builtins_payload(name=None):
+    """`light ai builtins` 的 JSON 载荷：全量清单或单名查询 + 最近名。"""
+    index = _ai_builtins_index()
+    names = sorted(index)
+    payload = {'schema_version': 1, 'count': len(names)}
+    if not name:
+        payload.update({'query': '', 'found': False, 'matches': [], 'closest': [],
+                        'items': [index[key] for key in names]})
+        return payload
+    payload['query'] = name
+    if name in index:
+        payload.update({'found': True, 'matches': [index[name]], 'closest': []})
+    else:
+        payload.update({
+            'found': False,
+            'matches': [],
+            'closest': difflib.get_close_matches(name, names, n=3, cutoff=0.4),
+        })
+    return payload
+
+
 def _cmd_ai(args):
     """AI Copilot 入口"""
     _ensure_utf8()
@@ -3323,6 +3395,25 @@ def _cmd_ai(args):
                 print(f"⚠暗坑：{snippet['pitfall']}")
         else:
             print(list_snippets())
+
+    elif ai_cmd == 'builtins':
+        payload = _ai_builtins_payload(getattr(args, 'name', None))
+        if getattr(args, 'json', False):
+            print(json.dumps(payload, ensure_ascii=False))
+        elif payload['query']:
+            if payload['found']:
+                item = payload['matches'][0]
+                print(f"找到：{item['name']}  签名：{item['signature']}  "
+                      f"模块：{item['module']}")
+            else:
+                print(f"未找到：{payload['query']}")
+                if payload['closest']:
+                    print('最接近的名字：' + '、'.join(payload['closest']))
+        else:
+            print(f"可调用名共 {payload['count']} 个（来自 spec/light.spec.json）：")
+            for item in payload['items']:
+                print(f"  {item['signature']:<24} {item['module']}")
+        return
 
     elif ai_cmd == 'examples':
         from syntax_card import generate_example_pairs
@@ -3873,6 +3964,13 @@ def main():
 
     ai_snippets = ai_sub.add_parser('snippets', help='列出代码片段库')
     ai_snippets.add_argument('name', nargs='?', help='查看指定片段详情')
+
+    # T-0540（0.4.3）：给 agent 的机器可查名字接口，取代「去翻 STDLIB_REFERENCE」。
+    ai_builtins = ai_sub.add_parser(
+        'builtins', help='机器可查的内置/标准库名清单（名字不存在时给最近名）')
+    ai_builtins.add_argument('name', nargs='?', help='要查的名字；省略时列出全量')
+    ai_builtins.add_argument('--json', action='store_true',
+                             help='输出单个 JSON 对象（schema_version=1）')
 
     ai_sub.add_parser('examples', help='Python→光明对照示例')
 
