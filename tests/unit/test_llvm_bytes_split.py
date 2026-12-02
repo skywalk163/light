@@ -15,10 +15,9 @@
      空分隔 / 无分隔符），真跑缺 clang 或 MSVC 头时 skip（抄
      `test_llvm_builtin_gaps.py` 的 `_find_msvc_env`）。
 
-⚠️ 已知边界（不许静默降级，登记在 `docs/原生腿能力边界.md` §12.2）：
-  原生腿**无一等 bytes 类型**，`b"..."` 落成 STRING（type=3）、str 字段存原始
-  UTF-8 字节；因此内嵌 NUL 会被 C 串尾截断，且无法区分 str 与 bytes。
-  本文件的用例全部避开这两点（纯 ASCII、无 NUL），对拍才有意义。
+T-0609 起原生腿有可判别 bytes 类型（LV_TYPE_BYTES=27）：`b"..."` 不再落 STRING，
+  `_light_bytes_split` 对 bytes 入参返回 **bytes 分段列表**（与 CPython bytes.split
+  一致），对 STR 入参仍返回 str 分段（旧口径保留）。打印分段即为 `b'...'` 形态。
 """
 import os
 import subprocess
@@ -183,7 +182,8 @@ def test_light_bytes_split_真跑_多段与尾部空段对齐Python():
     r = _运行(_源码_多段)
     assert r.returncode == 0, f'运行失败：{r.stderr.decode("utf-8", "replace")[:1500]}'
     lines = _输出(r).split('\n')
-    assert lines == ['4', 'a', 'b', 'c', '', 'END'], f'多段对拍失败，实际：{lines!r}'
+    assert lines == ['4', "b'a'", "b'b'", "b'c'", "b''", 'END'], \
+        f'多段对拍失败，实际：{lines!r}'
 
 
 @_需真跑[0]
@@ -193,7 +193,7 @@ def test_light_bytes_split_真跑_空分隔返回原内容单元素列表():
     r = _运行(_源码_空分隔)
     assert r.returncode == 0, f'运行失败：{r.stderr.decode("utf-8", "replace")[:1500]}'
     lines = _输出(r).split('\n')
-    assert lines == ['1', 'x'], f'空分隔对拍失败，实际：{lines!r}'
+    assert lines == ['1', "b'x'"], f'空分隔对拍失败，实际：{lines!r}'
 
 
 @_需真跑[0]
@@ -203,7 +203,7 @@ def test_light_bytes_split_真跑_无分隔符返回原内容单元素列表():
     r = _运行(_源码_无分隔符)
     assert r.returncode == 0, f'运行失败：{r.stderr.decode("utf-8", "replace")[:1500]}'
     lines = _输出(r).split('\n')
-    assert lines == ['1', 'abc'], f'无分隔符对拍失败，实际：{lines!r}'
+    assert lines == ['1', "b'abc'"], f'无分隔符对拍失败，实际：{lines!r}'
 
 
 @_需真跑[0]
@@ -213,7 +213,7 @@ def test_字节缓冲_真跑_跨chunk切帧与残余保留():
 
     ⚠️ 这里**不用** `缓冲.清空()`：原生腿把 `清空` 归进 mutating 内置方法集合
     （`codegen_typed.py:4026/5253`），`obj.清空()` 会被截胡成 `dv_list_clear`
-    而非类方法调用（既有行为差异，非 R122 引入，登记在能力边界 §12.3）。
+    而非类方法调用（既有行为差异，非 R122 引入，登记在能力边界 §12.4）。
     """
     src = (
         '导入 字节缓冲\n'
@@ -230,4 +230,5 @@ def test_字节缓冲_真跑_跨chunk切帧与残余保留():
     r = _运行(src)
     assert r.returncode == 0, f'运行失败：{r.stderr.decode("utf-8", "replace")[:1500]}'
     lines = _输出(r).split('\n')
-    assert lines == ['1', 'hello world', 'more'], f'字节缓冲对拍失败，实际：{lines!r}'
+    assert lines == ['1', "b'hello world'", "b'more'"], \
+        f'字节缓冲对拍失败，实际：{lines!r}'

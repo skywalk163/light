@@ -792,6 +792,12 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_decode_str(ptr, ptr, ptr)',
             # R122-A1：_light_bytes_split 运行时支撑（bytes 版切分，语义对齐转译腿 helper）
             f'declare void @dv_bytes_split(ptr, ptr, ptr)',
+            # T-0609：bytes 一等类型（LV_TYPE_BYTES=27）原语
+            f'declare void @dv_bytes_raw(ptr, ptr, i64)',
+            f'declare void @dv_bytes_from_hex(ptr, ptr)',
+            f'declare void @dv_bytes_encode(ptr, ptr, ptr)',
+            f'declare void @dv_bytes_decode(ptr, ptr, ptr)',
+            f'declare void @dv_bytes_get(ptr, ptr, i64)',
             f'declare void @dv_shallow_copy(ptr, ptr)',
             f'declare void @dv_dict_has(ptr, ptr, ptr)',
             f'declare void @dv_dict_keys(ptr, ptr)',
@@ -1488,7 +1494,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return 'FLOAT'
             return 'INT'
         elif isinstance(expr, ast.StringLiteral):
-            return 'STRING'
+            # T-0609：字节串字面量不是 STR（LV_TYPE_BYTES），不得按字符串快路径取值。
+            return None if getattr(expr, 'is_bytes', False) else 'STRING'
         elif isinstance(expr, ast.BooleanLiteral):
             return 'BOOL'
         elif isinstance(expr, ast.NullLiteral):
@@ -1732,6 +1739,13 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             # 常量池（不再 dv_str→dv_strdup→malloc）。字符串值不可变（设计 §2.5
             # 事实 A：全仓无原地写 str 的路径），共享绝对安全。
             s_reg = self.gen_immortal_string(expr.value)
+            # T-0609：b"..." 字节串字面量 → LV_TYPE_BYTES(27)。常量池里放的就是
+            # UTF-8 原始字节，按编译期长度直接搬进 bytes 值（不经过 STR）。
+            if getattr(expr, 'is_bytes', False):
+                _nb = len(str(expr.value).encode('utf-8'))
+                bs_slot = self._new_dv_slot()
+                self.emit(f'call void @dv_bytes_raw(ptr {bs_slot}, ptr {s_reg}, i64 {_nb})')
+                return self._load_dv(bs_slot), 'dv'
             return self._create_immortal_str_dv(s_reg), 'dv'
 
         if isinstance(expr, ast.BooleanLiteral):
@@ -2691,6 +2705,23 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 self.emit(f'{enc_ptr} = extractvalue {LIGHTVALUE_STRUCT} {a1}, 3')
                 return self._call_dv_func('dv_decode_str', self._deref_value(args[0]), f'ptr {enc_ptr}'), 'dv'
             return self._call_dv_func('dv_decode_str', self._deref_value(args[0]), 'ptr null'), 'dv'
+
+        # T-0609：`str.encode(enc)` / `bytes.decode(enc)`（Python 直通方法名）。
+        # 原生腿 str 内部即 UTF-8 字节流：encode = 原样搬成 bytes(27)，
+        # decode = 原样搬回 str；编码名只接受不做码表转换（同上 dv_decode_str 口径）。
+        # 非对应类型接收者 → 空（沿用此前「落 dv_call_method 恒返回空」的旧行为，
+        # 不放水：不把任意值硬转成 bytes）。两参编码默认 空。
+        if name in ('编码', 'encode', '解码', 'decode'):
+            if not args:
+                return self._call_dv_func('dv_null'), 'dv'
+            _enc_arg = 'ptr null'
+            if len(args) >= 2:
+                _enc_ptr = self.new_register()
+                self.emit(f'{_enc_ptr} = extractvalue {LIGHTVALUE_STRUCT} {args[1]}, 3')
+                _enc_arg = f'ptr {_enc_ptr}'
+            _fn = ('dv_bytes_encode' if name in ('编码', 'encode')
+                   else 'dv_bytes_decode')
+            return self._call_dv_func(_fn, self._deref_value(args[0]), _enc_arg), 'dv'
 
         # 副本(x) / 浅拷贝(x)：对齐 stdlib/内置核心列表.light:副本（新容器、值照搬）。
         # 不复用 dv_clone —— 它的 DICT 分支共享 list_data，副本会与原字典互相污染。
@@ -4302,10 +4333,9 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # isinstance(值, bytes)），而 typed codegen 的判型家族只到 是字符串，
         # 于是 stdlib/编码解码.light 里每一处 `如果 是字节(数据):` 都在适配层
         # 落成「未定义的段落：是字节」（37 条既有红的主因）。
-        # 语义与 dv_isinstance 的 bytes 口径保持一致（见 runtime_typed.c 的
-        # R124-A1 边界）：原生腿没有一等 bytes 类型，b"..." 落成 STRING(type=3)，
-        # 因此「运行时类型名 == bytes」恒假 —— 不把普通 str 误判成 bytes。
-        # 将来若原生腿补上一等 bytes（type 名 "bytes"），这里会自动跟着真起来。
+        # T-0609：原生腿补上一等 bytes（LV_TYPE_BYTES=27）后，这里落到
+        # dv_isinstance(值, "bytes")，对 b"..." / bytes.fromhex / str.encode 产出的
+        # 真 bytes 为真，对 str / 整数列表为假（与 CPython 同口径）。
         if name in ('是字节', 'is_bytes'):
             return self._gen_type_predicate(args, ('bytes',))
         if name in ('是数值', '是数字', 'is_number'):
@@ -5293,6 +5323,17 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             if builtin_result is not None:
                 return builtin_result
             self._reject_unknown_call(method_name, expr, kind='模块点访问')
+
+        # T-0609：`bytes.fromhex(hx)`（对齐 CPython bytes.fromhex）。`bytes` 在原生腿
+        # 不是变量、也没有模块对象 —— 必须在求值接收者之前拦截，否则会报
+        # 「未定义变量 bytes」。空参 → 空 bytes；实参按只读值解引用。
+        if isinstance(prop.obj, ast.Identifier) and prop.obj.name in ('bytes', '字节') \
+                and method_name in ('fromhex', '从十六进制'):
+            if expr.arguments:
+                _hex_dv = self._gen_expression(expr.arguments[0])[0]
+                return self._call_dv_func('dv_bytes_from_hex',
+                                          self._deref_value(_hex_dv)), 'dv'
+            return self._call_dv_func('dv_bytes_from_hex', 'ptr null'), 'dv'
 
         obj_dv, _ = self._gen_expression(prop.obj)
 
@@ -6313,9 +6354,13 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self.emit(f'{is_dict} = icmp eq i32 {type_reg}, 7')
         is_tuple = self.new_register()
         self.emit(f'{is_tuple} = icmp eq i32 {type_reg}, 23')
+        # T-0609：bytes(27) 下标 → 0..255 整数，与 str/dict/tuple/list 并存分派。
+        is_bytes = self.new_register()
+        self.emit(f'{is_bytes} = icmp eq i32 {type_reg}, 27')
         str_lab = self.new_label('idx_str')
         dict_lab = self.new_label('idx_dict')
         tuple_lab = self.new_label('idx_tuple')
+        bytes_lab = self.new_label('idx_bytes')
         list_lab = self.new_label('idx_list')
         end_lab = self.new_label('idx_end')
         result_slot = self._new_dv_slot()
@@ -6325,7 +6370,10 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         not_dict_lab = self.new_label('idx_not_dict')
         self.emit(f'br i1 {is_dict}, label %{dict_lab}, label %{not_dict_lab}')
         self.emit(f'{not_dict_lab}:')
-        self.emit(f'br i1 {is_tuple}, label %{tuple_lab}, label %{list_lab}')
+        not_tuple_lab = self.new_label('idx_not_tuple')
+        self.emit(f'br i1 {is_tuple}, label %{tuple_lab}, label %{not_tuple_lab}')
+        self.emit(f'{not_tuple_lab}:')
+        self.emit(f'br i1 {is_bytes}, label %{bytes_lab}, label %{list_lab}')
         self.emit(f'{str_lab}:')
         self.emit(f'call void @dv_str_get(ptr {result_slot}, ptr {obj_slot}, i64 {i64_reg})')
         self.emit(f'br label %{end_lab}')
@@ -6334,6 +6382,9 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self.emit(f'br label %{end_lab}')
         self.emit(f'{tuple_lab}:')
         self.emit(f'call void @dv_tuple_get(ptr {result_slot}, ptr {obj_slot}, i64 {i64_reg})')
+        self.emit(f'br label %{end_lab}')
+        self.emit(f'{bytes_lab}:')
+        self.emit(f'call void @dv_bytes_get(ptr {result_slot}, ptr {obj_slot}, i64 {i64_reg})')
         self.emit(f'br label %{end_lab}')
         self.emit(f'{list_lab}:')
         self.emit(f'call void @dv_list_get(ptr {result_slot}, ptr {obj_slot}, i64 {i64_reg})')

@@ -10,10 +10,11 @@
 #     故本文件直接提供该导出（委托 字符集转字符串），不再当作能力边界。
 #   - ISO-8859-1（latin-1，码位==字节）为纯光明真实现。
 #
-# 字节序列口径（T-0590）：算法内部仍用「十六进制串」作中间表示（与《编码》模块一致），
-# 但对外契约统一返回 Python 原生 bytes —— 转译腿 codegen 已暴露 bytes.fromhex /
-# str.encode / bytes.decode，可构造真正的 bytes 实例；原生 LLVM 腿无 bytes 一等类型，
-# 这条出口只保证转译腿（pytest --runxfail 所在腿）的契约。
+# 字节序列口径（T-0590 / T-0609）：算法内部仍用「十六进制串」作中间表示（与《编码》模块一致），
+# 对外契约统一返回 Python 原生 bytes —— 转译腿 codegen 暴露 bytes.fromhex /
+# str.encode / bytes.decode；原生腿自 T-0609 起有可判别的一等 bytes
+# （LV_TYPE_BYTES=27），两条腿在这些出口上同值（ASCII/UTF-8 场景逐例对拍一致）。
+# 编码名只接受不做码表转换（GBK/BIG5 等 codecs 段落仍返回空占位）。
 # O0 已知规避：不写负数字面量（0 - x）、字符串包含用 字符串包含。
 
 导出 Base64编码 Base64解码 Base64编码二进制 Base64解码二进制。
@@ -120,9 +121,10 @@
     设 i 为 i + 1
   返回 结果
 
-# ── 字节序列出口（T-0590）──
-# hex 串 -> 原生 bytes。bytes.fromhex 是转译腿 codegen 直接发射的 Python 内建方法，
-# 不做异常吞没：非法 hex 由 CPython 原样抛 ValueError。
+# ── 字节序列出口（T-0590 / T-0609）──
+# hex 串 -> 原生 bytes。`bytes.fromhex` 在转译腿是 Python 内建、在原生腿由
+# `_gen_typed_method_call` 拦截成 `dv_bytes_from_hex`（T-0609）；不做异常吞没：
+# 非法 hex 在转译腿由 CPython 抛 ValueError，原生腿返回空 bytes（边界已登记）。
 
 段落 编码hex转字节(hx):
   返回 bytes.fromhex(hx)

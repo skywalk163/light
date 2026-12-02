@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "snapshot_date": "2026-10-19",
+  "snapshot_date": "2026-12-02",
   "baseline_commit": "ebe6668e5a43",
   "description": "光明语言原生腿（LLVM typed backend）能力清单 -- 机读数据，由 B7 维护，E7 门禁消费",
   "evidence_note": "R141-B：evidence 为稳定锚点（文件:方法名 / 文件:符号名），行号只存在于 *_line 附加信息字段，是生成时快照，不参与判据——测试按锚点校验，--check 比对剥掉行号后的语义内容",
@@ -295,7 +295,7 @@
       "description": "原生腿 _gen_typed_builtin 分派链注册的内置函数名（含中英文别名）",
       "evidence_method": "_gen_typed_builtin",
       "evidence_file": "src/llvm/codegen_typed.py",
-      "count": 599,
+      "count": 603,
       "entries": [
         {
           "name": "?.",
@@ -743,6 +743,12 @@
           "category": "Other"
         },
         {
+          "name": "decode",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 2714,
+          "category": "String"
+        },
+        {
           "name": "delete_file",
           "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
           "evidence_line": 3047,
@@ -813,6 +819,12 @@
           "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
           "evidence_line": 3369,
           "category": "Other"
+        },
+        {
+          "name": "encode",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 2714,
+          "category": "String"
         },
         {
           "name": "ends_with",
@@ -1028,6 +1040,12 @@
           "name": "is_bool",
           "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
           "evidence_line": 4307,
+          "category": "Other"
+        },
+        {
+          "name": "is_bytes",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4309,
           "category": "Other"
         },
         {
@@ -3248,12 +3266,6 @@
           "category": "Other"
         },
         {
-          "name": "is_bytes",
-          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
-          "evidence_line": 4309,
-          "category": "Other"
-        },
-        {
           "name": "是实例",
           "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
           "evidence_line": 4213,
@@ -3654,6 +3666,12 @@
           "category": "Other"
         },
         {
+          "name": "编码",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 2714,
+          "category": "String"
+        },
+        {
           "name": "美化JSON",
           "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
           "evidence_line": 3166,
@@ -3688,6 +3706,12 @@
           "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
           "evidence_line": 3156,
           "category": "Other"
+        },
+        {
+          "name": "解码",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 2714,
+          "category": "String"
         },
         {
           "name": "计数",
@@ -3960,7 +3984,7 @@
       "description": "原生腿外部符号声明（_declare_typed_runtime）与 runtime_typed.c 定义",
       "evidence_method": "_declare_typed_runtime",
       "evidence_file": "src/llvm/codegen_typed.py",
-      "count": 343,
+      "count": 348,
       "entries": [
         {
           "name": "_setjmp",
@@ -4080,6 +4104,46 @@
           "evidence_define": "src/llvm/runtime_typed.c:dv_bool",
           "category": "Type",
           "evidence_define_line": 883
+        },
+        {
+          "name": "dv_bytes_decode",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 799,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_bytes_decode",
+          "category": "Bytes",
+          "evidence_define_line": 2089
+        },
+        {
+          "name": "dv_bytes_encode",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 798,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_bytes_encode",
+          "category": "Bytes",
+          "evidence_define_line": 2077
+        },
+        {
+          "name": "dv_bytes_from_hex",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 797,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_bytes_from_hex",
+          "category": "Bytes",
+          "evidence_define_line": 2034
+        },
+        {
+          "name": "dv_bytes_get",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 800,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_bytes_get",
+          "category": "Bytes",
+          "evidence_define_line": 2102
+        },
+        {
+          "name": "dv_bytes_raw",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 796,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_bytes_raw",
+          "category": "Bytes",
+          "evidence_define_line": 2026
         },
         {
           "name": "dv_bytes_split",

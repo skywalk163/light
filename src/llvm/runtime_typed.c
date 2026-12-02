@@ -132,6 +132,15 @@ struct LightValue {
  * 但算术走纯十进制字符串运算，不经过二进制 double（0.1+0.2=="0.3"）。 */
 #define LV_TYPE_DECIMAL 26
 
+/* T-0609：字节串一等类型（type=27）。
+ * 表示：str 指向一块带头缓冲（DV_HDR_SIZE + n + 1，尾部恒有 '\0'，便于复用
+ * 只读 C 串路径），**权威长度**在 i64（字节数）——内嵌 NUL 不会被截断。
+ * 生命周期与 STR(3) 完全同构（ARENA 临时值 / OWNED 逃逸副本，见 L-217 各闸门）：
+ * dv_own / dv_slot_release / dv_slot_set / dv_ret_finalize / dv_temp_release /
+ * dv_free / dv_clone 都按「字符串类」对待，只有 dv_owned_dup 需要按长度复制。
+ * list_* 字段恒清零（本类型不用容器字段）。 */
+#define LV_TYPE_BYTES 27
+
 /* R129-E：DvClosure 闭包地基（不改 LightValue 布局）。
  * LV_TYPE_FUNCTION 的 str 字段语义扩展为指向 DvClosure*：
  *   - fn_ptr：段入口指针（与 @_seg_<safe>(ptr result, ptr args_arr, i32 num_args) 同签名）
@@ -207,6 +216,9 @@ static LightValue* dv_deref(LightValue* v) {
 /* 前置声明：dv_strdup 在 R161-B 起统一走「带头」的 OWNED 分配（见下），
  * 实现挪到 L-217 段内（需要 DvBufHdr 定义）。 */
 static char* dv_strdup(const char* s);
+
+/* T-0609：bytes 值构造（定义在「字符串操作」段内；dv_add_default 需前置声明）。 */
+static void dv_bytes_assign(LightValue* result, const char* data, int64_t n);
 
 /* ================================================================
  * R161-B（L-217）运行时值所有权：字面量常量区 + 语句级临时缓冲表
@@ -396,6 +408,22 @@ static char* dv_owned_dup(const char* s) {
     return (char*)(h + 1);
 }
 
+/* OWNED 私有副本（按显式长度，T-0609）：bytes 缓冲可含内嵌 NUL，不能走 strlen。
+ * 仍是带头、不进临时表的普通堆块，语义与 dv_owned_dup 完全一致。 */
+static char* dv_owned_dup_n(const char* s, size_t n) {
+    DvBufHdr* h;
+    if (!s) return NULL;
+    h = (DvBufHdr*)malloc(DV_HDR_SIZE + n + 1);
+    if (!h) return NULL;
+    h->magic = DV_L217_MAGIC;
+    h->tag = DV_TAG_OWNED;
+    h->pad_ = 0;
+    h->idx = (size_t)-1;
+    if (n) memcpy((char*)(h + 1), s, n);
+    ((char*)(h + 1))[n] = '\0';
+    return (char*)(h + 1);
+}
+
 /* OWNED 裸分配（带头、不进临时表、内容未初始化）：给需要自行填充缓冲的运行时
  * 内部路径用（如 OBJ 序列化串的 free+realloc）。**必须配 dv_buf_free_raw 释放**。 */
 static char* dv_owned_alloc(size_t n) {
@@ -487,8 +515,9 @@ void dv_reset(long long mark) {
 void dv_own(LightValue* v) {
     DvBufHdr* h;
     if (!v || !v->str) return;
-    if (v->type != 3 && v->type != LV_TYPE_DECIMAL) return;
-    if (dv_is_obj_str(v->str)) return;       /* OBJ 归既有协议，禁入本机制（必须先判） */
+    if (v->type != 3 && v->type != LV_TYPE_DECIMAL && v->type != LV_TYPE_BYTES) return;
+    if (v->type == 3 && dv_is_obj_str(v->str)) return;   /* OBJ 归既有协议，禁入本机制（必须先判；
+                                                          bytes 首字节恰为 "obj:" 不算 OBJ） */
     if (dv_is_immortal_ptr(v->str)) return;  /* IMMORTAL 共享安全 */
     if (!dv_l217_enabled()) return;
     if (!dv_is_our_buf(v->str, NULL)) return;
@@ -511,14 +540,15 @@ void dv_own(LightValue* v) {
 void dv_slot_release(LightValue* v) {
     unsigned int tag = 0;
     if (!v) return;
-    if (v->type != 3 && v->type != LV_TYPE_DECIMAL) return;
+    if (v->type != 3 && v->type != LV_TYPE_DECIMAL && v->type != LV_TYPE_BYTES) return;
     if (!v->str) return;
     /* ⚠️ 顺序纪律（实测踩过）：**必须先判 OBJ**。OBJ 缓冲自 R161-B 起也由
      * dv_owned_alloc 分配（带 header），若先走 dv_is_our_buf 分支就会被当成普通
      * 字符串 free 掉，绕过 dv_obj_release_slot 的唯一所有权协议 ⇒ 后续
      * dv_class_set_member 的 free+realloc 撞上已释放块（0xC0000374）。
      * 实测症状：`导入 字节缓冲` 的程序在 __light_init 就崩。 */
-    if (dv_is_obj_str(v->str)) return;       /* OBJ 归既有协议，本函数不碰（必须先判） */
+    if (v->type == 3 && dv_is_obj_str(v->str)) return;  /* OBJ 归既有协议，本函数不碰（必须先判；
+                                                        bytes(27) 的首字节恰为 "obj:" 也不算对象） */
     if (dv_is_immortal_ptr(v->str)) { v->str = NULL; v->type = 0; return; }
     if (!dv_l217_enabled()) { v->str = NULL; v->type = 0; return; }
     if (dv_is_our_buf(v->str, &tag)) {
@@ -559,9 +589,16 @@ void dv_slot_set(LightValue* dst, LightValue* src, int rel_old, int copy_src) {
         }
     }
     *dst = *src;
-    if ((dst->type != 3 && dst->type != LV_TYPE_DECIMAL) || !dst->str) return;
-    if (dv_is_obj_str(dst->str)) return;       /* I4：OBJ 走既有协议，浅拷（必须先判） */
-    if (dv_is_immortal_ptr(dst->str)) return;  /* IMMORTAL 共享安全 */
+    if ((dst->type != 3 && dst->type != LV_TYPE_DECIMAL && dst->type != LV_TYPE_BYTES) || !dst->str) return;
+    if (dst->type == 3 && dv_is_obj_str(dst->str)) return;  /* I4：OBJ 走既有协议，浅拷（必须先判） */
+    if (dst->type != LV_TYPE_BYTES && dv_is_immortal_ptr(dst->str)) return;  /* IMMORTAL 共享安全 */
+    if (dst->type == LV_TYPE_BYTES) {
+        /* T-0609：bytes 按显式长度复制（内嵌 NUL / 非 NUL 结尾都安全）。 */
+        long long bn = dst->i64;
+        if (bn < 0) bn = 0;
+        dst->str = dv_owned_dup_n(dst->str, (size_t)bn);
+        return;
+    }
     if (!dv_is_our_buf(dst->str, NULL)) {
         dst->str = dv_owned_dup(dst->str);     /* 机制外缓冲：复制成私有 OWNED */
         return;
@@ -587,9 +624,15 @@ void dv_take_copy(LightValue* dst, LightValue* src) { dv_slot_set(dst, src, 0, 1
  * 少了这一步，返回具名槽的值会与被调方出口释放同指针 → 调用方悬空。 */
 void dv_ret_finalize(LightValue* dst) {
     if (!dst || !dv_l217_enabled()) return;
-    if (dst->type != 3 && dst->type != LV_TYPE_DECIMAL) return;
+    if (dst->type != 3 && dst->type != LV_TYPE_DECIMAL && dst->type != LV_TYPE_BYTES) return;
     if (!dst->str) return;
-    if (dv_is_obj_str(dst->str)) return;       /* OBJ 走 dv_obj_deepcopy_self（必须先判） */
+    if (dst->type == 3 && dv_is_obj_str(dst->str)) return;  /* OBJ 走 dv_obj_deepcopy_self（必须先判） */
+    if (dst->type == LV_TYPE_BYTES) {
+        long long bn = dst->i64;
+        if (bn < 0) bn = 0;
+        dst->str = dv_owned_dup_n(dst->str, (size_t)bn);   /* T-0609：按长度复制 */
+        return;
+    }
     if (dv_is_immortal_ptr(dst->str)) return;
     dst->str = dv_owned_dup(dst->str);
 }
@@ -599,7 +642,7 @@ void dv_temp_release(LightValue* v) {
     unsigned int tag = 0;
     if (!v) return;
     if (!dv_l217_enabled()) return;
-    if (v->type != 3 && v->type != LV_TYPE_DECIMAL) return;
+    if (v->type != 3 && v->type != LV_TYPE_DECIMAL && v->type != LV_TYPE_BYTES) return;
     if (!v->str) return;
     if (dv_is_immortal_ptr(v->str)) return;
     /* magic 先查（只读固定 8 字节）：槽位可能持有已被 dv_reset 回收的悬挂指针，
@@ -906,7 +949,7 @@ void dv_free(LightValue* v) {
         v->type = 0;
         return;
     }
-    if ((v->type == 3 || v->type == LV_TYPE_DECIMAL) && v->str) {
+    if ((v->type == 3 || v->type == LV_TYPE_DECIMAL || v->type == LV_TYPE_BYTES) && v->str) {
         /* R161-B（L-217）：IMMORTAL 常量区跳过、ARENA 归 dv_reset 整链回收、
          * OWNED 逐块释放；机制外缓冲走 free 兜底。
          * OBJ 缓冲同样带头（R161-B 起由 dv_owned_alloc 分配）——这里**照常释放**，
@@ -964,7 +1007,11 @@ void dv_clone(LightValue* result, LightValue* v) {
         return;
     }
     *result = *v;
-    if ((v->type == 3 || v->type == LV_TYPE_DECIMAL) && v->str) {
+    if (v->type == LV_TYPE_BYTES && v->str) {
+        long long bn = v->i64;
+        if (bn < 0) bn = 0;
+        result->str = dv_owned_dup_n(v->str, (size_t)bn);   /* T-0609：bytes 按长度深拷贝 */
+    } else if ((v->type == 3 || v->type == LV_TYPE_DECIMAL) && v->str) {
         result->str = dv_strdup(v->str);
     } else if (v->type == LV_TYPE_FUNCTION && v->str) {
         /* R129-E：深拷贝 DvClosure 结构体（避免双 free 与共享 fn_ptr 悬空）。
@@ -1231,6 +1278,47 @@ static char* dv_object_pretty(const char* s) {
     return out;
 }
 
+/* T-0609：bytes 的 Python repr（b'...' / b"..."）。对齐 CPython 的可打印字节与
+ * 转义口径：\t \n \r \\ 与 \xNN；引号按「含 ' 且不含 " 则用双引号」选取。 */
+static char* dv_bytes_repr(LightValue* v) {
+    const unsigned char* p = (const unsigned char*)(v->str ? v->str : "");
+    long long n = v->i64 > 0 ? v->i64 : 0;
+    long long i;
+    int has_sq = 0, has_dq = 0;
+    char quote = '\'';
+    char* out;
+    size_t pos = 0;
+    static const char hexd[] = "0123456789abcdef";
+    for (i = 0; i < n; i++) {
+        if (p[i] == '\'') has_sq = 1;
+        if (p[i] == '"') has_dq = 1;
+    }
+    if (has_sq && !has_dq) quote = '"';
+    out = dv_owned_alloc((size_t)n * 4 + 8);
+    if (!out) return dv_strdup("b''");
+    out[pos++] = 'b';
+    out[pos++] = quote;
+    for (i = 0; i < n; i++) {
+        unsigned char c = p[i];
+        if (c == (unsigned char)quote || c == '\\') {
+            out[pos++] = '\\';
+            out[pos++] = (char)c;
+        } else if (c == '\t') { out[pos++] = '\\'; out[pos++] = 't'; }
+        else if (c == '\n') { out[pos++] = '\\'; out[pos++] = 'n'; }
+        else if (c == '\r') { out[pos++] = '\\'; out[pos++] = 'r'; }
+        else if (c >= 0x20 && c < 0x7f) { out[pos++] = (char)c; }
+        else {
+            out[pos++] = '\\';
+            out[pos++] = 'x';
+            out[pos++] = hexd[(c >> 4) & 0xF];
+            out[pos++] = hexd[c & 0xF];
+        }
+    }
+    out[pos++] = quote;
+    out[pos] = '\0';
+    return out;
+}
+
 char* dv_to_string_depth(LightValue* v, int depth) {
     v = dv_deref(v);
     char buf[128];
@@ -1259,6 +1347,8 @@ char* dv_to_string_depth(LightValue* v, int depth) {
                                             : (depth > 0 ? "false" : "假"));
         case 4: return dv_container_to_string(v, '[', ']', depth);
         case 7: return dv_container_to_string(v, '{', '}', depth);
+        /* T-0609：bytes repr（b'...'），与 Python 对齐；容器内同形态。 */
+        case LV_TYPE_BYTES: return dv_bytes_repr(v);
         default: return dv_strdup("");
     }
 }
@@ -1287,9 +1377,26 @@ void dv_mul(LightValue* result, LightValue* a, LightValue* b);
 void dv_div(LightValue* result, LightValue* a, LightValue* b);
 
 static void dv_add_default(LightValue* result, LightValue* a, LightValue* b) {
-    /* 特殊：字符串拼接（十进制类型按文本拼接，E-7 全链路） */
-    if (a->type == 3 || a->type == LV_TYPE_DECIMAL ||
-        b->type == 3 || b->type == LV_TYPE_DECIMAL) {
+    /* T-0609：bytes + bytes → bytes（逐字节拼接，内嵌 NUL 安全）。 */
+    if (a->type == LV_TYPE_BYTES && b->type == LV_TYPE_BYTES) {
+        long long na = a->i64 > 0 ? a->i64 : 0;
+        long long nb = b->i64 > 0 ? b->i64 : 0;
+        dv_bytes_assign(result, NULL, 0);            /* 先占位（分配失败也有合法值） */
+        if (na + nb > 0) {
+            char* buf = dv_tmp_alloc((size_t)(na + nb) + 1);
+            if (buf) {
+                if (na) memcpy(buf, a->str, (size_t)na);
+                if (nb) memcpy(buf + na, b->str, (size_t)nb);
+                buf[na + nb] = '\0';
+                result->str = buf;
+                result->i64 = na + nb;
+            }
+        }
+        return;
+    }
+    /* 特殊：字符串拼接（十进制类型按文本拼接，E-7 全链路；bytes 混拼按 repr 串接） */
+    if (a->type == 3 || a->type == LV_TYPE_DECIMAL || a->type == LV_TYPE_BYTES ||
+        b->type == 3 || b->type == LV_TYPE_DECIMAL || b->type == LV_TYPE_BYTES) {
         char* sa = dv_to_string(a);
         char* sb = dv_to_string(b);
         char* r = (char*)malloc(strlen(sa) + strlen(sb) + 1);
@@ -1763,6 +1870,13 @@ int dv_eq(LightValue* a, LightValue* b) {
         return (a->str && b->str && strcmp(a->str, b->str) == 0) ||
                (!a->str && !b->str);
     }
+    /* T-0609：bytes 按长度 + memcmp 比较；bytes 与 str 恒不等（对齐 Python）。 */
+    if (a->type == LV_TYPE_BYTES && b->type == LV_TYPE_BYTES) {
+        if (a->i64 != b->i64) return 0;
+        if (a->i64 <= 0) return 1;
+        if (!a->str || !b->str) return 0;
+        return memcmp(a->str, b->str, (size_t)a->i64) == 0;
+    }
     if ((a->type == 1 || a->type == 2) && (b->type == 1 || b->type == 2)) {
         return dv_to_f64(a) == dv_to_f64(b);
     }
@@ -1863,6 +1977,144 @@ void dv_concat(LightValue* result, LightValue* a, LightValue* b) {
         result->boolean = 0;
     }
     free(r);
+}
+
+/* ================================================================
+ * T-0609：bytes 一等值原语（LV_TYPE_BYTES = 27）
+ *
+ * 表示的权威长度在 i64（字节数），str 指向带头缓冲（尾 NUL，仅为兼容只读 C 串
+ * 路径；内嵌 NUL 不截断）。产出值是**临时值**（ARENA，随语句出口 dv_reset 回收），
+ * 逃逸到具名槽/返回值时由 L-217 各闸门按长度提升成 OWNED 副本。
+ * 编码参数只接受不做转换：原生腿内部字符串恒为 UTF-8，故 encode/decode 均按
+ * UTF-8 字节流原样搬（ascii/latin-1 等差异已在 docs/原生腿能力边界.md §11.2 登记）。
+ * ================================================================ */
+
+static int dv_hexval(int c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+/* 内部：把 data 的前 n 字节写成一个**新分配的临时 bytes 值**（result 必须非空）。 */
+static void dv_bytes_assign(LightValue* result, const char* data, int64_t n) {
+    char* buf;
+    if (!result) return;
+    if (n < 0) n = 0;
+    buf = dv_tmp_alloc((size_t)n + 1);
+    if (buf) {
+        if (n > 0 && data) memcpy(buf, data, (size_t)n);
+        buf[n] = '\0';
+    }
+    result->type = LV_TYPE_BYTES;
+    result->i64 = n;
+    result->f64 = 0.0;
+    result->str = buf;
+    result->boolean = 0;
+    result->list_size = 0;
+    result->list_capacity = 0;
+    result->list_data = NULL;
+}
+
+int64_t dv_bytes_len(LightValue* v) {
+    if (!v) return 0;
+    v = dv_deref(v);
+    if (v->type != LV_TYPE_BYTES) return 0;
+    return v->i64 > 0 ? v->i64 : 0;
+}
+
+/* b"..." 字面量：ptr 是 codegen 常量池里的 UTF-8/原始字节，n 为编译期长度。 */
+void dv_bytes_raw(LightValue* result, const char* data, int64_t n) {
+    if (!result) return;
+    if (!data) n = 0;
+    dv_bytes_assign(result, data, n);
+}
+
+/* bytes.fromhex(hex)：对齐 CPython——忽略 ASCII 空白；奇数位 / 非法字符返回空 bytes
+ * （Python 抛 ValueError；原生腿异常边界见 docs/原生腿能力边界.md §11.2）。 */
+void dv_bytes_from_hex(LightValue* result, LightValue* hex) {
+    const char* s = NULL;
+    long long slen = 0;
+    long long n = 0;
+    int hi = -1;
+    char* buf;
+    long long i;
+    if (!result) return;
+    if (hex) {
+        hex = dv_deref(hex);
+        if (hex->type == 3 && hex->str) { s = hex->str; slen = (long long)strlen(s); }
+        else if (hex->type == LV_TYPE_BYTES && hex->str) { s = hex->str; slen = hex->i64; }
+    }
+    if (!s || slen <= 0) { dv_bytes_assign(result, "", 0); return; }
+    buf = dv_tmp_alloc((size_t)(slen / 2) + 1);
+    if (!buf) { dv_bytes_assign(result, "", 0); return; }
+    for (i = 0; i < slen; i++) {
+        unsigned char c = (unsigned char)s[i];
+        int v;
+        if (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v') continue;
+        v = dv_hexval((int)c);
+        if (v < 0) { n = 0; hi = -1; break; }
+        if (hi < 0) {
+            hi = v;
+        } else {
+            buf[n++] = (char)((hi << 4) | v);
+            hi = -1;
+        }
+    }
+    if (hi >= 0) n = 0;
+    buf[n] = '\0';
+    result->type = LV_TYPE_BYTES;
+    result->i64 = n;
+    result->f64 = 0.0;
+    result->str = buf;
+    result->boolean = 0;
+    result->list_size = 0;
+    result->list_capacity = 0;
+    result->list_data = NULL;
+}
+
+/* str.encode(enc)：原生腿 str 内部即 UTF-8 字节流 → 原样搬成 bytes。
+ * bytes 入参幂等返回副本；其它类型 → 空（保持「不支持即空」的既有边界）。 */
+void dv_bytes_encode(LightValue* result, LightValue* v, const char* enc) {
+    (void)enc;
+    if (!result) return;
+    if (!v) { dv_null(result); return; }
+    v = dv_deref(v);
+    if (v->type == LV_TYPE_BYTES) { dv_bytes_assign(result, v->str, v->i64); return; }
+    if (v->type == 3 && v->str) { dv_bytes_assign(result, v->str, (int64_t)strlen(v->str)); return; }
+    dv_null(result);
+}
+
+/* bytes.decode(enc)：UTF-8 字节流原样搬成 str（不做码表转换）。
+ * 非 bytes 入参 → 空，保持旧行为（str 没有 decode）。 */
+void dv_bytes_decode(LightValue* result, LightValue* v, const char* enc) {
+    (void)enc;
+    if (!result) return;
+    if (!v) { dv_null(result); return; }
+    v = dv_deref(v);
+    if (v->type == LV_TYPE_BYTES && v->str) {
+        dv_str(result, v->str);
+        return;
+    }
+    dv_null(result);
+}
+
+/* b[i]：0..255 整数；支持负下标（与 list/str 一致）；越界 → 空。 */
+void dv_bytes_get(LightValue* result, LightValue* v, int64_t index) {
+    if (!result) return;
+    if (!v) { dv_null(result); return; }
+    v = dv_deref(v);
+    if (v->type != LV_TYPE_BYTES) { dv_null(result); return; }
+    if (index < 0) index += v->i64;
+    if (index < 0 || index >= v->i64 || !v->str) { dv_null(result); return; }
+    result->type = 1;
+    result->i64 = (int64_t)(unsigned char)v->str[index];
+    result->f64 = 0.0;
+    result->str = NULL;
+    result->boolean = 0;
+    result->list_size = 0;
+    result->list_capacity = 0;
+    result->list_data = NULL;
 }
 
 int64_t dv_str_len(LightValue* v) {
@@ -2358,6 +2610,10 @@ int64_t dv_len(LightValue* v) {
     if (v->type == LV_TYPE_TUPLE) {
         return v->list_size;
     }
+    /* T-0609：bytes 的 长 = 字节数（不是字符数，也不看 NUL）。 */
+    if (v->type == LV_TYPE_BYTES) {
+        return v->i64 > 0 ? v->i64 : 0;
+    }
     return 0;
 }
 
@@ -2430,6 +2686,16 @@ void dv_deref_value(LightValue* result, LightValue* v) {
             /* R161-B（L-217，P2 路径）：只读内置实参解引用产的串只活一条内置调用，
              * 属**非逃逸临时值** → 走临时表（设计 §6.2「非逃逸（留 ARENA）」）。 */
             result->str = dv_tmp_strdup(v->str);
+        } else if (v->type == LV_TYPE_BYTES && v->str) {
+            /* T-0609：bytes 同理复制成临时副本（按长度），避免临时槽清扫把具名槽的
+             * OWNED 缓冲 free 掉造成悬空。 */
+            long long _bn = v->i64 > 0 ? v->i64 : 0;
+            char* _nb = dv_tmp_alloc((size_t)_bn + 1);
+            if (_nb) {
+                if (_bn) memcpy(_nb, v->str, (size_t)_bn);
+                _nb[_bn] = '\0';
+            }
+            result->str = _nb;
         }
         /* R161 收口回退（2026-10-21）：R161-C（L-231）曾在此对 FUNCTION 追加
          * `dv_clone` 深拷闭包，修协程里「形参槽 vs 解引用临时槽」的 DvClosure
@@ -2817,16 +3083,27 @@ void dv_str_split(LightValue* result, LightValue* str, LightValue* delim) {
  * bytes.split 的字节语义一致。已知边界：**C 字符串不能承载内嵌 NUL**（\x00 会被
  * 当串尾截断）——这是原生腿 STRING 的既有边界，已在 docs/原生腿能力边界.md 登记。 */
 void dv_bytes_split(LightValue* result, LightValue* buf, LightValue* sep) {
+    LightValue* b;
+    LightValue* s;
+    int is_bytes;
+    const char* base = NULL;
+    long long blen = 0;
+    const char* delim = NULL;
+    long long d_len = 0;
+    long long p = 0;
+
     if (!result) return;
     dv_list_new(result);
     if (!buf || !sep) return;
 
-    LightValue* b = dv_deref(buf);
-    LightValue* s = dv_deref(sep);
+    b = dv_deref(buf);
+    s = dv_deref(sep);
 
-    /* 非 bytes / 空分隔 → [_b]（宽容不炸，与 Python bytes.split 空分隔抛
-       ValueError 的口径不同——转译腿 helper 就是这么写的，照抄不改）。 */
-    if (b->type != 3 || s->type != 3 || !s->str || !s->str[0]) {
+    /* T-0609：bytes(27) 与 STR(3) 都接受（b"..." 已不再落 STR）；分段类型跟随入参，
+     * 与原表示保持兼容。非 bytes/str、空分隔 → [原内容]（宽容不炸，与 Python
+     * bytes.split 空分隔抛 ValueError 的口径不同——转译腿 helper 就是这么写的）。 */
+    if (!(b->type == 3 || b->type == LV_TYPE_BYTES) ||
+        !(s->type == 3 || s->type == LV_TYPE_BYTES)) {
         LightValue only;
         if (b->type == 3) dv_str(&only, b->str ? b->str : "");
         else dv_clone(&only, b);
@@ -2835,29 +3112,54 @@ void dv_bytes_split(LightValue* result, LightValue* buf, LightValue* sep) {
         return;
     }
 
-    const char* delim = s->str;
-    size_t d_len = strlen(delim);
-    const char* p = b->str;
-    for (;;) {
-        const char* hit = strstr(p, delim);
-        if (!hit) break;
-        size_t seg_len = (size_t)(hit - p);
-        char* part = (char*)malloc(seg_len + 1);
-        if (!part) break;
-        memcpy(part, p, seg_len);
-        part[seg_len] = '\0';
-        LightValue seg;
-        dv_str(&seg, part);
-        free(part);
-        dv_list_append(result, result, &seg);
-        dv_free(&seg);
+    is_bytes = (b->type == LV_TYPE_BYTES);
+    base = b->str ? b->str : "";
+    blen = (b->type == LV_TYPE_BYTES) ? (b->i64 > 0 ? b->i64 : 0) : (long long)strlen(base);
+    delim = s->str ? s->str : "";
+    d_len = (s->type == LV_TYPE_BYTES) ? (s->i64 > 0 ? s->i64 : 0) : (long long)strlen(delim);
+
+    if (d_len <= 0) {
+        LightValue only;
+        if (is_bytes) dv_bytes_assign(&only, base, blen);
+        else dv_str(&only, base);
+        dv_list_append(result, result, &only);
+        dv_free(&only);
+        return;
+    }
+
+    while (p + d_len <= blen) {
+        long long hit = -1;
+        long long k;
+        for (k = p; k + d_len <= blen; k++) {
+            if (memcmp(base + k, delim, (size_t)d_len) == 0) { hit = k; break; }
+        }
+        if (hit < 0) break;
+        {
+            long long seg_len = hit - p;
+            LightValue seg;
+            if (is_bytes) {
+                dv_bytes_assign(&seg, base + p, seg_len);
+            } else {
+                char* part = (char*)malloc((size_t)seg_len + 1);
+                if (!part) break;
+                memcpy(part, base + p, (size_t)seg_len);
+                part[seg_len] = '\0';
+                dv_str(&seg, part);
+                free(part);
+            }
+            dv_list_append(result, result, &seg);
+            dv_free(&seg);
+        }
         p = hit + d_len;
     }
     /* 尾段恒存在：b"a\nb" → [b"a", b"b"]；b"a\n" → [b"a", b""]；b"" → [b""] */
-    LightValue tail;
-    dv_str(&tail, p);
-    dv_list_append(result, result, &tail);
-    dv_free(&tail);
+    {
+        LightValue tail;
+        if (is_bytes) dv_bytes_assign(&tail, base + p, blen - p);
+        else dv_str(&tail, base + p);
+        dv_list_append(result, result, &tail);
+        dv_free(&tail);
+    }
 }
 
 /* ================================================================
@@ -5222,6 +5524,16 @@ static char* dv_serialize_typed(LightValue* v) {
             out[n + len] = '\0';
             return out;
         }
+        /* T-0609：bytes 字段自描述编码 `Y<len>:<raw>`，内嵌 NUL 无损往返。 */
+        case LV_TYPE_BYTES: {
+            size_t len = v->i64 > 0 ? (size_t)v->i64 : 0;
+            char* out = dv_owned_alloc(len + 24);
+            if (!out) return dv_strdup("Y0:");
+            int n = snprintf(out, len + 24, "Y%zu:", len);
+            if (len && v->str) memcpy(out + n, v->str, len);
+            out[n + len] = '\0';
+            return out;
+        }
         case 4: {
             size_t cap = 32;
             for (int i = 0; i < v->list_size; i++) {
@@ -5321,6 +5633,22 @@ static void dv_parse_typed(const char** pp, LightValue* result) {
         result->boolean = 0; result->list_data = NULL; result->list_size = 0; result->list_capacity = 0;
         *pp = p + len; return;
     }
+    /* T-0609：bytes 字段 `Y<len>:<raw>` → LV_TYPE_BYTES（i64 = 字节数）。 */
+    if (tag == 'Y') {
+        const char* p = s + 1;
+        size_t len = 0;
+        char* buf;
+        while (*p >= '0' && *p <= '9') { len = len * 10 + (size_t)(*p - '0'); p++; }
+        if (*p == ':') p++;
+        buf = dv_owned_alloc(len + 1);
+        if (!buf) { dv_null(result); *pp = p + len; return; }
+        memcpy(buf, p, len);
+        buf[len] = '\0';
+        result->type = LV_TYPE_BYTES; result->i64 = (int64_t)len; result->f64 = 0.0;
+        result->str = buf; result->boolean = 0;
+        result->list_data = NULL; result->list_size = 0; result->list_capacity = 0;
+        *pp = p + len; return;
+    }
     if (tag == 'L') {
         const char* p = s + 1;
         int count = 0;
@@ -5390,7 +5718,8 @@ static const char* dv_typed_value_end(const char* s) {
         case 'B': return s + 2;                       /* B0 / B1 */
         case 'I':
         case 'F': return dv_skip_number(s + 1);
-        case 'S': {
+        case 'S':
+        case 'Y': {   /* T-0609：Y<len>:<raw> = bytes 字段，长度前缀同 S */
             p = s + 1;
             size_t len = 0;
             while (*p >= '0' && *p <= '9') { len = len * 10 + (size_t)(*p - '0'); p++; }
@@ -5523,9 +5852,10 @@ void dv_class_get_member(LightValue* result, LightValue* obj, const char* field_
         memcpy(val, found, len);
         val[len] = '\0';
 
-        /* 有类型标记的值（列表/字典/整数/浮点/布尔/空）按自描述编码还原类型 */
+        /* 有类型标记的值（列表/字典/整数/浮点/布尔/空/字节）按自描述编码还原类型 */
         char tag = val[0];
-        if (tag == 'N' || tag == 'B' || tag == 'I' || tag == 'F' || tag == 'S' || tag == 'L' || tag == 'D') {
+        if (tag == 'N' || tag == 'B' || tag == 'I' || tag == 'F' || tag == 'S' ||
+            tag == 'L' || tag == 'D' || tag == 'Y') {
             const char* p = val;
             dv_parse_typed(&p, result);
             dv_buf_free_raw(val);
@@ -6328,6 +6658,8 @@ static int dv_scalar_isinstance(LightValue* obj, const char* target) {
             return dv_isinstance_inner(cn, target, 0);
         }
         case 7: return strcmp(target, "dict") == 0;
+        /* T-0609：bytes 一等类型（type=27）——`是字节` 的真值来源。 */
+        case LV_TYPE_BYTES: return strcmp(target, "bytes") == 0;
         case LV_TYPE_TUPLE: return strcmp(target, "tuple") == 0;
         case 24: return strcmp(target, "generator") == 0;
         case 25: return strcmp(target, "function") == 0;
@@ -6409,6 +6741,10 @@ void dv_get_type_name(LightValue* obj, char* buf, int buf_size) {
             break;
         case 7:
             strncpy(buf, "dict", buf_size - 1);
+            buf[buf_size - 1] = '\0';
+            break;
+        case LV_TYPE_BYTES:
+            strncpy(buf, "bytes", buf_size - 1);
             buf[buf_size - 1] = '\0';
             break;
         case 8: {
@@ -12371,6 +12707,11 @@ void dv_decode_str(LightValue* result, LightValue* v, const char* enc) {
     if (!v) { dv_str(result, ""); return; }
     v = dv_deref(v);
     (void)enc;  /* 原生腿内部一律 UTF-8 字节流，编码名目前只做接受不做转换 */
+    /* T-0609：bytes → str（UTF-8 字节流原样搬；内嵌 NUL 仍按 C 串截断，已登记边界）。 */
+    if (v->type == LV_TYPE_BYTES && v->str) {
+        dv_str(result, v->str);
+        return;
+    }
     if (v->type == 4 && v->list_data && v->list_size > 0) {
         size_t n = (size_t)v->list_size;
         char* buf = (char*)malloc(n + 1);
