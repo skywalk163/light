@@ -391,26 +391,41 @@ class Test高级文件:
         )
         _断言对拍(code, ["hello native leg", True], '复制文件')
 
-    def test_O0_磁盘使用情况_能力边界(self):
-        """磁盘使用情况：原生腿无磁盘统计符号，返回带能力边界标记的字典"""
+    def test_O0_磁盘使用情况_对拍(self):
+        """磁盘使用情况：T-0599 起原生腿走 dv_fs_statvfs 真实统计（不再是「能力边界」占位）。
+
+        stdlib/高级文件.light 节首已写明：磁盘使用情况 改走 文件系统.磁盘用量字典，
+        原生腿 = C 原语 dv_fs_statvfs（POSIX statvfs / Windows GetDiskFreeSpaceEx），
+        返回 总空间/已用空间/可用空间 三个真实字节数，不再恒返 0、也不再带
+        「能力边界」标记 —— 旧断言（"原生腿无磁盘统计符号", 0）是这份实现落地之前的
+        口径，属断言过时，本次随之更新为真实语义。
+        """
         code = (
             '从 高级文件 导入 磁盘使用情况\n'
             '段落 主:\n'
             '  设 d 为 磁盘使用情况(".")\n'
-            '  输出(d["能力边界"])\n'
-            '  输出(d["总空间"])\n'
+            '  输出(d["总空间"] > 0)\n'
+            '  输出(d["已用空间"] >= 0)\n'
+            '  输出(d["可用空间"] >= 0)\n'
+            '  输出(d["已用空间"] <= d["总空间"])\n'
         )
-        _断言对拍(code, ["原生腿无磁盘统计符号", 0], '磁盘使用情况-能力边界')
+        _断言对拍(code, [True, True, True, True], '磁盘使用情况')
 
-    def test_O0_命令存在_能力边界(self):
-        """命令存在：原生腿无 PATH 搜索，返回 假"""
+    def test_O0_命令存在_对拍(self):
+        """命令存在：T-0599 起原生腿走 文件系统.查找命令（PATH 搜索），不再恒返 假。
+
+        期望值不写死，按 Python 侧 shutil.which 的同一口径取 oracle（stdlib/高级文件.light
+        节首写明原生腿 = 环境枚举 + 分割 PATH + 文件存在，Windows 补 .exe/.bat/.cmd），
+        这样断言验的是「与 which 语义一致」，不是「恰好这台机器装了 python」。
+        """
+        from shutil import which
         code = (
             '从 高级文件 导入 命令存在\n'
             '段落 主:\n'
             '  输出(命令存在("python"))\n'
             '  输出(命令存在("nonexistent_cmd_xyz"))\n'
         )
-        _断言对拍(code, [False, False], '命令存在-能力边界')
+        _断言对拍(code, [bool(which("python")), False], '命令存在')
 
     def test_O0_目录大小_受控目录(self):
         """目录大小：在受控小目录上递归计算文件总大小"""

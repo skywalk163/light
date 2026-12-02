@@ -4297,6 +4297,17 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             return self._gen_type_predicate(args, ('dict',))
         if name in ('是字符串', 'is_str', 'is_string'):
             return self._gen_type_predicate(args, ('str',))
+        # T-0599：`是字节` 此前完全没有原生实现 —— 转译腿把它映射到
+        # `_light_builtin.是字节`（src/code_generator.py:727 / :1781，语义
+        # isinstance(值, bytes)），而 typed codegen 的判型家族只到 是字符串，
+        # 于是 stdlib/编码解码.light 里每一处 `如果 是字节(数据):` 都在适配层
+        # 落成「未定义的段落：是字节」（37 条既有红的主因）。
+        # 语义与 dv_isinstance 的 bytes 口径保持一致（见 runtime_typed.c 的
+        # R124-A1 边界）：原生腿没有一等 bytes 类型，b"..." 落成 STRING(type=3)，
+        # 因此「运行时类型名 == bytes」恒假 —— 不把普通 str 误判成 bytes。
+        # 将来若原生腿补上一等 bytes（type 名 "bytes"），这里会自动跟着真起来。
+        if name in ('是字节', 'is_bytes'):
+            return self._gen_type_predicate(args, ('bytes',))
         if name in ('是数值', '是数字', 'is_number'):
             return self._gen_type_predicate(args, ('int', 'float'))
         # 任务 P6(e)：数据验证.light 用 是整数/是浮点 区分类型检查分支

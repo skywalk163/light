@@ -295,7 +295,7 @@
       "description": "原生腿 _gen_typed_builtin 分派链注册的内置函数名（含中英文别名）",
       "evidence_method": "_gen_typed_builtin",
       "evidence_file": "src/llvm/codegen_typed.py",
-      "count": 597,
+      "count": 599,
       "entries": [
         {
           "name": "?.",
@@ -3239,6 +3239,18 @@
           "name": "是字符串",
           "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
           "evidence_line": 4298,
+          "category": "Other"
+        },
+        {
+          "name": "是字节",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4309,
+          "category": "Other"
+        },
+        {
+          "name": "is_bytes",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4309,
           "category": "Other"
         },
         {
