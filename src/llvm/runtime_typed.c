@@ -342,19 +342,31 @@ static void dv_hdr_free(DvBufHdr* h) {
 }
 
 /* 临时串分配（乙）：登记进临时表，语句出口 dv_reset 截断回收。
- * flag 关闭时退化为普通 malloc（不带头），下游按旧行为 free —— 即旧路径。 */
+ *
+ * 反跑（DV_L217=0）也**必须带头**（T-0598）：这条路径的缓冲会被内部拼接/字符串化
+ * 等路径交给 dv_buf_free_raw / dv_buf_free，那两个函数靠读 `s - DV_HDR_SIZE` 的
+ * magic 判定归属。若反跑态返回裸 malloc 指针，`s - 24` 就是越界读——在 macOS 上
+ * 正好落在 malloc 区段的前置保护页 ⇒ 进程被 SIGBUS(-10) 打死（CI 的 P3' 反跑
+ * 实测 rc=-10）。这里改成「一律带头、按 tag 决定归属」，反跑只是不登记进临时表
+ * （dv_reset/槽位清扫本就整体关闭，斜率复原的漏点仍在），不再制造越界读。 */
 char* dv_tmp_alloc(size_t n) {
     DvBufHdr* h;
-    if (!dv_l217_enabled()) return (char*)malloc(n ? n : 1);
     h = (DvBufHdr*)malloc(DV_HDR_SIZE + (n ? n : 1));
-    if (!h) return (char*)malloc(n ? n : 1);
+    if (!h) return (char*)malloc(n ? n : 1);   /* OOM 兜底：无头裸块，见下 */
     h->magic = DV_L217_MAGIC;
-    h->tag = DV_TAG_ARENA;
     h->pad_ = 0;
     h->idx = (size_t)-1;
+    if (!dv_l217_enabled()) {
+        /* 反跑：不登记、不参与 reset；tag=OWNED 让 dv_buf_free 仍按旧行为释放，
+         * 与「裸 malloc + free」逐点等价（漏点仍是语句边界/槽位清扫被关掉）。 */
+        h->tag = DV_TAG_OWNED;
+        return (char*)(h + 1);
+    }
+    h->tag = DV_TAG_ARENA;
     if (dv_tmp_push(h) != 0) {
-        free(h);
-        return (char*)malloc(n ? n : 1);
+        /* 登记失败：降级成 OWNED 带头块（不 free 再裸 malloc，避免又出现无头指针） */
+        h->tag = DV_TAG_OWNED;
+        return (char*)(h + 1);
     }
     return (char*)(h + 1);
 }
@@ -422,19 +434,13 @@ static void dv_buf_free_raw(char* s) {
  * 统一带头之后，`s - 32` 恒在合法块内，magic 恒可安全判定；
  * tag=OWNED ⇒ 由持有者 free（行为与旧 malloc 一致），不会再越界。 */
 static char* dv_strdup(const char* s) {
-    size_t len;
     if (!s) return NULL;
-    /* 反跑开关（DV_L217=0）：恢复「无 header 的裸 malloc」旧形态。
-     * 必须真的走旧路径，否则「关掉机制后斜率应复原」这条反跑判据就失去意义
-     * （实测：只关 immortal、而 strdup 仍带头时，dv_free 照样能按 tag 释放，
-     *  P1' 反跑态增长 0.0MB —— 反跑无牙）。 */
-    if (!dv_l217_enabled()) {
-        char* d;
-        len = strlen(s);
-        d = (char*)malloc(len + 1);
-        if (d) memcpy(d, s, len + 1);
-        return d;
-    }
+    /* 反跑开关（DV_L217=0）用于「关掉乙后斜率应复原」，但**不能**因此退化成无头
+     * 裸 malloc（T-0598）：那样 `s - DV_HDR_SIZE` 的 magic 探测就是越界读，在 macOS
+     * 上会撞 malloc 区段前置保护页并收 SIGBUS(-10)（CI 的 P3' 反跑实测 rc=-10）。
+     * 反跑照样带头、tag=OWNED；释放语义由 dv_slot_release / dv_temp_release /
+     * dv_reset 的开关负责（它们整体早退 ⇒ 仍然泄漏、斜率仍复原），
+     * dv_free / dv_buf_free 走 tag=OWNED 与旧 free 逐点等价。 */
     return dv_owned_dup(s);
 }
 
