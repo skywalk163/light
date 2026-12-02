@@ -267,9 +267,18 @@ def test_失败快照_真实触发且字段齐全(tmp_path):
     else:
         assert snap['handles'] is None, 'POSIX 无句柄数口径，应降级 None：%r' % snap['handles']
     assert snap['tracemalloc_enabled'] is True, 'tracemalloc 开启时快照必须含 top10'
-    assert len(snap['tracemalloc_top10_by_lineno']) > 0
-    for item in snap['tracemalloc_top10_by_lineno']:
-        assert item['file_line'].count(':') >= 1 and item['bytes'] > 0, item
+    # 原断言 `len(top10) > 0`：只要列表非空就算过——重复条目、乱序、只留 1 条都看不出来。
+    # 改成断 top10 这个「top-N 榜单」的结构本身：至少一条、不超过 10 条、按 bytes 降序。
+    榜单 = snap['tracemalloc_top10_by_lineno']
+    assert 榜单, 'tracemalloc 开启时 top10 不许为空：%r' % (榜单,)
+    assert 榜单[:10] == 榜单, 'top10 条数超过 10：%d' % len(榜单)
+    assert all(前者['bytes'] >= 后者['bytes'] for 前者, 后者 in zip(榜单, 榜单[1:])), (
+        'top10 未按 bytes 降序，说明聚合/排序坏了：%r' % (榜单,))
+    for item in 榜单:
+        # file_line 必须是 `路径:行号`，且行号是正整数——只数冒号会把 `:0`/`a:` 也放过。
+        路径, 分隔, 行号 = item['file_line'].rpartition(':')
+        assert 路径 and 分隔 and 行号.isdigit() and int(行号) > 0, item
+        assert item['bytes'] > 0, item
     assert snap['python_version']
     assert snap['hostname']
     assert snap['started_at'] and snap['finished_at']

@@ -57,8 +57,17 @@ def test_raw_artifacts_exist_and_json_parses():
 
 def test_transcript_jsonl_is_complete():
     lines = [ln for ln in TRANSCRIPTS.read_text(encoding='utf-8').splitlines() if ln.strip()]
-    assert len(lines) >= 21, f'带工具样本应 >=20 次会话，实际 {len(lines) - 1}'
     rows = [json.loads(ln) for ln in lines]
+    # 原断言 `len(lines) >= 21`：多写几行、少几条 session 都算过（少 3 条也 ≥21 吗?
+    # 不能——但它容不下「转录与 JSON 脱节」：只要超 21 行就绿）。
+    # 改成与 JSON 侧逐行对账：_meta 1 行 + 每条 session 1 行，且每任务正好
+    # sessions_per_task 次，样本量由 sessions_per_task × 任务数 精确给出。
+    payload = _load_data()
+    assert len(lines) == len(payload['sessions']) + 1, (
+        f'转录 {len(lines)} 行 ≠ 1 行 _meta + {len(payload["sessions"])} 条 session')
+    assert len(rows) - 1 == payload['sessions_per_task'] * len(REQUIRED_TASKS), (
+        f'会话数 {len(rows) - 1} ≠ sessions_per_task {payload["sessions_per_task"]}'
+        f' × 任务数 {len(REQUIRED_TASKS)}')
     assert '_meta' in rows[0]
     assert rows[0]['_meta']['model']
     assert {r['task'] for r in rows[1:]} == REQUIRED_TASKS
@@ -68,7 +77,13 @@ def test_transcript_jsonl_is_complete():
 def test_session_schema_and_sample_size():
     payload = _load_data()
     sessions = payload['sessions']
-    assert len(sessions) >= 20
+    # 原断言 `len(sessions) >= 20`：只要过 20 就算样本够，跟每条任务各几次无关。
+    # 改成按设计矩阵对账：任务数 × 每任务次数，且与 summary 自报的条数一致。
+    assert len(sessions) == payload['sessions_per_task'] * len(REQUIRED_TASKS), (
+        f'session 数 {len(sessions)} ≠ sessions_per_task '
+        f'{payload["sessions_per_task"]} × 任务数 {len(REQUIRED_TASKS)}')
+    assert len(sessions) == payload['summary']['sessions'], (
+        f'session 数 {len(sessions)} ≠ summary 自报 {payload["summary"]["sessions"]}')
     assert {s['task'] for s in sessions} == REQUIRED_TASKS
     for session in sessions:
         for key in REQUIRED_SESSION_FIELDS:

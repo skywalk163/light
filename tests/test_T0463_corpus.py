@@ -169,7 +169,13 @@ def test_runnable_samples_pass_light_check(corpus: dict, tmp_path: Path) -> None
         pytest.skip("本机没有 light 命令，跳过可运行性抽检")
 
     pool = [record for record in corpus["records"] if record["runnable"]]
-    assert len(pool) >= 5, f"可运行样本不足：{len(pool)}"
+    # 原断言 `len(pool) >= 5`：池子缩到刚好够下面 sample(5) 就没人知道——「≥5」在这里
+    # 只保证抽得动，不保证语料没塌。改成与 manifest 对账：声明多少条 runnable，
+    # 池子里就得正好多少条，少一条即语料/manifest 脱节。
+    manifest_runnable = corpus["first"]["manifest"]["runnable"]
+    assert len(pool) == manifest_runnable, (
+        f"runnable 池 {len(pool)} 条 ≠ manifest 声明的 {manifest_runnable} 条")
+    assert {record["runnable"] for record in pool} == {True}, "池子里混进了非 runnable 记录"
     picked = random.Random(20261124).sample(pool, 5)
     for record in picked:
         target = tmp_path / f"{record['id']}.light"

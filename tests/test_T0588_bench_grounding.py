@@ -109,7 +109,13 @@ def test_explicit_contracts_carry_reason(audit, tasks):
             for record in file_spec.get('contains_grounded_by', []):
                 if record['grounded_by'] == 'explicit_contract':
                     body = record.get('body') or ''
-                    assert len(body) >= 12 and '必须' in body, (task['id'], record)
+                    # 原断言 `len(body) >= 12 and '必须' in body`：凑够长度再塞个
+                    # 「必须」，理由可以一个字没有。改走 audit 的同一套理由体检
+                    # （必须 / 来源词 / 后果词 三个信号），单源真值，不在测试里抄一份。
+                    why = audit.explicit_contract_reason_error(body)
+                    assert why is None, (
+                        f'{task["id"]} explicit_contract 理由不合格（{why}）：'
+                        f'{record.get("text")!r} / body={body!r}')
 
 
 def test_report_marks_real_model_rerun_as_not_run(summary):

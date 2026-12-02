@@ -131,6 +131,15 @@ ALIAS_EQUIVALENCE_CASES = [
 ]
 
 
+#: 完成标准要求覆盖的别名组（16 个规范形参各一组）。用集合对账而不是计数，
+#: 免得「凑够 10 条」被复制粘贴满足。允许以后再加组，不许少。
+REQUIRED_ALIAS_CASES = frozenset({
+    '读取文件', '写入文件', '追加文件', '原子写入', '文件存在', '创建目录',
+    '列出目录', '文件大小', '分割字符串', '连接字符串', '替换字符串',
+    '解析JSON', '序列化JSON', '排序列表', '环境变量', '格式化时间',
+})
+
+
 @pytest.mark.parametrize('case', ALIAS_EQUIVALENCE_CASES, ids=[c[0] for c in ALIAS_EQUIVALENCE_CASES])
 def test_alias_equals_positional(tmp_path, case):
     """每个新增别名一条：中文/英文别名调用 == 位置参数调用。"""
@@ -139,8 +148,32 @@ def test_alias_equals_positional(tmp_path, case):
 
 
 def test_alias_case_count_at_least_ten():
-    """完成标准：别名等价性用例 ≥ 10 条。"""
-    assert len(ALIAS_EQUIVALENCE_CASES) >= 10
+    """完成标准：别名等价性用例 ≥ 10 条。
+
+    原断言只有 `len(ALIAS_EQUIVALENCE_CASES) >= 10`：把 10 条用例全换成同一个别名、
+    或者复制粘贴 10 份同名用例，都算「达标」。这里改为点名对账——16 个规范形参的
+    别名组必须一组不少（下面是集合包含，允许再加，不许少），且用例名不许重复
+    （重名会让 pytest 的 ids 撞车、等价性只验了其中一条）。
+    """
+    现有 = {name for name, _source in ALIAS_EQUIVALENCE_CASES}
+    缺失 = sorted(REQUIRED_ALIAS_CASES - 现有)
+    assert not 缺失, f"别名等价性用例缺这些形参组：{缺失}"
+    assert len(现有) == len(ALIAS_EQUIVALENCE_CASES), (
+        "用例名有重复：%r"
+        % sorted(n for n in 现有 if [c[0] for c in ALIAS_EQUIVALENCE_CASES].count(n) > 1))
+    for name, source in ALIAS_EQUIVALENCE_CASES:
+        # 每组必须同时含「name 的位置参数调用」与「name 的别名关键字调用」。
+        # 原来只有一条计数断言，把 10 条用例全写成同一个别名也照样绿；
+        # 这里逐组验形状（名字对得上、两种调用都在），运行时等价性仍由上面
+        # 的 parametrize 用例对拍输出。
+        调用行 = [line.strip() for line in source.strip().splitlines() if line.strip()]
+        本组调用 = [line for line in 调用行 if f"{name}(" in line]
+        if not 本组调用:
+            pytest.fail(f"{name} 组的样本里没有调用 {name}：{source!r}")
+        位置调用 = [line for line in 本组调用 if "=" not in line]
+        别名调用 = [line for line in 本组调用 if "=" in line]
+        assert 位置调用, f"{name} 组没有位置参数调用：{本组调用}"
+        assert 别名调用, f"{name} 组没有别名关键字调用：{本组调用}"
 
 
 # =============================================================================

@@ -34,6 +34,12 @@ DOC_SUFFIX_RE = re.compile(r"\.(md|json|py|light|toml|yml|yaml|txt)$")
 NON_PATH_CHARS = set("()[]{}<>,;:\"'：，。、“”‘’*|=&+")
 URL_PREFIXES = ("http://", "https://", "#", "mailto:")
 
+# 「事实与 spec 一致」的下限口径（原来是 `len(found) >= 5` 的纯计数）。
+# 计数只能证明「随便凑够 5 个」，凑的恰好是冷门项也绿；这里点名三入口必须讲到的
+# 那几条 spec 关键字 / stdlib 导出——它们正是读者查文档时最常要找的东西。
+REQUIRED_KEYWORDS = frozenset({"如果", "否则", "打印", "段落", "类型", "模块"})
+REQUIRED_STDLIB = frozenset({"读取文件", "写入文件", "文件存在", "分割", "拼接"})
+
 
 def read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
@@ -116,7 +122,14 @@ def test_skill_frontmatter_has_name_and_description():
 
     assert fields.get("name") == "light", f"frontmatter name 必须是 light：{fields.get('name')!r}"
     description = fields.get("description", "")
-    assert len(description) >= 20, "description 要写清什么时候该用它，不能只有一句空话"
+    # 原断言 `len(description) >= 20`：一串空格或「啊啊啊啊…」凑够 20 字就算过。
+    # 改成断结构：必须是「做什么。当…时使用」两段式，触发条件里点名 .light 与 ai check。
+    assert "。" in description, f"description 要分「做什么。何时用」两句：{description!r}"
+    用途, 触发 = description.split("。", 1)
+    assert 用途.strip(), f"description 前半句没写用途：{description!r}"
+    assert "使用" in 触发, f"description 后半句没说何时该用：{触发!r}"
+    for 关键触发 in (".light", "ai check"):
+        assert 关键触发 in description, f"description 触发条件里没点名 {关键触发}：{description!r}"
     assert "when_to_use" in fields, "frontmatter 缺少 when_to_use"
 
 
@@ -148,13 +161,18 @@ def test_facts_match_spec():
 
     keyword_names = [item["字"] for item in spec["keywords"]]
     found_kw = [k for k in keyword_names if any(k in t for t in texts.values())]
-    assert len(found_kw) >= 5, f"与 spec 对上的关键字不足 5 个：{found_kw}"
+    # 原断言 `len(found_kw) >= 5`：凑够 5 个就算过，缺的是不是关键项一概不管。
+    # 改成点名对账：这些 spec 关键字必须在三入口里真的出现。
+    missing_kw = sorted(REQUIRED_KEYWORDS - set(found_kw))
+    assert not missing_kw, f"三入口缺这些 spec 关键字：{missing_kw}（对上的：{found_kw}）"
 
     stdlib_names = []
     for module in spec["stdlib"]["模块"]:
         stdlib_names.extend(entry["名字"] for entry in module["导出"])
     found_stdlib = sorted({n for n in stdlib_names if any(n in t for t in texts.values())})
-    assert len(found_stdlib) >= 5, f"与 spec 对上的 stdlib 函数名不足 5 个：{found_stdlib}"
+    # 同 keyword：`len(...) >= 5` 换成点名对账（这 5 个也正是下面反向抽查的那批）。
+    missing_std = sorted(REQUIRED_STDLIB - set(found_stdlib))
+    assert not missing_std, f"三入口缺这些 spec stdlib 函数名：{missing_std}"
 
     # 反向抽查：写进去的 stdlib 名必须是 spec 里真实存在的导出
     for name in ("读取文件", "写入文件", "文件存在", "分割", "拼接"):

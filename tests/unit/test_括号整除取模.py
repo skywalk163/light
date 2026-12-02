@@ -41,11 +41,16 @@ if _SRC not in sys.path:
 
 def _编译并运行(源代码):
     """用权威 src 后端编译并执行，返回程序打印出来的所有非空行。"""
+    from ast_nodes_v3 import Module
     from light_parser_v3 import LightParser
     from code_generator import PythonCodeGenerator
 
     module = LightParser().parse(源代码)
-    assert module is not None, "解析失败"
+    # 原断言 `module is not None`：任何对象都能过，连「解析出空模块」也算成功。
+    # 改成断类型 + 语句体非空——空 AST 编出来的空程序会静默输出 0 行，
+    # 后面的 [_求值 取末行] 会拿 IndexError 冒充「判据失败」。
+    assert isinstance(module, Module), f"解析结果应是 Module，实际 {type(module)!r}"
+    assert module.statements, "解析出空模块（statement 数为 0）"
     py = PythonCodeGenerator().generate(module)
     out = io.StringIO()
     with contextlib.redirect_stdout(out):

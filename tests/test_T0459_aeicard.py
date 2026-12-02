@@ -56,12 +56,21 @@ def _version_from_source() -> str:
 
 def test_compact_within_300_chars():
     card = syntax_card.generate_syntax_card("compact")
-    assert len(card) <= 300, f"compact 卡 {len(card)} 字符，超出 300 上限"
+    # 原断言 `len(card) <= 300`：卡片返回空串也恒真（上界对空集恒真）。
+    # 改成区间 + 内容结构：非空、不超上限，且 6 条硬规则逐条在位。
+    assert 0 < len(card) <= 300, f"compact 卡 {len(card)} 字符，须在 (0, 300] 内"
+    assert card.splitlines()[0].startswith("光明v"), f"compact 卡首行须是版本标题：{card[:40]!r}"
+    assert "【6条硬规则】" in card, "compact 卡缺「6条硬规则」段"
+    for 序号 in range(1, 7):
+        assert f"{序号}." in card, f"compact 卡缺第 {序号} 条硬规则"
 
 
 def test_standard_within_3000_chars():
     card = syntax_card.generate_syntax_card("standard")
-    assert len(card) <= 3000, f"standard 卡 {len(card)} 字符，超出 3000 上限"
+    # 同 compact：上界对空集恒真，改成「非空 + 不超上限 + 五层全在」。
+    assert 0 < len(card) <= 3000, f"standard 卡 {len(card)} 字符，须在 (0, 3000] 内"
+    for 层 in ("═compact 层", "═语法骨架", "═运算符", "═stdlib 常用50", "═暗坑"):
+        assert 层 in card, f"standard 卡缺层级「{层.strip('═')}」"
 
 
 # ── 版本：真源 src/version.py，三个 level 都不许再出现 v3.2 ──────────────

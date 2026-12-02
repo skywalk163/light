@@ -39,6 +39,7 @@ from src.ai_pyisms import (  # noqa: E402
     scan,
 )
 from src.diagnostics import (  # noqa: E402
+    Diagnostic,
     all_diagnostic_codes,
     all_pyism_codes,
     diagnostic,
@@ -215,7 +216,11 @@ def test_bug_source_has_no_placeholder_code():
 )
 def test_explain_returns_d_code(source, code):
     diag = explain(BUG_MESSAGE, source=source)
-    assert diag is not None
+    # 原断言 `diag is not None`：任何非 None 的东西都能过（空壳 Diagnostic 也算），零信号。
+    # 改为断类型 + 文案非空 + 阶段归属，这三样才是 explain() 对外承诺的形状。
+    assert isinstance(diag, Diagnostic), f"explain() 应返回 Diagnostic，实际 {type(diag)!r}"
+    assert diag.message.strip(), "诊断文案不许为空"
+    assert diag.stage == "语法", f"pyism 归语法阶段，实际 {diag.stage!r}"
     assert diag.code.startswith("D1")
     assert diag.code == code
     assert diag.provisional is False

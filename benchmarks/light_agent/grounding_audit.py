@@ -34,6 +34,31 @@ GROUNDING_KINDS = (
     'prompt', 'spec_keyword', 'spec_stdlib', 'fixture', 'explicit_contract',
 )
 
+# explicit_contract 的 body 必须是「锁定什么；为什么非锁不可」两句：
+# 前半句点名这条字面的来源（题面/spec/契约/判据…）且带「必须」，后半句说明
+# 不锁会漏掉什么（只比 rc 会放过、缺头不算同一产物…）。
+# 原判据只看 `len(body) >= 12 且 '必须' in body`：一句「必须必须必须必须必须必须」
+# 就能过，长度和关键词都在、理由一个字没有，等于没验。
+_BODY_SOURCE_WORDS = ('题面', '本题', 'prompt', 'spec', '契约', '判据', '语法骨架', '规范')
+_BODY_CONSEQUENCE_WORDS = ('否则', '只比', '只对', '会放过', '会漏掉', '无法', '不算', '不符')
+
+
+def explicit_contract_reason_error(body: str) -> str | None:
+    """explicit_contract 理由体检：不合格返回中文原因，合格返回 None。
+
+    三个信号缺一不可，任一缺失都说明 body 是凑数的而不是理由：
+      1) 「必须」——这条字面是硬约束，不是随手抄的样例；
+      2) 来源词——说清这条字面凭什么算数（题面/本题/prompt/spec/契约/判据…）；
+      3) 后果词——说清不锁它究竟会漏掉什么（否则/只比/会放过/不算…）。
+    """
+    if '必须' not in body:
+        return '缺「必须」，没说这是硬约束'
+    if not any(word in body for word in _BODY_SOURCE_WORDS):
+        return '没点名字面的来源（题面/本题/prompt/spec/契约/判据…）'
+    if not any(word in body for word in _BODY_CONSEQUENCE_WORDS):
+        return '没说清不锁这条字面的后果（否则/只比/会放过/不算…）'
+    return None
+
 
 def load_tasks() -> list[dict]:
     return [json.loads(line) for line in TASKS_PATH.read_text(encoding='utf-8').splitlines()
@@ -174,8 +199,10 @@ def validate(tasks: list[dict], spec: dict | None = None,
                         f"{task['id']} spec_stdlib 类不在 spec: {needle!r}")
                 else:
                     body = record.get('body') or ''
-                    assert len(body) >= 12 and '必须' in body, (
-                        f"{task['id']} explicit_contract 缺字面一致理由: {needle!r}")
+                    why = explicit_contract_reason_error(body)
+                    assert why is None, (
+                        f"{task['id']} explicit_contract 理由不合格（{why}）: "
+                        f"{needle!r} / body={body!r}")
                 counters[kind] += 1
     return counters
 

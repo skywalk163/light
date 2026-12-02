@@ -41,9 +41,18 @@ def read_report() -> str:
 
 def test_report_exists_and_has_four_sections():
     text = read_report()
-    assert len(text) > 2000, "报告太短，四个指标段写不下"
+    # 原断言 `len(text) > 2000`：灌 2000 字水也能过，四个段落在不在、段里有没有指标都不管。
+    # 改成逐段结构判据：每个必填段落的标题下面 40 行内必须出现带来源的指标行，
+    # 只有标题没有内容的「空标题段」直接红。
+    lines = text.splitlines()
     for section in REQUIRED_SECTIONS:
-        assert section in text, f"报告缺段落：{section}"
+        index = next((i for i, line in enumerate(lines) if section in line), -1)
+        assert index >= 0, f"报告缺段落：{section}"
+        window = lines[index + 1: index + 41]
+        assert any(METRIC_RE.search(line) for line in window), (
+            f"段落「{section}」下面 40 行内没有任何指标行，等于只有标题")
+    assert text.count("\n## ") + text.startswith("## ") >= len(REQUIRED_SECTIONS), (
+        "报告的分节数少于必填段落数，段落挤在一节里")
 
 
 def test_no_placeholder_left():
