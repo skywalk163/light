@@ -505,7 +505,10 @@ from src.diagnostics import (  # noqa: E402
 from src.linter.light_linter import RULES as LINTER_RULES  # noqa: E402
 
 _EXPECTED_LINT_COUNT = len(LINTER_RULES)
-_EXPECTED_TOTAL = LEGACY_CODE_COUNT + _EXPECTED_LINT_COUNT
+#: T-0787 新增的两条**非 lint** 码：编码诊断 L1008 + 兜底 L4003（anchor=cli）。
+#: 它们不是 linter 规则，也不属于 T-0316 的 19 条收编，故单独列出来参与总数。
+_EXTRA_CODES = frozenset({"L1008", "L4003"})
+_EXPECTED_TOTAL = LEGACY_CODE_COUNT + _EXPECTED_LINT_COUNT + len(_EXTRA_CODES)
 
 
 def test_unified_registry_covers_legacy_and_lint():
@@ -513,7 +516,7 @@ def test_unified_registry_covers_legacy_and_lint():
     codes = all_diagnostic_codes()
     assert len(codes) == len(set(codes)), "统一码表出现重复码"
     assert len(codes) == _EXPECTED_TOTAL
-    assert set(codes) == set(all_codes()) | set(LINT_RULE_MAP.values())
+    assert set(codes) == set(all_codes()) | set(LINT_RULE_MAP.values()) | _EXTRA_CODES
     assert DIAGNOSTICS == {code: diagnostic(code) for code in codes}
 
 
@@ -542,7 +545,10 @@ def test_lint_bridge_maps_all_linter_rules():
 
 def test_lint_codes_avoid_legacy_range_and_start_at_l5004():
     """lint 码从 L5004 起、避让 L5001-L5003；区间连续无跳号。"""
-    lint_codes = {code for code in all_diagnostic_codes() if not diagnostic(code).legacy}
+    # 按 anchor 取 lint 段：非 legacy 只是「新码」的粗糙近似，T-0787 的
+    # L1008/L4003 也是非 legacy，但它们不是 lint（anchor=cli）。
+    lint_codes = {code for code in all_diagnostic_codes()
+                  if diagnostic(code).anchor == "linter"}
     expected = {f"L{5004 + i}" for i in range(_EXPECTED_LINT_COUNT)}
     assert lint_codes == expected
     assert not (lint_codes & set(all_codes())), "lint 新码与 T-0316 收编码撞号"

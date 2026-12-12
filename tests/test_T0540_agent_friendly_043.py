@@ -2,7 +2,7 @@
 """T-0540（光明 0.4.3）验收：把 lightharness 实测里的三处断裂修成可判定契约。
 
 1. ``ai check --json`` 相对路径不再假「文件不存在」（冷启动 60/60 假阴性）；
-2. 臆造赋值关键字落 D122 真码 + 可套用修复，不再退化成 L0000 / 超时；
+2. 臆造赋值关键字落 D122 真码 + 可套用修复，不再退化成 L4003 / 超时；
 3. LightAgentBench 的字面判据必须在 prompt 里出现过，并固化三条静默错判回归题；
 4. ``ai builtins --json`` 给 agent 一个机器可查的名字接口（拼错给最近名）。
 
@@ -65,13 +65,13 @@ def test_relative_and_absolute_check_agree_on_diagnostics(tmp_path):
 
 
 def test_hallucinated_assignment_keyword_gets_d122_and_fix(tmp_path):
-    """`令 x 为 1` 不再落 L0000；给 D122 与整行可套用替换。"""
+    """`令 x 为 1` 不再落 L4003；给 D122 与整行可套用替换。"""
     (tmp_path / "臆造.light").write_text("令 计数 为 1\n打印(计数)\n", encoding="utf-8")
     proc = _run("ai", "check", "--json", "--fast", "臆造.light", cwd=str(tmp_path))
     payload = _json_from(proc)
     codes = [item["code"] for item in payload["diagnostics"]]
     assert "D122" in codes, payload
-    assert "L0000" not in codes, payload
+    assert "L4003" not in codes, payload
     finding = next(item for item in payload["diagnostics"] if item["code"] == "D122")
     assert finding["line"] == 1 and finding["column"] == 1
     assert finding["fix_edits"][0]["replacement"] == "设 计数 为 1"
