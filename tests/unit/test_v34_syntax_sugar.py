@@ -67,7 +67,8 @@ class TestPeriodOptional:
         """无句号的简单程序"""
         code = '打印 "hello"'
         py = parse_and_generate(code)
-        assert "print('hello')" in py or 'print("hello")' in py
+        assert ("print('hello')" in py or 'print("hello")' in py
+                or '_light_output("hello")' in py)
 
     def test_no_period_multiple(self):
         """无句号的多行程序"""

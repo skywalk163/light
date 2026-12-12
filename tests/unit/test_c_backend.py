@@ -401,7 +401,7 @@ class TestCompileToC(unittest.TestCase):
         self.assertIn('int fact(', c_code)
         self.assertIn('return (n * fact((n - 1)));', c_code)
         self.assertIn('int main(', c_code)
-        self.assertIn('print("fact(5)=", 结果)', c_code)  # src 生成器产出 print 调用（非 printf）
+        self.assertIn('printf("%s%d", "fact(5)=", 结果)', c_code)  # T-0791：输出走 printf 口径
 
     def test_if_else_program(self):
         """完整光明程序：条件判断"""
@@ -694,7 +694,7 @@ class TestEdgeCases(unittest.TestCase):
         main_start = c_code.find('int main(')
         self.assertGreater(main_start, 0)
         main_body = c_code[main_start:]
-        print_count = main_body.count('print(')
+        print_count = main_body.count('printf(')  # T-0791：输出走 printf 口径
         self.assertEqual(print_count, 3)
 
     def test_bool_variable(self):

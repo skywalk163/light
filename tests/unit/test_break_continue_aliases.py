@@ -156,7 +156,7 @@ class TestCompoundIdentifiersSurvive(unittest.TestCase):
     def test_复合词标识符可端到端使用(self):
         code = _compile('设 断言失败 为 1。\n打印 断言失败。\n')
         self.assertIn('断言失败 = 1', code)
-        self.assertIn('print(断言失败)', code)
+        self.assertIn('_light_output(断言失败)', code)
 
     def test_孤立单字仍是关键字(self):
         """反向确认：保护复合词没有把孤立的 断/跃 也一起降级成标识符。"""

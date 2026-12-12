@@ -35,7 +35,10 @@ def _run(src: str) -> str:
 
 
 def _lines(src: str):
-    return [ln.strip() for ln in _run(src).strip().splitlines()]
+    # T-0791：`输出` 已统一成光明字面（真/假/空），历史断言仍用 Python 字面，
+    # 这里做一次读旧期望的归一（新门禁用 tests/unit/_对拍helper.py 的原文比对）。
+    _归 = {'真': 'True', '假': 'False', '空': 'None'}
+    return [_归.get(ln.strip(), ln.strip()) for ln in _run(src).strip().splitlines()]
 
 
 def _src(body: str) -> str:

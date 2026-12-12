@@ -30,10 +30,16 @@ import tempfile as _tempfile
 import pytest
 
 # ── 路径常量 ──────────────────────────────────────────────────────────
+_HERE = os.path.dirname(os.path.abspath(__file__))
 _STDLIB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), 'stdlib')
 _MATH_LIGHT = os.path.join(_STDLIB_DIR, '数学.light')
 _STAT_LIGHT = os.path.join(_STDLIB_DIR, '统计.light')
 _SORT_LIGHT = os.path.join(_STDLIB_DIR, '排序.light')
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+
+# T-0791：两腿输出解析收口到公共 helper（本文件不再自带一份）
+from _对拍helper import 解析浮点或文本 as _解析输出  # noqa: E402
 
 
 # ── 辅助：原生腿编译+运行 ──────────────────────────────────────────────
@@ -51,21 +57,6 @@ def _编译并运行(code: str, optimize_level: int = 0) -> tuple:
         out = r.stdout.decode('utf-8', errors='replace').strip()
         err = r.stderr.decode('utf-8', errors='replace').strip()
         return r.returncode, out, err
-
-
-def _解析输出(out: str):
-    """把输出按行拆分，每行尝试解析为 float（失败则保留原字符串）。"""
-    行 = out.replace('\r', '').split('\n')
-    结果 = []
-    for h in 行:
-        h = h.strip()
-        if not h:
-            continue
-        try:
-            结果.append(float(h))
-        except ValueError:
-            结果.append(h)
-    return 结果
 
 
 def _近似比较(实际, 期望, eps=1e-4):

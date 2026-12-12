@@ -75,9 +75,9 @@ def test_L076_kong_as_varname_gets_clear_error():
 
 
 def test_L076_kong_literal_still_works():
-    # `空` 是 None 字面量；`打印` 映射到 Python print，故输出 'None'
-    # （与 `转字符串(None)` 返回 '空' 不同，后者是 转字符串 的专门口径）。
-    assert _run('设 x 为 空\n打印(x)') == 'None'
+    # `空` 是 None 字面量；T-0791 起 `打印` 走光明字面，故输出 '空'
+    # （与旧版 Python print 的 'None' 不同）。
+    assert _run('设 x 为 空\n打印(x)') == '空'
 
 
 def test_L076_other_keywords_as_varname_unchanged():

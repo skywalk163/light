@@ -220,7 +220,7 @@ class TestCompoundIdentifiersSurvive(unittest.TestCase):
     def test_复合词可端到端使用(self):
         code = _compile('设 等级判断 为 1。\n打印 等级判断。\n')
         self.assertIn('等级判断 = 1', code)
-        self.assertIn('print(等级判断)', code)
+        self.assertIn('_light_output(等级判断)', code)
 
     def test_既有等于用法不受影响(self):
         """`等于` 是 len-2 关键字，结构性最长匹配优先命中，新增单字 `等` 不得改变它。"""
