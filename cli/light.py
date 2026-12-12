@@ -660,13 +660,60 @@ def _smart_elastic_maybe_on(text: str) -> bool:
     return os.environ.get("LIGHT_SMART_ELASTIC", "").strip().lower() in _SMART_TRUTHY
 
 
+#: 源码解码（T-0787）。UTF-8 BOM 是合法的文件前缀，主流工具链都静默剥离；
+#: 剩下唯一接受的编码就是 UTF-8。探测到别的编码只用于**把话说清楚**，
+#: 不做「猜对了就编」——猜错会让用户拿到一堆莫名其妙的中文语法错误。
+_UTF8_BOM = b'\xef\xbb\xbf'
+
+
+def _解码源码(原始: bytes):
+    """bytes → ``(源码文本, 实际编码)``。
+
+    返回的编码取值：``UTF-8`` / ``UTF-8（带 BOM）`` / ``GB18030`` / ``未知``。
+    只有前两种是**可以编译**的；后两种调用方必须报 L1008 而不是继续往下跑。
+    BOM 在解码前剥掉，源码里不会留下 U+FEFF（否则首列就是「未知字符」，
+    把编码问题伪装成词法错误）。
+    """
+    if 原始.startswith(_UTF8_BOM):
+        try:
+            return 原始[len(_UTF8_BOM):].decode('utf-8'), 'UTF-8（带 BOM）'
+        except UnicodeDecodeError:
+            return '', '未知'
+    try:
+        return 原始.decode('utf-8'), 'UTF-8'
+    except UnicodeDecodeError:
+        pass
+    # 中文 Windows 记事本/Excel 最常见的另一种存盘方式。只用标准库试解码，
+    # 目的是给出「探测到 GB18030，另存为 UTF-8」这种可操作的话，不引入 chardet。
+    for 编码 in ('gb18030', 'gbk'):
+        try:
+            return 原始.decode(编码), 'GB18030'
+        except UnicodeDecodeError:
+            continue
+    return '', '未知'
+
+
+def _编码错误提示(编码: str, file_path: str = '') -> str:
+    """把「不是 UTF-8」翻译成一句能直接照做的话（带位置，方便 agent 定位）。"""
+    位置 = f'（{file_path}）' if file_path else ''
+    探测 = f'探测到 {编码}' if 编码 and 编码 != '未知' else '无法按 UTF-8 解码'
+    return (f'源码不是 UTF-8 编码{位置}：{探测}。'
+            f'请用记事本 / VS Code 另存为 UTF-8（带不带 BOM 都可以）后重跑；'
+            f'GBK 源码需要先转成 UTF-8。')
+
+
 def _read_source(file_path: str) -> str:
     """读取源代码文件"""
     path = Path(file_path)
     if not path.exists():
         print(f"错误: 文件不存在: {file_path}", file=sys.stderr)
         sys.exit(1)
-    text = path.read_text(encoding='utf-8')
+    文本, 编码 = _解码源码(path.read_bytes())
+    if not 编码.startswith('UTF-8'):
+        print(f"错误（{_ENCODING_CODE}）: {_编码错误提示(编码, file_path)}",
+              file=sys.stderr)
+        sys.exit(1)
+    text = 文本
     # 智能原语弹性适配层（L1 前端）：默认关闭，仅 LIGHT_SMART_ELASTIC=1 或
     # 文件头「# @智能弹性 开」时生效；不启用时源码对象原样返回。
     # 只做文本级标识符归一化，不改 keywords.py / lexer / parser / codegen。
@@ -1781,9 +1828,15 @@ CLI_JSON_EXIT_OK = 0
 CLI_JSON_EXIT_DIAGNOSTIC = 1
 CLI_JSON_EXIT_USAGE = 2
 
-#: 归因不上任何已注册码时的占位码。与 ``light ai check --json`` 同一口径：
-#: ``L0000`` 表示「未归因」，绝不臆造一个看着合理的码（见 docs/错误码规范.md）。
-_UNCLASSIFIED_CODE = 'L0000'
+#: 归因不上任何已注册码时的兜底码（T-0787 起**已登记**为 L4003）。
+#: 与 ``light ai check --json`` 同一口径：兜底码只表示「未归类」，绝不臆造一个
+#: 看着合理的具体码（见 docs/错误码规范.md）。历史上那个四位零码只是个从未
+#: 登记进注册表的字面量，T-0787 已全仓替换成这个已登记的兜底码。
+_UNCLASSIFIED_CODE = 'L4003'
+
+#: 源码编码诊断（T-0787）：非 UTF-8 存盘的源码不再落兜底码。
+_ENCODING_CODE = 'L1008'
+
 
 #: 判「整文件闭合」时忽略的 token 类型（与 cmd_check 的「未消费 token」口径一致）。
 _UNCONSUMED_IGNORED_TOKENS = frozenset({'NEWLINE', 'DEDENT', 'INDENT', 'DOT', 'EOF'})
@@ -1804,13 +1857,21 @@ def _cli_elapsed_ms(started):
 
 
 def _cli_json_read_source(path):
-    """读 UTF-8 源码。返回 ``(source, error)``；成功时 error 为 None。"""
+    """读源码。返回 ``(source, error, code)``；成功时后两项都是 None。
+
+    T-0787：UTF-8 BOM 静默剥离；非 UTF-8 返回 ``L1008``（编码诊断），
+    不再把「存盘编码」混进未分类兜底码；路径/IO 错误仍走兜底码。
+    """
     try:
-        return Path(path).read_text(encoding='utf-8'), None
+        原始 = Path(path).read_bytes()
     except FileNotFoundError:
-        return None, f'文件不存在: {path}'
-    except (OSError, UnicodeDecodeError) as exc:
-        return None, f'文件读取失败: {exc}'
+        return None, f'文件不存在: {path}', _UNCLASSIFIED_CODE
+    except OSError as exc:
+        return None, f'文件读取失败: {exc}', _UNCLASSIFIED_CODE
+    文本, 编码 = _解码源码(原始)
+    if not 编码.startswith('UTF-8'):
+        return None, _编码错误提示(编码, str(path)), _ENCODING_CODE
+    return 文本, None, None
 
 
 def _cli_json_diagnostic(code, severity, stage, line, column, message, hint='',
@@ -1857,7 +1918,7 @@ def _cli_diagnostic_from_text(text, file_label, default_stage='语法',
     """把一段报错文本归因成结构化诊断（薄转发 ``src/diagnostics``）。
 
     命中码表时用 ``format_diagnostic`` 产出规范字段（码 / 严重度 / 规范一句话 /
-    最小修复 / anchor），原始报错文本保留在 ``detail``；未命中落 ``L0000`` +
+    最小修复 / anchor），原始报错文本保留在 ``detail``；未命中落 ``L4003`` +
     ``provisional=True``。位置优先用调用方给的**真实**行列；没给就从报错文本
     的「行 N, 列 M」里取，取不到仍然是 0（绝不编造）。
     """
@@ -2098,10 +2159,10 @@ def _check_json(args):
         'duration_ms': 0,
     }
 
-    source, error = _cli_json_read_source(filepath)
+    source, error, code = _cli_json_read_source(filepath)
     if source is None:
         payload['diagnostics'].append(_cli_json_diagnostic(
-            _UNCLASSIFIED_CODE, 'error', '用法', 0, 0, error,
+            code or _UNCLASSIFIED_CODE, 'error', '用法', 0, 0, error,
             '确认路径拼写或改用绝对路径；位置未知时不编造行号',
             [], [], True, 'cli', filepath))
         payload['duration_ms'] = _cli_elapsed_ms(started)
@@ -2151,7 +2212,7 @@ def _ast_json(args):
         _cli_json_emit(payload)
         return CLI_JSON_EXIT_USAGE
 
-    source, error = _cli_json_read_source(args.file)
+    source, error, _code = _cli_json_read_source(args.file)
     if source is None:
         payload['error'] = error
         payload['duration_ms'] = _cli_elapsed_ms(started)
@@ -2190,7 +2251,7 @@ def cmd_symbols(args):
             'error': None,
             'duration_ms': 0,
         }
-        source, error = _cli_json_read_source(args.file)
+        source, error, _code = _cli_json_read_source(args.file)
         if source is None:
             payload['error'] = error
             payload['duration_ms'] = _cli_elapsed_ms(started)
@@ -2266,7 +2327,7 @@ def cmd_patch(args):
     if file_arg == '-':
         source = sys.stdin.read()
     else:
-        source, error = _cli_json_read_source(file_arg)
+        source, error, _code = _cli_json_read_source(file_arg)
         if source is None:
             return _fail(error, CLI_JSON_EXIT_USAGE)
 
@@ -2490,7 +2551,7 @@ def _ai_normalize_diagnostic(data):
     """把 T-0316 的 ``Diagnostic.to_dict()``（或任意 dict）归一成本卡 schema。"""
     data = data if isinstance(data, dict) else {}
     return _ai_json_diagnostic(
-        data.get('code') or 'L0000',
+        data.get('code') or 'L4003',
         data.get('severity') or 'error',
         data.get('stage') or '',
         data.get('line') or 0,
@@ -2507,7 +2568,7 @@ def _ai_explain(message):
     """优先用 T-0316 的码表（``src.diagnostics.explain``）解释报错文本。
 
     那套码表尚未合入本分支、或函数本身抛错时返回 ``None``；调用方据此落
-    ``L0000`` + ``provisional=True``，**不臆造具体错误码**。
+    ``L4003`` + ``provisional=True``，**不臆造具体错误码**。
     """
     try:
         from src.diagnostics import explain
@@ -2635,7 +2696,7 @@ def _ai_diagnostic_from_plain(text, default_stage):
             explained['fixes'] = fixes
         return explained
     return _ai_json_diagnostic(
-        'L0000', 'error', default_stage, line, column, message, hint, fixes, [], True)
+        'L4003', 'error', default_stage, line, column, message, hint, fixes, [], True)
 
 
 def _ai_diagnostic_from_block(block, default_stage):
@@ -2686,7 +2747,7 @@ def _ai_diagnostic_from_block(block, default_stage):
             explained['fixes'] = fixes
         return explained
     return _ai_json_diagnostic(
-        'L0000', 'error', stage, line, column, message, hint, fixes, [], True)
+        'L4003', 'error', stage, line, column, message, hint, fixes, [], True)
 
 
 def _ai_diagnostics_from_check(text, default_stage='语法检查'):
@@ -2860,13 +2921,13 @@ def _ai_pyism_diagnostic(finding, line_text=''):
 
 
 def _ai_wire_pyisms(diagnostics, source):
-    """用 D1xx 的真实码**替换**同义行上的 `L0000` 占位诊断。
+    """用 D1xx 的真实码**替换**同义行上的 `L4003` 占位诊断。
 
     为什么按行替换而不是无条件追加：`def 问候():` 这类源码的报错文本落在行尾
-    冒号上，归因不出所以然 → `L0000`；而 `ai_pyisms.scan()` 已经知道「整行该
+    冒号上，归因不出所以然 → `L4003`；而 `ai_pyisms.scan()` 已经知道「整行该
     写成什么」。两套并存会让 Agent 收到自相矛盾的两条。
 
-    例外（保留 L0000 并追加 D1xx）：编译器已经给出「词法错误」这种**位置可信**
+    例外（保留 L4003 并追加 D1xx）：编译器已经给出「词法错误」这种**位置可信**
     的词法诊断时（如 `&&` 报 2:10），原文比 D1xx 的一句话更精确——保留原文，
     D1xx 只作为「该怎么改」的补充，不覆盖。tests/test_ai_check_json.py 的
     `TestPlainTextFallback` 就锁着这条口径。
@@ -3011,7 +3072,7 @@ def _ai_lint_usage_error(args, message, started):
             'rule_count': 0,
             'files': 0,
             'diagnostics': [_ai_json_diagnostic(
-                'L0000', 'error', '用法', 0, 0, message, '', [], [], True)],
+                'L4003', 'error', '用法', 0, 0, message, '', [], [], True)],
             'duration_ms': 0,
         }
         return _ai_emit_json(payload, started, AI_LINT_EXIT_USAGE)
@@ -3329,7 +3390,7 @@ def _ai_fast_syntax_diagnostics(source, filepath):
         from enhanced_errors import format_error
     except Exception as exc:
         return [_ai_json_diagnostic(
-            'L0000', 'error', '语法检查', 0, 0, f'语法检查模块加载失败: {exc}', '', [], [], True)]
+            'L4003', 'error', '语法检查', 0, 0, f'语法检查模块加载失败: {exc}', '', [], [], True)]
     try:
         parser = LightParser()
         module = parser.parse(source)
@@ -3354,7 +3415,7 @@ def _ai_fast_syntax_diagnostics(source, filepath):
                 break
         if first_unparsed is None:
             return [_ai_json_diagnostic(
-                'L0000', 'error', '语法检查', 0, 0, '解析失败：返回空模块', '', [], [], True)]
+                'L4003', 'error', '语法检查', 0, 0, '解析失败：返回空模块', '', [], [], True)]
         message = f"解析失败：无法识别语法 '{first_unparsed.value}'"
         return _ai_diagnostics_from_check(
             format_error(source, Exception(message), first_unparsed.line,
@@ -3395,18 +3456,27 @@ def _ai_check_json(args):
 
     if not os.path.isfile(filepath):
         payload['diagnostics'].append(_ai_json_diagnostic(
-            'L0000', 'error', '用法', 0, 0, f'文件不存在: {filepath}',
+            'L4003', 'error', '用法', 0, 0, f'文件不存在: {filepath}',
             '确认路径拼写，或改用绝对路径', [], [], True))
         return _ai_emit_json(payload, started, AI_CHECK_EXIT_USAGE)
 
     try:
-        with open(filepath, 'r', encoding='utf-8') as f:
-            source = f.read()
-    except (OSError, UnicodeDecodeError) as exc:
+        with open(filepath, 'rb') as f:
+            source, 编码 = _解码源码(f.read())
+    except OSError as exc:
         payload['diagnostics'].append(_ai_json_diagnostic(
-            'L0000', 'error', '用法', 0, 0, f'文件读取失败: {exc}',
-            '确认文件为 UTF-8 编码且当前用户可读', [], [], True))
+            _UNCLASSIFIED_CODE, 'error', '用法', 0, 0, f'文件读取失败: {exc}',
+            '确认文件可读（路径、权限、是否被占用）', [], [], True))
         return _ai_emit_json(payload, started, AI_CHECK_EXIT_USAGE)
+
+    # T-0787：存盘编码不该伪装成语法错误，也不该落未分类兜底码。
+    # 退出码按 CLI 契约走 1（这是「有 error」），不是 2（用法错）。
+    if not 编码.startswith('UTF-8'):
+        payload['diagnostics'].append(_ai_json_diagnostic(
+            _ENCODING_CODE, 'error', '词法', 0, 0, _编码错误提示(编码, filepath),
+            '用记事本 / VS Code 另存为 UTF-8（带不带 BOM 都可以）；'
+            'GBK/GB18030 源码需要先转码', [], [], False))
+        return _ai_emit_json(payload, started, AI_CHECK_EXIT_DIAGNOSTIC)
 
     for keyword, (desc, suggestion) in _AI_BACKEND_KEYWORDS.items():
         # 匹配独立关键字：前后都不是标识符字符
@@ -3443,10 +3513,10 @@ def _ai_check_json(args):
         except Exception as exc:
             # 子进程本身起不来：也要给出可消费的诊断，而不是把 traceback 丢给调用方
             payload['diagnostics'].append(_ai_json_diagnostic(
-                'L0000', 'error', '语法检查', 0, 0, f'语法检查进程启动失败: {exc}',
+                'L4003', 'error', '语法检查', 0, 0, f'语法检查进程启动失败: {exc}',
                 '', [], [], True))
 
-    # T-0464：D1xx 惯性诊断接管同义行上的 L0000（`def`/`if`/`&&`/单引号…）。
+    # T-0464：D1xx 惯性诊断接管同义行上的 L4003（`def`/`if`/`&&`/单引号…）。
     payload['diagnostics'] = _ai_wire_pyisms(payload['diagnostics'], source)
     # T-0464/T-0583：--strict 或 --agent 才输出 D2xx（别名/中文标点/省略类型），默认关。
     if strict:
@@ -3480,7 +3550,7 @@ def _ai_check_json(args):
                 _ai_log('  ✓ 运行成功')
         except subprocess.TimeoutExpired:
             payload['diagnostics'].append(_ai_json_diagnostic(
-                'L0000', 'error', '运行', 0, 0, f'运行超时（{args.timeout}秒）',
+                'L4003', 'error', '运行', 0, 0, f'运行超时（{args.timeout}秒）',
                 '用 --timeout 放宽，或检查是否存在死循环', [], [], True))
     else:
         _ai_log('[2/2] 跳过运行检查（使用 --run 启用）')
@@ -3599,8 +3669,18 @@ def _cmd_ai(args):
             return
 
         # ── 后端感知检测 ──
-        with open(filepath, 'r', encoding='utf-8') as f:
-            source = f.read()
+        # T-0787：BOM 静默剥离；非 UTF-8 直接按「有 error」退出 1，
+        # 不要再让下游 `light check` 抛一串看不懂的异常。
+        try:
+            with open(filepath, 'rb') as f:
+                source, 编码 = _解码源码(f.read())
+        except OSError as exc:
+            print(f"文件读取失败: {exc}")
+            sys.exit(AI_CHECK_EXIT_USAGE)
+        if not 编码.startswith('UTF-8'):
+            print(f"[0/2] ✗ 源码编码（{_ENCODING_CODE}）")
+            print(f"  {_编码错误提示(编码, filepath)}")
+            sys.exit(AI_CHECK_EXIT_DIAGNOSTIC)
 
         detected = []
         for kw, (desc, _suggestion) in _AI_BACKEND_KEYWORDS.items():

@@ -4,7 +4,7 @@
 覆盖任务卡的四条完成标准（全部用 subprocess 跑真 CLI，Agent 消费的是
 stdout / stderr / 退出码三样东西）：
 
-1. `ai check --json` 对 `def 问候():` → 诊断里**没有** `L0000`，有 `D1` 开头的码，
+1. `ai check --json` 对 `def 问候():` → 诊断里**没有** `L4003`，有 `D1` 开头的码，
    且 `fix_edits` 是**可套用**结构（span + replacement，套用后整行变成
    `段落 问候：`）。
 2. `light 运行 <文件>` 与 `light run <文件>` 的 stdout 与退出码逐字一致。
@@ -28,7 +28,7 @@ import pytest
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# 单行 `def`：行尾冒号会骗过报错文本归因（L0000），D1xx 必须接管这一行。
+# 单行 `def`：行尾冒号会骗过报错文本归因（L4003），D1xx 必须接管这一行。
 PYISM_SOURCE = 'def 问候():\n'
 # 纯语法坏文件（不含 Python 惯性）：--fast 与默认模式的 error 数必须一致。
 SYNTAX_ERROR_SOURCE = '设 甲 为 (\n打印(甲)\n'
@@ -102,14 +102,14 @@ def strict_file(tmp_path_factory):
 
 
 class TestDiagnosticsWiring:
-    """① D1xx 接管 L0000，并且给出可套用的 span + replacement。"""
+    """① D1xx 接管 L4003，并且给出可套用的 span + replacement。"""
 
     def test_d1_code_replaces_l0000(self, pyism_json):
         payload = _payload(pyism_json)
         codes = [d['code'] for d in payload['diagnostics']]
         assert payload['ok'] is False
-        assert not any(code == 'L0000' for code in codes), \
-            f'`def` 行不应再落 L0000 占位码，实际 {codes}'
+        assert not any(code == 'L4003' for code in codes), \
+            f'`def` 行不应再落 L4003 占位码，实际 {codes}'
         assert any(code.startswith('D1') for code in codes), \
             f'应出现 src/ai_pyisms 的 D1xx 码，实际 {codes}'
 
