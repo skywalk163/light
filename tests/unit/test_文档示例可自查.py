@@ -73,7 +73,9 @@ def _strict_check(code: str) -> dict:
                 payload = json.loads(line)
             except json.JSONDecodeError:
                 continue
-    assert payload is not None, f'没有可解析的 JSON:\n{proc.stdout}\n{proc.stderr}'
+    assert isinstance(payload, dict), f'没有可解析的 JSON:\n{proc.stdout}\n{proc.stderr}'
+    assert isinstance(payload.get('ok'), bool), payload
+    assert 'diagnostics' in payload, payload
     return payload
 
 
