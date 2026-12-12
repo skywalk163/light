@@ -4336,6 +4336,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # T-0609：原生腿补上一等 bytes（LV_TYPE_BYTES=27）后，这里落到
         # dv_isinstance(值, "bytes")，对 b"..." / bytes.fromhex / str.encode 产出的
         # 真 bytes 为真，对 str / 整数列表为假（与 CPython 同口径）。
+        # T-0788：这条判型不再允许「恒假」——跨腿同答由
+        # tests/unit/test_两腿语义一致性_判型.py 守门。
         if name in ('是字节', 'is_bytes'):
             return self._gen_type_predicate(args, ('bytes',))
         if name in ('是数值', '是数字', 'is_number'):
