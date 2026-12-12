@@ -162,17 +162,6 @@ jobs:
             echo "  → 不是本仓代码坏了；跨仓 drift 的真哨兵在 gitea 权威机（有 sibling）"
           fi
 
-      # T-0789 有牙反跑：只在 workflow_dispatch + ci_canary=true 时注入一条必红用例。
-      # 该用例平时 skip（见 tests/unit/test_CI门禁有牙.py 的 skipif），不会污染常规全量；
-      # 一旦执行必 assert False，且此时 job 级 continue-on-error 已解除 → 非 Linux job 真红。
-      - name: 有牙反跑（注入必红用例，仅 workflow_dispatch）
-        if: github.event_name == 'workflow_dispatch' && inputs.ci_canary && runner.os != 'Linux'
-        shell: bash
-        env:
-          CI_CANARY: "1"
-        run: |
-          python -m pytest tests/unit/test_CI门禁有牙.py -q -k 反跑注入 -o addopts=
-
       # 运行单元测试（所有平台）
       # T-0789：产 junit 是「计数」的前提。失败时 pytest 仍会写完整 junit，
       # 跨平台闸门用 `if: always()` 读它；Linux 侧继续保持硬判（失败即红）。
@@ -417,6 +406,19 @@ jobs:
           BUDGET=3000
           if [ "${{ github.event_name }}" = "pull_request" ]; then BUDGET=1800; fi
           python tools/ci/time_budget.py --check --budget $BUDGET
+
+      # T-0789 有牙反跑：只在 workflow_dispatch + ci_canary=true 时注入一条必红用例。
+      # 放在最后一步，是为了让计数步（Unit/Integration/Root + 跨平台闸门）先正常跑完——
+      # 证明「闸门能看到 failed 数」与「job 真会红」同一轮就能同时看到。
+      # 该用例平时 skip（见 tests/unit/test_CI门禁有牙.py 的 skipif），不污染常规全量；
+      # 一旦执行必 assert False，且此时 job 级 continue-on-error 已解除 → 非 Linux job 真红。
+      - name: 有牙反跑（注入必红用例，仅 workflow_dispatch）
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.ci_canary && runner.os != 'Linux'
+        shell: bash
+        env:
+          CI_CANARY: "1"
+        run: |
+          python -m pytest tests/unit/test_CI门禁有牙.py -q -k 反跑注入 -o addopts=
 
   lint:
     runs-on: ubuntu-latest
