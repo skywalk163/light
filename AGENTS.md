@@ -66,7 +66,7 @@
 ## 卡住了看哪里
 
 - `docs/AI编程指南.md` —— §六 避坑 14 条、§十二-C `light ai check --json` 闭环
-- `docs/STDLIB_REFERENCE.md` —— 标准库函数名权威表（109 个模块）
+- `docs/STDLIB_REFERENCE.md` —— 标准库函数名权威表（119 个模块；口径：顶层 `stdlib/*.light`，含子目录 124）
 - `docs/language/l0-core.md` —— L0 核心字表（44 字）
 - `spec/light.spec.json` —— 所有事实的单一来源：关键字、L0、stdlib 导出
 - `docs/MVP_SURFACE.md` —— 最小可用面，先写这些保过
