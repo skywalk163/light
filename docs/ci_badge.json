@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "kind": "static-snapshot",
+  "badge": "docs/ci_badge.svg",
+  "generated_at": "2026-10-11",
+  "generator": "tools/ci/gen_badge.py",
+  "passed": 4916,
+  "failed": 0,
+  "coverage": "n/a",
+  "live_status_url": "https://github.com/skywalk163/light/actions/workflows/ci.yml",
+  "authority_url": "https://gitea.hiveteam.quye.com/skywalk/light/actions",
+  "note": "静态快照，非实时 CI 状态。徽章数字只代表 2026-10-11 门禁机上那一次本地全量；当前红绿以 Actions / Gitea 的 run 为准（T-0789）。"
+}

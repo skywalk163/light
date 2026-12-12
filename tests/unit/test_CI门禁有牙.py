@@ -118,6 +118,19 @@ def test_workflow_dispatch声明布尔反跑输入():
     assert "default: false" in block, "平时默认必须是 false，否则常规流水线会红"
 
 
+def test_反跑矩阵收敛到单份windows():
+    """反跑是「证明有牙」，不是再烧一遍 12 份矩阵：canary 时只留 windows × 3.11。"""
+    text = _read(CI_YML)
+    start = text.index("        os: ${{")
+    end = text.index("    steps:", start)
+    block = text[start:end]
+    assert "inputs.ci_canary" in block
+    assert 'fromJSON(\'["windows-latest"]\')' in block
+    assert 'fromJSON(\'["3.11"]\')' in block
+    # 常规矩阵不能被反跑口径吃掉
+    assert 'fromJSON(\'["ubuntu-latest","windows-latest","macos-latest"]\')' in block
+
+
 def test_反跑步骤只打非Linux且注入开关():
     block = _step_block("有牙反跑（注入必红用例，仅 workflow_dispatch）")
     assert "github.event_name == 'workflow_dispatch'" in block

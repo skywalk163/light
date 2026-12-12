@@ -88,8 +88,11 @@ jobs:
       fail-fast: false
       # PR 走窄矩阵（2 份），push main / 手动触发走全矩阵（12 份）。
       matrix:
-        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest","windows-latest","macos-latest"]') }}
-        python-version: ${{ github.event_name == 'pull_request' && fromJSON('["3.10","3.13"]') || fromJSON('["3.10","3.11","3.12","3.13"]') }}
+        # T-0789：反跑只证「非 Linux job 会红」，不必烧满 12 份矩阵——
+        # workflow_dispatch 且 ci_canary=true 时收敛为 windows-latest × 3.11 一份；
+        # 常规 PR（2 份）/ push main（12 份）矩阵完全不变。
+        os: ${{ ((github.event_name == 'workflow_dispatch') && inputs.ci_canary) && fromJSON('["windows-latest"]') || (github.event_name == 'pull_request' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest","windows-latest","macos-latest"]')) }}
+        python-version: ${{ ((github.event_name == 'workflow_dispatch') && inputs.ci_canary) && fromJSON('["3.11"]') || (github.event_name == 'pull_request' && fromJSON('["3.10","3.13"]') || fromJSON('["3.10","3.11","3.12","3.13"]')) }}
 
     steps:
       - uses: actions/checkout@v4

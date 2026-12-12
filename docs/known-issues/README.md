@@ -43,7 +43,8 @@
   **台账缺到期日或已过期同样判红**。job 级软放行保证默认不阻塞合并，但红有账、账有期限。
 - **有牙证明**：`workflow_dispatch` 勾选 `ci_canary=true` → 非 Linux job 解除放行，
   并注入 `tests/unit/test_CI门禁有牙.py::test_反跑注入_必红`（平时 skip），
-  Windows/macOS job 必须真的转红。
+  Windows/macOS job 必须真的转红。反跑矩阵收敛为 **windows-latest × 3.11 一份**
+  （只证有牙，不烧满 12 份）；常规 PR / push main 矩阵不变。
 - **不做什么**：不删 `continue-on-error` 让整条流水线长期红（背景噪音）；不把已知环境红
   写成 `skip`（台账体例是「照跑照报、闸门豁免」，不是不跑）。
 
