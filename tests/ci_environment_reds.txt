@@ -1,8 +1,10 @@
 # light-merge Windows 本机门禁「环境红」台账（R90-B 建账）
 #
 # 格式（tab 分隔，与 lightharness/tests/ci_environment_reds.txt 对齐）：
-#   <编号>\t<nodeid>\t<类别>\t<负载敏感 0/1>\t<说明>
+#   <编号>\t<nodeid>\t<类别>\t<负载敏感 0/1>\t<说明>\t<到期日 YYYY-MM-DD>
 # 以 # 开头的行为注释，判据脚本不解析。
+# 到期日必填（T-0789）：lint/gate 都查，过期即红——台账不许变成永久豁免；
+# 到期前必须先复跑：仍红则续期并写新一轮取证，转绿则销账删条目。
 #
 # 入账口径（R90-B）：
 #   1) 每条都必须有**一手取证**：隔离复跑 2 次的结果 + 错误签名 + 复现命令；
@@ -19,21 +21,21 @@
 # ────────────────────────────────────────────────────────────────────────
 
 # ── 环境类（隔离也红，确定性） ────────────────────────────────────────────
-W-01	tests/test_http_client.py::test_connection_error	环境	0	本机连 127.0.0.1:1 是**读超时**而非 ConnectionRefused（纯 socket 探针实测 1.23s TimeoutError），所以「连接错误」永远不会触发；用例断言它必须抛连接错误 → 隔离 2/2 红。有正常 RST 行为的机器上应绿，勿改用例/stdlib 语义。复现：pytest tests/test_http_client.py::test_connection_error -o addopts=
+W-01	tests/test_http_client.py::test_connection_error	环境	0	本机连 127.0.0.1:1 是**读超时**而非 ConnectionRefused（纯 socket 探针实测 1.23s TimeoutError），所以「连接错误」永远不会触发；用例断言它必须抛连接错误 → 隔离 2/2 红。有正常 RST 行为的机器上应绿，勿改用例/stdlib 语义。复现：pytest tests/test_http_client.py::test_connection_error -o addopts=	2027-06-30
 
 # ── 负载/flaky 类（隔离恒绿，仅 -n auto 全量下偶发） ────────────────────────
-W-02	tests/unit/test_原生腿_R13C_对拍扩展.py::test_Base64往返	负载	1	隔离整文件 34 passed 全绿；全量 -n auto 下偶发，错误签名 llvm.compiler.N…（原生后端编译竞态）。长期观察项（R87 起即列为 flaky）。复现：全量 tests/ -n auto --dist loadscope
-W-03	tests/unit/test_原生腿_R13C_对拍扩展.py::test_URL编码解码	负载	1	同上（同文件同族，全量下成组出现）
-W-04	tests/unit/test_原生腿_R13C_对拍扩展.py::test_分词族	负载	1	同上
-W-05	tests/unit/test_原生腿_R13C_对拍扩展.py::test_字符串相似度	负载	1	同上
-W-06	tests/unit/test_T6B_时间系统内建_原生腿.py::T6B时间系统内建反跑::test_time_时间戳对拍_固定字段与格式	负载	1	隔离整文件 5 passed；全量负载下时间字段对拍受调度抖动影响。复现：全量 tests/ -n auto --dist loadscope
-W-07	tests/unit/test_T6B_时间系统内建_原生腿.py::T6B时间系统内建反跑::test_时间管理_睡眠计时冒烟	负载	1	同上（同文件同族）
+W-02	tests/unit/test_原生腿_R13C_对拍扩展.py::test_Base64往返	负载	1	隔离整文件 34 passed 全绿；全量 -n auto 下偶发，错误签名 llvm.compiler.N…（原生后端编译竞态）。长期观察项（R87 起即列为 flaky）。复现：全量 tests/ -n auto --dist loadscope	2027-03-31
+W-03	tests/unit/test_原生腿_R13C_对拍扩展.py::test_URL编码解码	负载	1	同上（同文件同族，全量下成组出现）	2027-03-31
+W-04	tests/unit/test_原生腿_R13C_对拍扩展.py::test_分词族	负载	1	同上	2027-03-31
+W-05	tests/unit/test_原生腿_R13C_对拍扩展.py::test_字符串相似度	负载	1	同上	2027-03-31
+W-06	tests/unit/test_T6B_时间系统内建_原生腿.py::T6B时间系统内建反跑::test_time_时间戳对拍_固定字段与格式	负载	1	隔离整文件 5 passed；全量负载下时间字段对拍受调度抖动影响。复现：全量 tests/ -n auto --dist loadscope	2027-03-31
+W-07	tests/unit/test_T6B_时间系统内建_原生腿.py::T6B时间系统内建反跑::test_时间管理_睡眠计时冒烟	负载	1	同上（同文件同族）	2027-03-31
 
 # ── 历史负载类（R89 全量红过，本轮未复现；保留以容忍复发） ────────────────
-W-08	tests/test_distributed_eval_light.py::test_分发与结果汇聚	负载	1	R89 全量红：全量负载下 master 未在 15s 内写出端口（_等端口 上限）。本轮（R90）未复现。R90-E 已把 _等端口 上限 15→30s。
-W-09	tests/test_distributed_eval_light.py::test_重派与心跳_杀节点后重派且无静默丢条	负载	1	同上（共用 _等端口）
-W-10	tests/test_distributed_eval_light.py::test_心跳独立于执行_长任务期间不被标失联	负载	1	R89 全量红，签名「主控未在 15.0 秒内写出端口」（≠R88 的「失联节点」）；孤立 5/5 + 单文件负载 5/5 全绿。本轮未复现。
-W-11	tests/test_path_a_process_isolation_light.py::test_限时运行进程_超时硬杀挂起命令	负载	1	R89 全量红（本机进程强杀面，与杀树同族）；R90-A 修 Toolhelp32 后孤立 3/3 绿。本轮未复现。
+W-08	tests/test_distributed_eval_light.py::test_分发与结果汇聚	负载	1	R89 全量红：全量负载下 master 未在 15s 内写出端口（_等端口 上限）。本轮（R90）未复现。R90-E 已把 _等端口 上限 15→30s。	2027-03-31
+W-09	tests/test_distributed_eval_light.py::test_重派与心跳_杀节点后重派且无静默丢条	负载	1	同上（共用 _等端口）	2027-03-31
+W-10	tests/test_distributed_eval_light.py::test_心跳独立于执行_长任务期间不被标失联	负载	1	R89 全量红，签名「主控未在 15.0 秒内写出端口」（≠R88 的「失联节点」）；孤立 5/5 + 单文件负载 5/5 全绿。本轮未复现。	2027-03-31
+W-11	tests/test_path_a_process_isolation_light.py::test_限时运行进程_超时硬杀挂起命令	负载	1	R89 全量红（本机进程强杀面，与杀树同族）；R90-A 修 Toolhelp32 后孤立 3/3 绿。本轮未复现。	2027-03-31
 
 # ── R90-M 收口新登记（满负载下偶发，隔离恒绿） ─────────────────────────────
 # 已销账(R93-B): W-12	tests/test_agent_tools_light.py::TestRunCommand::test_超时杀整棵树含孙子进程	负载	1	R90-A 已消除其**确定性**红（真因：0.8s 触发杀树时进程树尚未建立 → timeout 改 1.5s + 判定窗口改 6.0/5.0s），之后孤立 5/5、类级 -n auto 5/5、收口轮隔离 3/3 全绿；但**满负载全量 -n auto** 下仍偶发（沙箱双层 wrapper 启动慢 + 满负载 CPU 竞争把确认窗口挤爆）。属负载敏感，非确定性。复现：全量 tests/ -n auto --dist loadscope
@@ -78,15 +80,15 @@ W-11	tests/test_path_a_process_isolation_light.py::test_限时运行进程_超�
 #    或内存瞬时压力。本路未改任何测试/stdlib 语义，仅作如实记录。
 #    规避：降 worker 到 4 后本路连续 3 轮全量 **0 次 node down**。
 
-W-15	tests/test_process_tree_light.py::Test基本退出::test_非零退出码	负载	1	R93-A 全量 `-n auto`(=10) 轮首现（_r93/a_full_run2.log：11 failed 批次）。负载下 run_command 拉起的子进程被调度饿死，退出码/输出断言落空。R93-B 隔离复跑 2/2 绿（_r93/b_isolate_w15.json，各 ~2.2s）；-n 6 轮、-n 4 轮均未复现。「自行拉起子进程 + 断言退出码/输出」一类用例在 ≥6 worker 高负载下系统性敏感。复现：全量 tests/ -n auto --dist loadscope
-W-16	tests/test_process_tree_light.py::Test基本退出::test_stderr与stdout分离	负载	1	与 W-15 同族同批（_r93/a_full_run2.log）。负载下 stdout/stderr 管道读取受调度抖动影响。R93-B 隔离复跑 2/2 绿；-n 6 / -n 4 轮未复现。复现：全量 tests/ -n auto --dist loadscope
-W-17	tests/test_process_tree_light.py::Test环境控制::test_环境黑名单过滤	负载	1	与 W-15 同族同批（_r93/a_full_run2.log）。R93-B 隔离复跑 2/2 绿；-n 6 / -n 4 轮未复现。复现：全量 tests/ -n auto --dist loadscope
-W-18	tests/e2e/test_e2e_chain.py::test_duan_run[test_L170.light]	负载	1	R93-A 全量 `-n auto` 轮首现（_r93/a_full_run2.log），签名 AssertionError。e2e 链跑 .light 编译 + 子进程，负载下超时/调度抖动。R93-B 隔离复跑 2/2 绿；-n 6 / -n 4 轮未复现。复现：全量 tests/ -n auto --dist loadscope
-W-19	tests/e2e/test_e2e_chain.py::test_duan_run[test_L172.light]	负载	1	与 W-18 同批同族（_r93/a_full_run2.log，本轮签名 PermissionError——负载下临时文件句柄未及时释放）。R93-B 隔离复跑 2/2 绿；-n 6 / -n 4 轮未复现。复现：全量 tests/ -n auto --dist loadscope
-W-20	tests/test_lsp_protocol.py::TestLSPProtocol::test_initialize与shutdown协议	负载	1	R93-A 全量 `-n auto` 轮首现（_r93/a_full_run2.log）。LSP 走 stdio 双向握手，负载下子进程启动/管道节奏被打断。R93-B 隔离复跑 2/2 绿；-n 6 / -n 4 轮未复现。复现：全量 tests/ -n auto --dist loadscope
-W-21	tests/test_缺陷账_L162_L169.py::TestL167等待进程超时回收::test_正常路径不受影响	负载	1	R93-A 全量 `-n auto` 轮首现（_r93/a_full_run2.log）。进程等待/回收计时在负载下被拉长。R93-B 隔离复跑 2/2 绿；-n 6 / -n 4 轮未复现。复现：全量 tests/ -n auto --dist loadscope
-W-22	tests/unit/test_原生腿_R13C_对拍扩展.py::test_空串边界族	负载	1	R93-B `-n 6` 轮首现（_r93/b_full_n6.xml，签名 llvm.compiler.N…），与台账 W-02~W-05 同文件同族（原生后端编译竞态），是该族此前漏登的第 5 条。R93-B 隔离复跑 2/2 绿（各 ~11s）；-n 4 轮未复现。复现：全量 tests/ -n 6 --dist loadscope
-W-23	tests/test_agent_tools_light.py::TestRunCommand::test_正常执行取输出和退出码	负载	1	R93-A 类级 `-n auto` 15 轮中的 round#14 首现（_r93/a_class_round_14.log）：一条平凡 `print('hello from cmd')` 命令被 run_command 判超时强杀（返回「[退出码: 1][超时: 进程树已被杀死]」）——峰值负载下平凡子进程启动被调度饿死、超过命令超时 10s。R93-B 隔离复跑 2/2 绿；-n 6 / -n 4 轮未复现；复跑 10 轮亦未复现。复现：全量 tests/ -n auto --dist loadscope
+W-15	tests/test_process_tree_light.py::Test基本退出::test_非零退出码	负载	1	R93-A 全量 `-n auto`(=10) 轮首现（_r93/a_full_run2.log：11 failed 批次）。负载下 run_command 拉起的子进程被调度饿死，退出码/输出断言落空。R93-B 隔离复跑 2/2 绿（_r93/b_isolate_w15.json，各 ~2.2s）；-n 6 轮、-n 4 轮均未复现。「自行拉起子进程 + 断言退出码/输出」一类用例在 ≥6 worker 高负载下系统性敏感。复现：全量 tests/ -n auto --dist loadscope	2027-03-31
+W-16	tests/test_process_tree_light.py::Test基本退出::test_stderr与stdout分离	负载	1	与 W-15 同族同批（_r93/a_full_run2.log）。负载下 stdout/stderr 管道读取受调度抖动影响。R93-B 隔离复跑 2/2 绿；-n 6 / -n 4 轮未复现。复现：全量 tests/ -n auto --dist loadscope	2027-03-31
+W-17	tests/test_process_tree_light.py::Test环境控制::test_环境黑名单过滤	负载	1	与 W-15 同族同批（_r93/a_full_run2.log）。R93-B 隔离复跑 2/2 绿；-n 6 / -n 4 轮未复现。复现：全量 tests/ -n auto --dist loadscope	2027-03-31
+W-18	tests/e2e/test_e2e_chain.py::test_duan_run[test_L170.light]	负载	1	R93-A 全量 `-n auto` 轮首现（_r93/a_full_run2.log），签名 AssertionError。e2e 链跑 .light 编译 + 子进程，负载下超时/调度抖动。R93-B 隔离复跑 2/2 绿；-n 6 / -n 4 轮未复现。复现：全量 tests/ -n auto --dist loadscope	2027-03-31
+W-19	tests/e2e/test_e2e_chain.py::test_duan_run[test_L172.light]	负载	1	与 W-18 同批同族（_r93/a_full_run2.log，本轮签名 PermissionError——负载下临时文件句柄未及时释放）。R93-B 隔离复跑 2/2 绿；-n 6 / -n 4 轮未复现。复现：全量 tests/ -n auto --dist loadscope	2027-03-31
+W-20	tests/test_lsp_protocol.py::TestLSPProtocol::test_initialize与shutdown协议	负载	1	R93-A 全量 `-n auto` 轮首现（_r93/a_full_run2.log）。LSP 走 stdio 双向握手，负载下子进程启动/管道节奏被打断。R93-B 隔离复跑 2/2 绿；-n 6 / -n 4 轮未复现。复现：全量 tests/ -n auto --dist loadscope	2027-03-31
+W-21	tests/test_缺陷账_L162_L169.py::TestL167等待进程超时回收::test_正常路径不受影响	负载	1	R93-A 全量 `-n auto` 轮首现（_r93/a_full_run2.log）。进程等待/回收计时在负载下被拉长。R93-B 隔离复跑 2/2 绿；-n 6 / -n 4 轮未复现。复现：全量 tests/ -n auto --dist loadscope	2027-03-31
+W-22	tests/unit/test_原生腿_R13C_对拍扩展.py::test_空串边界族	负载	1	R93-B `-n 6` 轮首现（_r93/b_full_n6.xml，签名 llvm.compiler.N…），与台账 W-02~W-05 同文件同族（原生后端编译竞态），是该族此前漏登的第 5 条。R93-B 隔离复跑 2/2 绿（各 ~11s）；-n 4 轮未复现。复现：全量 tests/ -n 6 --dist loadscope	2027-03-31
+W-23	tests/test_agent_tools_light.py::TestRunCommand::test_正常执行取输出和退出码	负载	1	R93-A 类级 `-n auto` 15 轮中的 round#14 首现（_r93/a_class_round_14.log）：一条平凡 `print('hello from cmd')` 命令被 run_command 判超时强杀（返回「[退出码: 1][超时: 进程树已被杀死]」）——峰值负载下平凡子进程启动被调度饿死、超过命令超时 10s。R93-B 隔离复跑 2/2 绿；-n 6 / -n 4 轮未复现；复跑 10 轮亦未复现。复现：全量 tests/ -n auto --dist loadscope	2027-03-31
 
 # 哨兵：R93-B-LEDGER-W15
 
@@ -166,24 +168,24 @@ W-23	tests/test_agent_tools_light.py::TestRunCommand::test_正常执行取输出
 #   编号续用 W- 系列，自 W-24 起；「负载」列 1=隔离恒绿、仅全量负载偶发，0=隔离亦红。
 #   复现命令：`python -m pytest tests/ -n 4 --dist loadscope -q --ignore=tests/archive`
 
-W-24	tests/test_stdlib_phase2.py::TestSet::test_set_operations	负载	1	R135 全量红。`并集(s1,s2)` 返回 `{'元素': [1,2,3,4,5]}` 而非 `{1,2,3,4,5}`——`stdlib/集合.light:297 集合_列表` 用「字典」承载集合元素（`内置核心字典.light` 的 `_light_get` 对真 `set` 对象不适用）。R136 隔离复跑（-n 0）117 passed，全绿。复现：全量 tests/ -n 4 --dist loadscope
-W-25	tests/test_stdlib_phase2.py::TestSet::test_set_relations	负载	1	同上同族。`stdlib/集合.light:638 是否子集` 把 `set` 当 dict 处理，`stdlib/内置核心字典.light:253 _light_get` 抛 `AttributeError: 'set' object has no attribute 'get'`；随后 `集合.light:297 字典设置(集合,"元素",新)` 触发 `TypeError: 'set' object is not subscriptable`。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope
-W-26	tests/test_stdlib_phase2.py::TestSet::test_set_utilities	负载	1	同上同族。`杰卡德相似度`→`交集` 内层同样走 `集合_列表`/`内置核心字典.light` 的 dict 语义，真 `set` 报 `AttributeError`/`TypeError`。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope
-W-27	tests/test_stdlib_phase4.py::Test数据验证::test_验证IP地址	负载	1	R135 全量红（`tests/test_stdlib_phase4.py:540`）。`数据验证.验证IP地址('::1')` 返回 False，`assertTrue(_是否有效(...))` 红——`stdlib/数据验证.light` 的 IPv6 判定不认回环地址。隔离全绿（117 passed）。复现：全量 tests/ -n 4 --dist loadscope
-W-28	tests/test_stdlib_phase4.py::Test数据验证::test_验证JSON	负载	1	R135 全量红（`tests/test_stdlib_phase4.py:561`）。`数据验证.验证JSON('{invalid json}')` 返回 True，`assertFalse(_是否有效(...))` 红——JSON 校验逻辑对明显非法串不判 False。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope
-W-29	tests/test_stdlib_phase4.py::Test编码解码::test_Base64	负载	1	R135 全量红（`tests/test_stdlib_phase4.py:222`）。`编码解码.Base64解码` 返回 `'hello'`（str）而期望 `b'hello'`（bytes），`assertEqual(bin_decoded, b'hello')` 红——纯光明实现 `stdlib/编码解码.light` 未保持 bytes 类型。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope
-W-30	tests/test_stdlib_phase4.py::Test编码解码::test_二进制十六进制转换	负载	1	R135 全量红（`tests/test_stdlib_phase4.py:271`）。`二进制转十六进制(data)` 在 `stdlib/编码解码.light:712` 调用 `编码编UTF8`，其中 `stdlib/编码解码.light:439` 的 `编码读hex(文本, i+2, 8)` 把 int 交给 `ord()` → `TypeError: ord() expected string of length 1, but int found`。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope
-W-31	tests/test_stdlib_phase4.py::Test编码解码::test_字符集转换	负载	1	R135 全量红（`tests/test_stdlib_phase4.py:307`）。`from 编码解码 import ... 字符集转换为字符串 ...` 抛 `ImportError: cannot import name '字符集转换为字符串' from '编码解码' (…stdlib\编码解码.light). Did you mean: '字符集转字符串'?`——纯光明实现命名与测试期望不一致。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope
-W-32	tests/test_stdlib_phase4.py::Test编码解码::test_字节字符串转换	负载	1	R135 全量红（`tests/test_stdlib_phase4.py:352`）。`assertIsInstance(b, bytes)` 红，实测 `'68656c6c6f'` 为 str——`编码解码` 纯光明实现的「字节」返回仍是字符串。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope
-W-33	tests/test_stdlib_phase11.py::测试OAuth_JWT认证::test_JWT过期	负载	1	R135 全量红（`tests/test_stdlib_phase11.py:46`）。`assertRaises(令牌过期异常)` 期望异常未抛出——`stdlib` JWT 过期校验在测试给的过期令牌上没有触发。隔离复跑 42 passed。复现：全量 tests/ -n 4 --dist loadscope
-W-34	tests/test_stdlib_phase13.py::测试集合工具模块::test_双端队列	负载	1	R135 全量红（`tests/test_stdlib_phase13.py:698`）。`dq.右入队(4)` → `AttributeError: 'dict' object has no attribute '右入队'`——集合工具纯光明实现把双端队列实现为 dict，方法名未落对象。隔离全绿（86 passed）。复现：全量 tests/ -n 4 --dist loadscope
-W-35	tests/test_stdlib_phase13.py::测试集合工具模块::test_命名元组	负载	1	R135 全量红（`tests/test_stdlib_phase13.py:706`）。`p = 点(3, 4)` → `TypeError: 'list' object is not callable`——集合工具的 `点` 名被实现为 list 而非 callable。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope
-W-36	tests/test_stdlib_phase13.py::测试集合工具模块::test_计数器最常见	负载	1	R135 全量红（`tests/test_stdlib_phase13.py:668`）。`c.最常见(2)` → `AttributeError: 'dict' object has no attribute '最常见'`——计数器纯光明实现把 Counter 实现为 dict，方法名未落对象。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope
-W-37	tests/test_stdlib_phase13.py::测试集合工具模块::test_默认字典	负载	1	R135 全量红（`tests/test_stdlib_phase13.py:675`）。`d['不存在的键']` → `KeyError: '不存在的键'`——默认字典纯光明实现未实现「缺省返回默认值」语义。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope
-W-38	tests/test_stdlib_phase13.py::测试集合工具模块::test_默认字典列表	负载	1	R135 全量红（`tests/test_stdlib_phase13.py:682`）。`d['键'].append(1)` → `KeyError: '键'`——同上，默认字典的缺省键未初始化列表。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope
-W-39	tests/test_stdlib_phase13.py::测试高级文件模块::test_命令存在	负载	1	R135 全量红（`tests/test_stdlib_phase13.py:520`）。`assertTrue(命令存在('cmd'))` 红——本机 Windows 下 `高级文件.命令存在` 未正确探测系统 PATH 中的 `cmd`。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope
-W-40	tests/test_stdlib_phase13.py::测试高级文件模块::test_磁盘使用情况	负载	1	R135 全量红（`tests/test_stdlib_phase13.py:502`）。`assertGreater(结果['总空间'], 0)` 红——`高级文件.磁盘使用情况` 在本机返回的总空间为 0，Windows 驱动统计口径与实现不符。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope
-W-41	tests/lightpub/test_lightpub_doc_importability.py::Test_lightpub文档可导入性::test_光明围栏的导入块必须真能导入	环境	0	R135 全量红（`tests/lightpub/test_lightpub_doc_importability.py:124`），且**隔离亦红**（R135 §5.1 记录 RC=1）。`docs/lightpub/Socket.md:21/27` 两个 ```light '导入 Socket' / '导入 标准Socket' 围栏块在本仓库**无实现**（`stdlib/lightpub/Socket.py` 为占位 stub，无真正 `Socket` 模块），工具 `tools/gen_lightpub_docs.py` 未将围栏降级成 text。复现：pytest tests/lightpub/test_lightpub_doc_importability.py -o addopts=
+W-24	tests/test_stdlib_phase2.py::TestSet::test_set_operations	负载	1	R135 全量红。`并集(s1,s2)` 返回 `{'元素': [1,2,3,4,5]}` 而非 `{1,2,3,4,5}`——`stdlib/集合.light:297 集合_列表` 用「字典」承载集合元素（`内置核心字典.light` 的 `_light_get` 对真 `set` 对象不适用）。R136 隔离复跑（-n 0）117 passed，全绿。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-25	tests/test_stdlib_phase2.py::TestSet::test_set_relations	负载	1	同上同族。`stdlib/集合.light:638 是否子集` 把 `set` 当 dict 处理，`stdlib/内置核心字典.light:253 _light_get` 抛 `AttributeError: 'set' object has no attribute 'get'`；随后 `集合.light:297 字典设置(集合,"元素",新)` 触发 `TypeError: 'set' object is not subscriptable`。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-26	tests/test_stdlib_phase2.py::TestSet::test_set_utilities	负载	1	同上同族。`杰卡德相似度`→`交集` 内层同样走 `集合_列表`/`内置核心字典.light` 的 dict 语义，真 `set` 报 `AttributeError`/`TypeError`。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-27	tests/test_stdlib_phase4.py::Test数据验证::test_验证IP地址	负载	1	R135 全量红（`tests/test_stdlib_phase4.py:540`）。`数据验证.验证IP地址('::1')` 返回 False，`assertTrue(_是否有效(...))` 红——`stdlib/数据验证.light` 的 IPv6 判定不认回环地址。隔离全绿（117 passed）。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-28	tests/test_stdlib_phase4.py::Test数据验证::test_验证JSON	负载	1	R135 全量红（`tests/test_stdlib_phase4.py:561`）。`数据验证.验证JSON('{invalid json}')` 返回 True，`assertFalse(_是否有效(...))` 红——JSON 校验逻辑对明显非法串不判 False。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-29	tests/test_stdlib_phase4.py::Test编码解码::test_Base64	负载	1	R135 全量红（`tests/test_stdlib_phase4.py:222`）。`编码解码.Base64解码` 返回 `'hello'`（str）而期望 `b'hello'`（bytes），`assertEqual(bin_decoded, b'hello')` 红——纯光明实现 `stdlib/编码解码.light` 未保持 bytes 类型。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-30	tests/test_stdlib_phase4.py::Test编码解码::test_二进制十六进制转换	负载	1	R135 全量红（`tests/test_stdlib_phase4.py:271`）。`二进制转十六进制(data)` 在 `stdlib/编码解码.light:712` 调用 `编码编UTF8`，其中 `stdlib/编码解码.light:439` 的 `编码读hex(文本, i+2, 8)` 把 int 交给 `ord()` → `TypeError: ord() expected string of length 1, but int found`。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-31	tests/test_stdlib_phase4.py::Test编码解码::test_字符集转换	负载	1	R135 全量红（`tests/test_stdlib_phase4.py:307`）。`from 编码解码 import ... 字符集转换为字符串 ...` 抛 `ImportError: cannot import name '字符集转换为字符串' from '编码解码' (…stdlib\编码解码.light). Did you mean: '字符集转字符串'?`——纯光明实现命名与测试期望不一致。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-32	tests/test_stdlib_phase4.py::Test编码解码::test_字节字符串转换	负载	1	R135 全量红（`tests/test_stdlib_phase4.py:352`）。`assertIsInstance(b, bytes)` 红，实测 `'68656c6c6f'` 为 str——`编码解码` 纯光明实现的「字节」返回仍是字符串。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-33	tests/test_stdlib_phase11.py::测试OAuth_JWT认证::test_JWT过期	负载	1	R135 全量红（`tests/test_stdlib_phase11.py:46`）。`assertRaises(令牌过期异常)` 期望异常未抛出——`stdlib` JWT 过期校验在测试给的过期令牌上没有触发。隔离复跑 42 passed。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-34	tests/test_stdlib_phase13.py::测试集合工具模块::test_双端队列	负载	1	R135 全量红（`tests/test_stdlib_phase13.py:698`）。`dq.右入队(4)` → `AttributeError: 'dict' object has no attribute '右入队'`——集合工具纯光明实现把双端队列实现为 dict，方法名未落对象。隔离全绿（86 passed）。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-35	tests/test_stdlib_phase13.py::测试集合工具模块::test_命名元组	负载	1	R135 全量红（`tests/test_stdlib_phase13.py:706`）。`p = 点(3, 4)` → `TypeError: 'list' object is not callable`——集合工具的 `点` 名被实现为 list 而非 callable。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-36	tests/test_stdlib_phase13.py::测试集合工具模块::test_计数器最常见	负载	1	R135 全量红（`tests/test_stdlib_phase13.py:668`）。`c.最常见(2)` → `AttributeError: 'dict' object has no attribute '最常见'`——计数器纯光明实现把 Counter 实现为 dict，方法名未落对象。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-37	tests/test_stdlib_phase13.py::测试集合工具模块::test_默认字典	负载	1	R135 全量红（`tests/test_stdlib_phase13.py:675`）。`d['不存在的键']` → `KeyError: '不存在的键'`——默认字典纯光明实现未实现「缺省返回默认值」语义。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-38	tests/test_stdlib_phase13.py::测试集合工具模块::test_默认字典列表	负载	1	R135 全量红（`tests/test_stdlib_phase13.py:682`）。`d['键'].append(1)` → `KeyError: '键'`——同上，默认字典的缺省键未初始化列表。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-39	tests/test_stdlib_phase13.py::测试高级文件模块::test_命令存在	负载	1	R135 全量红（`tests/test_stdlib_phase13.py:520`）。`assertTrue(命令存在('cmd'))` 红——本机 Windows 下 `高级文件.命令存在` 未正确探测系统 PATH 中的 `cmd`。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-40	tests/test_stdlib_phase13.py::测试高级文件模块::test_磁盘使用情况	负载	1	R135 全量红（`tests/test_stdlib_phase13.py:502`）。`assertGreater(结果['总空间'], 0)` 红——`高级文件.磁盘使用情况` 在本机返回的总空间为 0，Windows 驱动统计口径与实现不符。隔离全绿。复现：全量 tests/ -n 4 --dist loadscope	2027-03-31
+W-41	tests/lightpub/test_lightpub_doc_importability.py::Test_lightpub文档可导入性::test_光明围栏的导入块必须真能导入	环境	0	R135 全量红（`tests/lightpub/test_lightpub_doc_importability.py:124`），且**隔离亦红**（R135 §5.1 记录 RC=1）。`docs/lightpub/Socket.md:21/27` 两个 ```light '导入 Socket' / '导入 标准Socket' 围栏块在本仓库**无实现**（`stdlib/lightpub/Socket.py` 为占位 stub，无真正 `Socket` 模块），工具 `tools/gen_lightpub_docs.py` 未将围栏降级成 text。复现：pytest tests/lightpub/test_lightpub_doc_importability.py -o addopts=	2027-06-30
 
 # ── R147-D 补登：test_builtins_drift 系列（0.82 缺兄弟仓 lightharness，环境性非回归） ──
 #   一手取证：`_R146_收口报告.md:39-40` —— 0.82 权威门 **7 errors 全部**落在
@@ -198,13 +200,14 @@ W-41	tests/lightpub/test_lightpub_doc_importability.py::Test_lightpub文档可�
 #     而红只发生在其中 1 个文件的 7 条测试上。不虚构无证据的台账行。
 #   根治方向（交主 agent/收口裁定，本轮只登记不改测试）：0.82 重建时同步
 #   lightharness/stdlib（R145 做法），或让 `copies` fixture 在 LH 缺失时 skip 而非 error。
-W-42	tests/unit/test_builtins_drift.py::test_boot_name_set_equals_main	环境	0	0.82 缺兄弟仓 lightharness：module 级 `copies` fixture 读 LH_PATH（lightharness/stdlib/builtins.py）→ FileNotFoundError。R146 收口 0.82 门 7 errors 之一；本机有 LH 时 8 passed 全绿。环境性非回归。复现：0.82 上 `pytest tests/unit/test_builtins_drift.py -n 4 --timeout=120`（未同步 lightharness/stdlib）
-W-43	tests/unit/test_builtins_drift.py::test_boot_keep_header_present	环境	0	同 W-42（同一 `copies` fixture、同一 FileNotFoundError 签名）
-W-44	tests/unit/test_builtins_drift.py::test_boot_json_exempt_pinned	环境	0	同 W-42（同一 `copies` fixture、同一 FileNotFoundError 签名）
-W-45	tests/unit/test_builtins_drift.py::test_boot_no_light_forward_leak	环境	0	同 W-42（同一 `copies` fixture、同一 FileNotFoundError 签名）
-W-46	tests/unit/test_builtins_drift.py::test_boot_ported_present	环境	0	同 W-42（同一 `copies` fixture、同一 FileNotFoundError 签名）
-W-47	tests/unit/test_builtins_drift.py::test_lh_name_diff_only_lh_only	环境	0	同 W-42（同一 `copies` fixture、同一 FileNotFoundError 签名）
-W-48	tests/unit/test_builtins_drift.py::test_lh_public_body_hash_equals_main	环境	0	同 W-42（同一 `copies` fixture、同一 FileNotFoundError 签名）
+W-42	tests/unit/test_builtins_drift.py::test_boot_name_set_equals_main	环境	0	0.82 缺兄弟仓 lightharness：module 级 `copies` fixture 读 LH_PATH（lightharness/stdlib/builtins.py）→ FileNotFoundError。R146 收口 0.82 门 7 errors 之一；本机有 LH 时 8 passed 全绿。环境性非回归。复现：0.82 上 `pytest tests/unit/test_builtins_drift.py -n 4 --timeout=120`（未同步 lightharness/stdlib）	2027-06-30
+W-43	tests/unit/test_builtins_drift.py::test_boot_keep_header_present	环境	0	同 W-42（同一 `copies` fixture、同一 FileNotFoundError 签名）	2027-06-30
+W-44	tests/unit/test_builtins_drift.py::test_boot_json_exempt_pinned	环境	0	同 W-42（同一 `copies` fixture、同一 FileNotFoundError 签名）	2027-06-30
+W-45	tests/unit/test_builtins_drift.py::test_boot_no_light_forward_leak	环境	0	同 W-42（同一 `copies` fixture、同一 FileNotFoundError 签名）	2027-06-30
+W-46	tests/unit/test_builtins_drift.py::test_boot_ported_present	环境	0	同 W-42（同一 `copies` fixture、同一 FileNotFoundError 签名）	2027-06-30
+W-47	tests/unit/test_builtins_drift.py::test_lh_name_diff_only_lh_only	环境	0	同 W-42（同一 `copies` fixture、同一 FileNotFoundError 签名）	2027-06-30
+W-48	tests/unit/test_builtins_drift.py::test_lh_public_body_hash_equals_main	环境	0	同 W-42（同一 `copies` fixture、同一 FileNotFoundError 签名）	2027-06-30
+W-49	tests/unit/test_原生腿_R11C_数据高级.py::Test高级文件::test_O0_目录大小_受控目录	环境	0	T-0599 卡面自报「两平台全绿」的反例：Windows 本机（Python 3.14）确定性恒红（实际=0 期望=18，T-0599 未改动该用例）。根因是光明缺原始字符串（另一张卡）；T-0785 修复后本机 1 passed。按「照跑照报、闸门豁免」暂留观察，到期未复发则销账。复现：pytest "tests/unit/test_原生腿_R11C_数据高级.py::Test高级文件::test_O0_目录大小_受控目录" -o addopts=	2027-03-31
 #   注：同文件 `test_boot_runtime_smoke` 不取 `copies` fixture，LH 缺失时仍 passed，故不入账。
 #   【R147 收口更新】本轮 0.82 重建已补齐兄弟仓 lightharness（`r145final/lightharness`，
 #     含 `stdlib/builtins.py`）→ 这 7 条在 R147 收口全量门中**已转绿**

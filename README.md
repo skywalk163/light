@@ -1,20 +1,21 @@
 # 光明（LightLang）编程语言
 当前状态与最小可用面见 [STATUS.md](STATUS.md)
 
-![CI 门禁(本地生成 · 2026-10-11 快照)](docs/ci_badge.svg)
+> **CI 状态怎么看**（2026-12-12 核实 · T-0789）
+>
+> - **权威门禁**：自托管 Gitea（`.gitea/workflows/ci.yml`），判绿语义带基线豁免（`tests/ci_baseline_failures.txt`，存量欠账不算新增红）。
+> - **GitHub Actions**：`.github/workflows/ci.yml` 是**已启用**的对齐镜像。最近一次真跑（run 41289797116）结果为 **Unit Tests 12 failed + 7 errors**；存量红见基线文件与 workflow 顶部注释，**不要据此判断代码质量**。
+> - **下方徽章**：`docs/ci_badge.svg` 由 `tools/ci/gen_badge.py` 在门禁机上**本地生成**，是 2026-10-11 的**静态快照**（4916 passed / 0 failed），**不是实时状态**（元数据见 `docs/ci_badge.json`）。要看实时请点徽章或去 Gitea / GitHub Actions 页面。
+> - **Windows / macOS**：默认软放行（不阻塞合并），但红绿进跨平台闸门计数；台账外的红与过期豁免都会判红。口径见 [docs/known-issues/](docs/known-issues/) 的 KI-R94-03。
+>
+> 已知问题台账见 [docs/known-issues/](docs/known-issues/)。
+
+[![CI 门禁(本地生成 · 2026-10-11 静态快照 · 非实时)](docs/ci_badge.svg)](https://github.com/skywalk163/light/actions/workflows/ci.yml)
 [![版本](https://img.shields.io/badge/v0.4.4-五层语法架构-blue)](#v40-五层语法架构)
 [![L1 课程](https://img.shields.io/badge/L1-白话体·青少年入门-green)](#v40-课程体系)
 [![L2 工程](https://img.shields.io/badge/L2-文言体·商用工程-orange)](#v40-课程体系)
 [![L3 领域](https://img.shields.io/badge/L3-SQL·正则·数学-8A2BE2)](#e阶段l3-原生语法--l4-沙箱隔离已完成)
 [![L4 引用](https://img.shields.io/badge/L4-Python%2FC%2FGo%2FMoonBit-4682B4)](#e阶段l3-原生语法--l4-沙箱隔离已完成)
-
-> **CI 状态怎么看**（2026-11-06 核实）
->
-> - **权威门禁**：自托管 Gitea（`.gitea/workflows/ci.yml`），判绿语义带基线豁免（`tests/ci_baseline_failures.txt`，存量欠账不算新增红）。
-> - **GitHub Actions**：`.github/workflows/ci.yml` 是**已启用**的对齐镜像。最近一次真跑（run 41289797116）结果为 **Unit Tests 12 failed + 7 errors**；存量红见基线文件与 workflow 顶部注释，**不要据此判断代码质量**。
-> - **上方徽章**：`docs/ci_badge.svg` 由 `tools/ci/gen_badge.py` 在门禁机上**本地生成**，是 2026-10-11 的**静态快照**（4916 passed / 0 failed），**不是实时状态**。要看实时请去 Gitea / GitHub Actions 页面。
->
-> 已知问题台账见 [docs/known-issues/](docs/known-issues/)。
 
 **光明**是一门基于中文的编程语言，采用中文关键字与**分层语法架构**（L0–L7），借鉴中文"3000 常用字覆盖各学科"的思路：**30 个 L0 核心字**做稳定内核，L1（白话体）让青少年快速入门，L2（文言体）支撑商用大项目，L3 内嵌 SQL/正则/数学 DSL，L4 引用 Python/C/Go/MoonBit 等现有生态，L5 异常处理与模块系统，L6 无空格分词与纯缩进语法，L7 类型注解系统。
 

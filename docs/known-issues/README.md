@@ -10,6 +10,43 @@
 |---|---|---|---|---|---|
 | KI-R94-01 | Windows 高负载下 xdist worker 被杀（node down → INTERNALERROR / 挂死） | `resolved (R95)`（误杀面结构性关闭；残余=上游 xdist 高负载脆弱性，已规避） | R95 轮负责人 | [R95-backlog-job-object.md](./R95-backlog-job-object.md) | 否 |
 | KI-R94-02 | W-13 滑动窗口派发时序断言（阈值放宽换来的绿） | `resolved (R95)`（去抖动化完成，已从台账销账） | R95 轮负责人 | 已闭环 | 否 |
+| KI-R94-03 | CI 对 Windows/macOS 的红绿都不计数（4 处 `|| true` + job 级 `continue-on-error` + 验收不走台账） | `accepted-risk`（默认软放行但**计数**进跨平台闸门；`ci_canary` 可解除放行证明有牙） | T-0789 / doubao-win | 见下方「T-0789 审计结论」，入口 `.github/workflows/ci.yml` + `tests/ci_judge_env_reds.py` | 否 |
+
+## T-0789 审计结论：`|| true` 与跨平台红绿计数
+
+### 1. 全文口径（先对齐数字）
+
+`|| true` 在 `.github/workflows/ci.yml` 全文出现 **19 次**，其中 **15 次只在注释/说明里**
+（YAML 注释与文件头论证），**真正跟在命令末尾的只有 4 处**。本表只审计这 4 处可执行行；
+注释里的 15 次不产生任何放行效果，不能拿来充当「已审计」的证据。
+
+### 2. 4 处可执行 `|| true` 逐条结论
+
+| # | 步骤（ci.yml） | 作用域 | 现状判据 | 结论 |
+|---|---|---|---|---|
+| 1 | `End-to-End Tests` | `tests/e2e/` | `|| true` → `test -f .ci/e2e.xml` → Linux 基线闸门 | **保留软**：12 条存量三方依赖欠账在 `tests/ci_baseline_failures.txt`；台账外新增红仍判红 |
+| 2 | `Root Directory Tests (Linux)` | 根目录 27 个文件 | `|| true` → `test -f .ci/root.xml` → Linux 基线与 `--soft-classname 'tests.test_*'` | **保留软**（历史口径）：junit 必产，classname 命中 soft 只报不拦；collect error 不被豁免 |
+| 3 | `Root Directory Tests (Cross-platform)` | 根目录 7 个文件 | `|| true` → `test -f .ci/root_other.xml` → 跨平台闸门 | **保留软**：跨平台闸门计红，且 `test -f` 只能证明「产出了」，通过与否交给闸门 |
+| 4 | `Pure-Light Tests (explicit, soft)` | 9 个纯光明文件 | `|| true` → `test -f .ci/light_soft.xml` → Linux 基线闸门 | **保留软**（历史口径）：junit 必产，失败进闸门统计 |
+
+另有一处**非 `|| true` 的软分支**：`lint` 的 `flake8 ... || rc=$?`——它按退出码分流
+（0=无违规、1=有违规不阻塞、>1=崩溃判红），不属于本表 4 处，但同样不是「无判据放行」。
+
+### 3. Windows / macOS 的红绿怎么计数（本卡真正的牙）
+
+- **job 级 `continue-on-error` 保留**，但表达式加了反跑出口：
+  `matrix.os != 'ubuntu-latest' && !(workflow_dispatch && inputs.ci_canary)`。
+- `Unit Tests` / `Integration Tests` 现在**产 junit**（`.ci/unit.xml` / `.ci/integration.xml`），
+  与 `root_other.xml` 一起喂给 `tests/ci_judge_env_reds.py gate`；
+  gate 的 stdout 逐平台打印 `N failed / M collected`，**红绿不再无声**。
+- gate 判据：台账 `tests/ci_environment_reds.txt` 内的红豁免；**台账外的新增红判红**；
+  **台账缺到期日或已过期同样判红**。job 级软放行保证默认不阻塞合并，但红有账、账有期限。
+- **有牙证明**：`workflow_dispatch` 勾选 `ci_canary=true` → 非 Linux job 解除放行，
+  并注入 `tests/unit/test_CI门禁有牙.py::test_反跑注入_必红`（平时 skip），
+  Windows/macOS job 必须真的转红。
+- **不做什么**：不删 `continue-on-error` 让整条流水线长期红（背景噪音）；不把已知环境红
+  写成 `skip`（台账体例是「照跑照报、闸门豁免」，不是不跑）。
+
 
 ## 约定：什么叫「有状态、有责任人、有后续入口」
 
