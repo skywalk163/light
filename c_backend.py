@@ -116,6 +116,10 @@ class PythonToC:
     def _translate_node(self, node):
         """翻译单个 AST 节点"""
         if isinstance(node, ast.FunctionDef):
+            # T-0791：转译腿产物里的输出格式化 helper 是 Python 专用，不发射到 C；
+            # 调用点由 _translate_call 直接按 print 处理（C 运行时本来就吐 真/假）。
+            if node.name in ('_light_out_fmt', '_light_output'):
+                return
             self._translate_function_def(node)
         elif isinstance(node, ast.Assign):
             self._translate_assign(node)
@@ -321,7 +325,7 @@ class PythonToC:
         args = [self._translate_expr_to_c(a) for a in node.args]
         
         # 检查是否是输出函数
-        if func_name == '输出' or func_name == '打印':
+        if func_name in ('输出', '打印', '_light_output'):
             return self._translate_print(node.args)
         
         # 检查是否是光明运行时函数

@@ -265,7 +265,7 @@ def test_中缀与_仍作逻辑AND_回归():
         "    打印(r)\n"
         "主()"
     )
-    assert _run_light(code) == "False"
+    assert _run_light(code) == "假"
 
 
 def test_中缀与_在表达式内_与语句头共存():
@@ -282,7 +282,7 @@ def test_中缀与_在表达式内_与语句头共存():
         "主()\n"
         "打印(日志)"
     )
-    assert _run_light(code) == "[True, 'closed']"
+    assert _run_light(code) == "[true, 'closed']"
 
 
 # ── codegen 形态：desugar 成 try/finally + 关闭() ─────────────────────────

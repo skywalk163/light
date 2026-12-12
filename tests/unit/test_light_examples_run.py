@@ -65,11 +65,11 @@ class TestVariableAndArithmetic(unittest.TestCase):
 
     def test_boolean_true(self):
         code = '设 甲 为 真\n打印(甲)'
-        self.assertEqual(_run_light(code).strip(), 'True')
+        self.assertEqual(_run_light(code).strip(), '真')
 
     def test_boolean_false(self):
         code = '设 甲 为 假\n打印(甲)'
-        self.assertEqual(_run_light(code).strip(), 'False')
+        self.assertEqual(_run_light(code).strip(), '假')
 
     def test_addition(self):
         code = '设 甲 为 10\n设 乙 为 20\n打印(甲 加 乙)'
@@ -346,7 +346,7 @@ class TestComplexPrograms(unittest.TestCase):
 
 打印(是素数(17))
 打印(是素数(18))'''
-        self.assertEqual(_run_light(code).strip(), 'True\nFalse')
+        self.assertEqual(_run_light(code).strip(), '真\n假')
 
     def test_fibonacci_sequence(self):
         code = '''段落 斐波那契(数)：

@@ -356,9 +356,9 @@ class PythonCodeGenerator:
         self.builtin_map = {
             # 基础函数
             '印': 'print',
-            '打印': 'print',
+            '打印': '_light_output',
             '显示': 'print',
-            '输出': 'print',
+            '输出': '_light_output',
 
             # === A9 收口：L-036/037/044/045 ===
             # 四条散落登记统一收拢到本小节。纯登记形态整理：映射 VALUE 与语义零变更。
@@ -1540,6 +1540,26 @@ class PythonCodeGenerator:
         # 「整除//」保留 Python floor 语义，不经过本函数——它不经此映射而是直接生成 `//`。
         self._add_line("def _light_trunc_div(a, b):")
         self._add_line("    return a / b")
+        self._add_line("")
+        # T-0791：`输出`/`打印` 统一走光明字面（真/假/空），容器内布尔按原生腿
+        # dv_to_string 的 depth 口径用 true/false，字符串在容器内带引号。
+        self._add_line("def _light_out_fmt(v, _d=0):")
+        self._add_line("    if v is True:")
+        self._add_line("        return '真' if _d == 0 else 'true'")
+        self._add_line("    if v is False:")
+        self._add_line("        return '假' if _d == 0 else 'false'")
+        self._add_line("    if v is None:")
+        self._add_line("        return '空'")
+        self._add_line("    if isinstance(v, list):")
+        self._add_line("        return '[' + ', '.join(_light_out_fmt(x, 1) for x in v) + ']'")
+        self._add_line("    if isinstance(v, dict):")
+        self._add_line("        return '{' + ', '.join(_light_out_fmt(k, 1) + ': ' + _light_out_fmt(x, 1) for k, x in v.items()) + '}'")
+        self._add_line("    if isinstance(v, str):")
+        self._add_line("        return v if _d == 0 else repr(v)")
+        self._add_line("    return str(v)")
+        self._add_line("")
+        self._add_line("def _light_output(*a, **k):")
+        self._add_line("    print(*[_light_out_fmt(x) for x in a], **k)")
         self._add_line("")
         
         # 添加标准库导入

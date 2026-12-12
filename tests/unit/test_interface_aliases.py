@@ -158,7 +158,7 @@ class TestCompoundIdentifiersSurvive(unittest.TestCase):
     def test_复合词标识符可端到端使用(self):
         code = _compile('设 现在时间 为 1。\n打印 现在时间。\n')
         self.assertIn('现在时间 = 1', code)
-        self.assertIn('print(现在时间)', code)
+        self.assertIn('_light_output(现在时间)', code)
 
     def test_孤立单字仍是关键字(self):
         """反向确认：保护复合词没有把孤立的 现 也一起降级成标识符。"""

@@ -167,7 +167,7 @@ class TestInterfaceCharLookaheadGuard(unittest.TestCase):
     def test_约_可作赋值目标(self):
         code = _compile('约 等于 1。\n打印 约。\n')
         self.assertIn('约 = 1', code)
-        self.assertIn('print(约)', code)
+        self.assertIn('_light_output(约)', code)
 
     def test_约_可作设语句目标(self):
         code = _compile('设 约 为 1。\n打印 约。\n')

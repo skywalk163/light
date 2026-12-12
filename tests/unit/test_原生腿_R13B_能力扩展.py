@@ -27,10 +27,15 @@ import time
 import pytest
 
 # ── 路径常量 ──────────────────────────────────────────────────────────
+_HERE = os.path.dirname(os.path.abspath(__file__))
 _STDLIB_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'stdlib')
-if _STDLIB_DIR not in sys.path:
-    sys.path.insert(0, _STDLIB_DIR)
+for _p in (_STDLIB_DIR, _HERE):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+# T-0791：两腿字面归一收口到公共 helper（本文件不再自带一份）
+from _对拍helper import 解析输出 as _解析输出  # noqa: E402
 
 
 # ── 辅助：原生腿编译+运行 ──────────────────────────────────────────────
@@ -49,34 +54,6 @@ def _编译并运行(code: str, optimize_level: int = 0, timeout: int = 180) -> 
         out = r.stdout.decode('utf-8', errors='replace').strip()
         err = r.stderr.decode('utf-8', errors='replace').strip()
         return r.returncode, out, err
-
-
-def _解析输出(out: str):
-    """按行拆分并归一类型（真/假/空/数值/字符串）。"""
-    行 = out.replace('\r', '').split('\n')
-    结果 = []
-    for h in 行:
-        h = h.strip()
-        if h == "":
-            结果.append("")
-            continue
-        if h == "真":
-            结果.append(True)
-            continue
-        if h == "假":
-            结果.append(False)
-            continue
-        if h == "空":
-            结果.append(None)
-            continue
-        try:
-            结果.append(int(h))
-        except ValueError:
-            try:
-                结果.append(float(h))
-            except ValueError:
-                结果.append(h)
-    return 结果
 
 
 def _断言对拍(code: str, 期望, 标签='', eps=1e-4, timeout: int = 180):
