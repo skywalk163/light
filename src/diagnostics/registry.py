@@ -60,6 +60,11 @@ __all__ = [
     "PYISM_STAGES",
     "all_pyism_codes",
     "explain_pyisms",
+    # ---- T-0787：文体诊断 D2xx（AI 严格档产出） ----
+    "STRICT_SEGMENT",
+    "STRICT_CODE_PATTERN",
+    "STRICT_DIAGNOSTICS",
+    "all_strict_codes",
 ]
 
 #: 码段 → 含义。首位数字即码段号，后三位为段内序号。
@@ -447,7 +452,7 @@ def explain(message: str, stage: Optional[str] = None,
     source
         可选**源码**。给了就先跑 :mod:`src.ai_pyisms` 的 D1xx 惯性扫描：命中即
         返回**真实错误码**（``provisional=False``，带 token 级行列与整行替换），
-        不会再落到 ``L0000``。
+        不会再落到 ``L4003``。
 
         **必须显式给**，不从 ``message`` 里猜：报错文本引用出错 token 时也用
         单引号（``无法识别的语法元素：':'。``），把报错文本当源码扫会把每一条
@@ -581,11 +586,39 @@ def _legacy_specs() -> List[DiagnosticSpec]:
     return specs
 
 
-#: 统一诊断码表：T-0316 收编 19 条 + lint 桥接 33 条（L5004-L5036）。
+#: T-0787：编码与兜底码。两条以前都没登记——CLI 直接吐一个裸字面量
+#: ``L0000``（既不在本表、也不在 spec），于是「编码不对」和「运行期没归因」的
+#: 诊断在 agent 眼里是同一个码。现在各给一个真码：
+#:
+#: * ``L1008`` 源码不是 UTF-8 —— 由 ``cli/light.py::_解码源码`` 产出（anchor=cli）。
+#: * ``L4003`` 未分类（兜底）—— 归因不上任何具体码时如实说「未分类」，
+#:   仍然**不臆造**具体码；所有旧 ``L0000`` 已替换成它。
+_EXTRA_SPECS: Tuple[DiagnosticSpec, ...] = (
+    DiagnosticSpec(
+        code="L1008",
+        severity="error",
+        message="源码文件不是 UTF-8 编码",
+        hint="用记事本 / VS Code 另存为 UTF-8（带不带 BOM 都可以）后重跑；"
+             "GBK/GB18030 存盘的源码需要先转成 UTF-8",
+        anchor="cli",
+    ),
+    DiagnosticSpec(
+        code="L4003",
+        severity="error",
+        message="未分类错误（兜底）",
+        hint="看 detail 里的原始报错；这是还没归因到具体码的路径，"
+             "把场景报给仓库维护者后应补成具体码",
+        anchor="cli",
+    ),
+)
+
+
+#: 统一诊断码表：T-0316 收编 19 条 + lint 桥接 33 条（L5004-L5036）
+#: + T-0787 的编码/兜底 2 条。
 #: 构建时强校验：码格式（L[1-5]\\d{3}，杜绝 L9xxx 之类未定区间）、段位合法、
-#: 码唯一。新码来源见 ``lint_bridge.LINT_SPECS``。
+#: 码唯一。新码来源见 ``lint_bridge.LINT_SPECS`` 与 ``_EXTRA_SPECS``。
 DIAGNOSTICS: Dict[str, DiagnosticSpec] = {}
-for _spec in (*_legacy_specs(), *LINT_SPECS):
+for _spec in (*_legacy_specs(), *LINT_SPECS, *_EXTRA_SPECS):
     if not CODE_PATTERN.fullmatch(_spec.code):
         raise ValueError(f"诊断码格式必须是 L[1-5]NNN，收到 {_spec.code!r}")
     if _spec.code[:2] not in DIAG_SEGMENTS:
@@ -616,12 +649,19 @@ def diagnostic(code: str) -> DiagnosticSpec:
             raise KeyError(
                 f"未注册的 AI 惯性诊断码：{code!r}；全集见 all_pyism_codes()"
             ) from None
+    if STRICT_CODE_PATTERN.fullmatch(code):
+        try:
+            return STRICT_DIAGNOSTICS[code]
+        except KeyError:
+            raise KeyError(
+                f"未注册的文体诊断码：{code!r}；全集见 all_strict_codes()"
+            ) from None
     try:
         return DIAGNOSTICS[code]
     except KeyError:
         raise KeyError(
-            f"未注册的诊断码：{code!r}；合法码段 {sorted(DIAG_SEGMENTS)} + D1xx，"
-            f"全集见 all_diagnostic_codes() / all_pyism_codes()"
+            f"未注册的诊断码：{code!r}；合法码段 {sorted(DIAG_SEGMENTS)} + D1xx + D2xx，"
+            f"全集见 all_diagnostic_codes() / all_pyism_codes() / all_strict_codes()"
         ) from None
 
 
@@ -756,3 +796,58 @@ def explain_pyisms(source: str, stage: Optional[str] = None) -> Optional[Diagnos
         provisional=False,
         docs=info.docs,
     )
+
+
+# ---------------------------------------------------------------------------
+# T-0787：文体诊断 D2xx（AI 严格档 `ai check --strict/--agent` 的产出）
+# ---------------------------------------------------------------------------
+# 与 D1xx 的分工：D1xx 是「这行是按 Python 习惯写的」（可整行替换）；D2xx 是
+# 「内容对、但写法不像工程体」（别名/中文标点/缺类型标注），由
+# :mod:`src.ai_strict` 判定、``cli/light.py::_STRICT_CODE_BY_KIND`` 落码。
+# 这两个码以前只活在 cli 的映射和 spec 的硬编码元组里，谁也查不到、也没人
+# 保证码不撞——T-0787 把它们收进注册表，spec 改为从这里取。
+STRICT_SEGMENT = "D2"
+STRICT_CODE_PATTERN = re.compile(r"D2\d{2}")
+
+#: D2xx 码表：码 / 严重度 / 一句话。出处见 :data:`STRICT_DOCS`（都是同一对
+#: 检测器 + 落码映射），不进 DiagnosticSpec（那个结构没有 source 字段）。
+_STRICT_SPECS: Tuple[DiagnosticSpec, ...] = (
+    DiagnosticSpec(
+        code="D201",
+        severity="warning",
+        message="别名写法（非工程体）",
+        hint="改成仓库里的标准写法；别名能让机器读懂，但同义词一堆时人和 AI 都会猜错",
+        anchor="cli",
+    ),
+    DiagnosticSpec(
+        code="D202",
+        severity="warning",
+        message="中文标点混用",
+        hint="把 ，。；：（） 换成 , . ; : ( )；中文标点会把表达式截断",
+        anchor="cli",
+    ),
+    DiagnosticSpec(
+        code="D203",
+        severity="warning",
+        message="省略类型标注",
+        hint="给形参和返回值补上类型；严格档靠它判断调用是否接得上",
+        anchor="cli",
+    ),
+)
+
+STRICT_DIAGNOSTICS: Dict[str, DiagnosticSpec] = {}
+for _spec in _STRICT_SPECS:
+    if not STRICT_CODE_PATTERN.fullmatch(_spec.code):
+        raise ValueError(f"文体码格式必须是 D2NN，收到 {_spec.code!r}")
+    if _spec.code in STRICT_DIAGNOSTICS:
+        raise ValueError(f"文体码重复注册：{_spec.code}")
+    STRICT_DIAGNOSTICS[_spec.code] = _spec
+del _spec
+
+#: D2xx 的出处（spec 的 ``source`` 字段用）：检测器 + 落码映射，两处都在。
+STRICT_DOCS = "cli/light.py:_STRICT_CODE_BY_KIND；src/ai_strict.py"
+
+
+def all_strict_codes() -> Tuple[str, ...]:
+    """D2xx 全部已注册码，注册顺序稳定。"""
+    return tuple(STRICT_DIAGNOSTICS)

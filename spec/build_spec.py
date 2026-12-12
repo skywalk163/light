@@ -891,18 +891,38 @@ def build_diagnostics() -> list[dict]:
             "provisional": False,
             "source": code_info(code).docs,
         })
-    for code, title, source in (
-        ("D201", "别名写法（非工程体）", "cli/light.py:_STRICT_CODE_BY_KIND；src/ai_strict.py"),
-        ("D202", "中文标点混用", "cli/light.py:_STRICT_CODE_BY_KIND；src/ai_strict.py"),
-        ("D203", "省略类型标注", "cli/light.py:_STRICT_CODE_BY_KIND；src/ai_strict.py"),
-    ):
+    # T-0787：D2xx 的码/标题/严重度改从 registry 取（以前这里硬编码三行，
+    # cli 那边又硬编码一份映射，两处各自漂移没人发现）。
+    for code, spec in registry.STRICT_DIAGNOSTICS.items():
         out.append({
             "code": code,
-            "title": title,
+            "title": spec.message,
             "stage": "语法",
-            "severity": "warning",
+            "severity": spec.severity,
             "provisional": False,
-            "source": source,
+            "source": registry.STRICT_DOCS,
+        })
+    # T-0787：registry.DIAGNOSTICS 里还有两类码以前没进 spec——
+    # ① 编码诊断 L1008 / 兜底码 L4003（`registry._EXTRA_SPECS`）；
+    # ② 33 条 lint 规则 L5004-L5036（`lint_bridge`）。
+    # ② **故意不进 spec**：spec 的 diagnostics 会被 `light ai card --full` 当成
+    # 「暗坑全量」一行一条渲染，33 条 lint 规则会把 agent 卡撑爆，而且那些规则
+    # 是 linter 的产出、不是语法/语义坑。门禁 `tests/unit/test_诊断码单一源.py`
+    # 按码段把 L5xxx 记进允许清单（带理由），其余必须两边一致。
+    # 例外只此一类，新增别的段位漏收会当场红。
+    _已收录 = {item["code"] for item in out}
+    _段位到阶段 = {"parser": "语法", "cli": "运行", "linter": "风格"}
+    for code in sorted(registry.DIAGNOSTICS):
+        if code in _已收录 or code.startswith("L5"):
+            continue
+        spec = registry.DIAGNOSTICS[code]
+        out.append({
+            "code": code,
+            "title": spec.message,
+            "stage": _段位到阶段.get(spec.anchor, "语法"),
+            "severity": spec.severity,
+            "provisional": False,
+            "source": "src/diagnostics/registry.py",
         })
     return out
 

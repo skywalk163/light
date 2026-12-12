@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""T-0457 验收：AI 惯性诊断（D1xx）+ 消灭 ``L0000`` 占位码。
+"""T-0457 验收：AI 惯性诊断（D1xx）+ 消灭 ``L4003`` 占位码。
 
 这张卡的现场是：``light ai check --json`` 对着一个 Python 写法的文件只吐出
 
-    {"code": "L0000", "message": "无法识别的语法元素：':'。", "provisional": true}
+    {"code": "L4003", "message": "无法识别的语法元素：':'。", "provisional": true}
 
 ——真错的是 ``def``，报错却指向冒号，``fixes`` 还是把 ``hint`` 抄了一遍。
 本文件的判据按「agent 拿到的东西到底能不能照着修」来写：
@@ -14,7 +14,7 @@
   ``message`` 明确说「别去修冒号」；
 * :func:`src.diagnostics.explain` 对 ``def`` / ``if`` / ``&&`` / ``True``
   返回 ``code`` 以 ``D1`` 开头的诊断，且 ``provisional=False``；
-* 同时踩 5 种惯性的样本 → 正好 5 条发现，没有一条是 ``L0000``；
+* 同时踩 5 种惯性的样本 → 正好 5 条发现，没有一条是 ``L4003``；
 * 把 ``replacement`` 逐行贴回去再扫，必须**一条都不剩**（自愈闭环）。
 
 本文件自包含：显式把仓根加进 ``sys.path``，不依赖 conftest 的隐式行为。
@@ -194,12 +194,12 @@ def test_def_case_points_at_def_not_colon():
 
 
 def test_bug_source_has_no_placeholder_code():
-    """同一个文件里不能再出现 L0000 这种占位码。"""
+    """同一个文件里不能再出现 L4003 这种占位码。"""
     findings = scan(BUG_SOURCE)
     assert findings, "现场文件必须扫得出东西"
     assert len(findings) == 2  # D101 + D119
     assert all(f.code.startswith("D1") for f in findings)
-    assert all(f.code != "L0000" for f in findings)
+    assert all(f.code != "L4003" for f in findings)
 
 
 # ---------------------------------------------------------------------------
@@ -258,7 +258,7 @@ def test_explain_still_refuses_to_invent_codes():
 
 
 # ---------------------------------------------------------------------------
-# 同时踩 5 种惯性：5 条发现、一条 L0000 都没有，且照 replacement 能自愈
+# 同时踩 5 种惯性：5 条发现、一条 L4003 都没有，且照 replacement 能自愈
 # ---------------------------------------------------------------------------
 FIVE_WAYS = (
     "def 打招呼():\n"
@@ -273,7 +273,7 @@ def test_five_pyisms_five_findings():
     findings = scan(FIVE_WAYS)
     assert len(findings) == 5, [(f.code, f.line) for f in findings]
     assert [f.code for f in findings] == ["D101", "D119", "D102", "D105", "D106"]
-    assert all(f.code != "L0000" for f in findings)
+    assert all(f.code != "L4003" for f in findings)
     assert [f.line for f in findings] == [1, 2, 3, 4, 5]
 
 

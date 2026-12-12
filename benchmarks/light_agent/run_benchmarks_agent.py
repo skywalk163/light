@@ -55,7 +55,7 @@ REQUIRED_TASK_KEYS = ("id", "prompt", "entry", "paths", "expected", "difficulty"
                       "category", "error_class")
 REQUIRED_EXPECTED_KEYS = ("kind", "cmd", "files")
 
-# 语言侧诊断码（T-0318 起的 `light ai check --json` 契约）：L0000 为占位码，
+# 语言侧诊断码（T-0318 起的 `light ai check --json` 契约）：L4003 为占位码，
 # L1xxx–L5xxx 由诊断码注册表（B 线）后续补齐。这里只认形状，不认具体值。
 DIAG_CODE_RE = re.compile(r"\bL\d{4}\b")
 

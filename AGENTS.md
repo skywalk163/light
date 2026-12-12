@@ -70,4 +70,4 @@
 - `docs/MVP_SURFACE.md` —— 最小可用面，先写这些保过
 - `light ai snippets` —— 现成模板，改占位符就行
 
-三层语法卡按需现出：`light ai card`（compact）、`light ai card --level standard`、`light ai card --full`（索引页）。静态副本已随 T-0459 落到 `docs/ai/{compact,standard,README}.md`，与生成器逐字一致；0.4.3 起卡内诊断条目与 `spec/light.spec.json` 同源（19 条 L 码 + 25 条 D 码）。
+三层语法卡按需现出：`light ai card`（compact）、`light ai card --level standard`、`light ai card --full`（索引页）。静态副本已随 T-0459 落到 `docs/ai/{compact,standard,README}.md`，与生成器逐字一致；0.4.3 起卡内诊断条目与 `spec/light.spec.json` 同源（21 条 L 码 + 25 条 D 码 = 46 条；L 侧 = 19 条收编 + `L1008` 源码编码 + `L4003` 未分类兜底，D 侧 = 22 条 D1xx 惯性 + 3 条 D2xx 文体）。33 条 lint 规则（L5004–L5036）**不在** spec 里——它们会随 lint 产出，进卡会把 agent 卡撑爆。
