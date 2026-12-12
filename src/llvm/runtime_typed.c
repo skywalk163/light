@@ -6626,8 +6626,9 @@ int dv_isinstance(LightValue* obj, const char* class_name) {
     }
 
     /* 类实例之外的路径：原生标量（含 None）判型。
-     * 边界（只登记不改）：原生腿 bytes 无一等类型，b"..." 落成 STRING（type=3），
-     * 故 isinstance(值, "bytes") 恒为假（不把普通 str 误判成 bytes）。 */
+     * T-0609 起 bytes 是一等类型（LV_TYPE_BYTES=27），由 dv_scalar_isinstance
+     * 的 27 分支返回 "bytes"；这里不再有「bytes 恒假」的边界。
+     * T-0788：`是字节` 的跨腿一致性由 tests/unit/test_两腿语义一致性_判型.py 守。 */
     return dv_scalar_isinstance(obj, class_name);
 }
 
@@ -6642,7 +6643,7 @@ static int dv_scalar_isinstance(LightValue* obj, const char* target) {
         case 2: return strcmp(target, "float") == 0;
         case 3:
             /* type==3 且非 OBJ_PREFIX：遗留 "list:" 序列化串 → list；否则普通 str。
-             * bytes 无一等类型（R124-A1 边界，见 dv_isinstance 注释）。 */
+             * bytes 不在此分支：T-0609 起 bytes 有独立类型 27（见下方 LV_TYPE_BYTES）。 */
             if (obj->str && strncmp(obj->str, "list:", 5) == 0) {
                 return strcmp(target, "list") == 0;
             }

@@ -4,6 +4,15 @@
   "baseline_commit": "ebe6668e5a43",
   "description": "光明语言原生腿（LLVM typed backend）能力清单 -- 机读数据，由 B7 维护，E7 门禁消费",
   "evidence_note": "R141-B：evidence 为稳定锚点（文件:方法名 / 文件:符号名），行号只存在于 *_line 附加信息字段，是生成时快照，不参与判据——测试按锚点校验，--check 比对剥掉行号后的语义内容",
+  "verification_gates": {
+    "判型族两腿同答": {
+      "test": "tests/unit/test_两腿语义一致性_判型.py",
+      "covers": ["是字节", "是字符串", "是列表", "是字典", "是整数", "是浮点", "是布尔", "是空"],
+      "contract": "同一输入两腿同答；允许的差异必须逐条登记在白名单与能力边界文档并带到日日期",
+      "since": "T-0788（2026-12-12）",
+      "whitelist": "空（零容忍）"
+    }
+  },
   "tables": {
     "statement_nodes": {
       "description": "原生腿 _gen_statement 分派链支持的语句节点",
@@ -3262,8 +3271,9 @@
         {
           "name": "是字节",
           "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
-          "evidence_line": 4309,
-          "category": "Other"
+          "evidence_line": 4341,
+          "category": "Other",
+          "semantics": "一等 bytes（LV_TYPE_BYTES=27）判型；两腿同答由 tests/unit/test_两腿语义一致性_判型.py 守（T-0788）"
         },
         {
           "name": "是实例",
