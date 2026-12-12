@@ -1207,7 +1207,12 @@ class Lexer:
             #   - b 另立单：bytes 要语义正确需 codegen 配合（bytes vs str），
             #     范围大于本单（contrib/HTTP客户端.light 的 b'' 归那张单）
             #   - u 不做：Python 3 里是空操作
-            if (source[i] in 'rR' and i + 1 < n and source[i+1] in '"\''
+            #
+            # T-0785：中文引号也要能带 r 前缀（`r「C:\temp\a.txt」`）。此前只认
+            # ASCII 引号，`r「…」` 会解析成「调用名叫 r 的函数」，运行期 NameError。
+            # 只认**开引号** 「『：」』 是闭合引号，出现在前缀位置没有意义。
+            if (source[i] in 'rR' and i + 1 < n
+                    and (source[i+1] in '"\'' or source[i+1] in '「『')
                     and not (i > 0 and (source[i-1].isalnum() or source[i-1] == '_'))):
                 token, consumed = self._tokenize_string(source, i + 1, line, col + 1, raw=True)
                 tokens.append(token)

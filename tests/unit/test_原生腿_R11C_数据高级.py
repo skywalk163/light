@@ -439,10 +439,13 @@ class Test高级文件:
         with open(os.path.join(testdir, 'sub', 'c.txt'), 'w') as f:
             f.write('123')  # 3 bytes
 
+        # T-0785：Windows 的临时目录形如 `G:\t\...`（本机 TEMP=G:\t），直接塞进
+        # 普通双引号字面量会被词法层当转义：`\t`→TAB、`\U` 吃掉后续字符，路径
+        # 当场被改坏、目录大小恒返 0。用原始字符串 r"…" 表达，反斜杠逐字保留。
         code = (
             '从 高级文件 导入 目录大小\n'
             '段落 主:\n'
-            f'  输出(目录大小("{testdir}"))\n'
+            f'  输出(目录大小(r"{testdir}"))\n'
         )
         try:
             _断言对拍(code, [18], '目录大小-受控目录')  # 5+10+3=18
