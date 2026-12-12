@@ -27,7 +27,6 @@ class TestVerbInfo:
         """测试获取已定义动词信息"""
         info = get_verb_info('加')
         
-        assert info is not None
         assert isinstance(info, VerbInfo)
         assert info.arity == 2
     
@@ -80,22 +79,22 @@ class TestArityParser:
         """测试一元动词"""
         # ArityParser.parse_verb_call 解析动词调用
         result = parser.parse_verb_call('打印')
-        assert result is not None
+        assert isinstance(result, tuple) and len(result) == 2, f"parse_verb_call 应返回 (AST, consumed): {result!r}"
     
     def test_binary_verb(self, parser):
         """测试二元动词"""
         result = parser.parse_verb_call('加')
-        assert result is not None
+        assert isinstance(result, tuple) and len(result) == 2, f"parse_verb_call 应返回 (AST, consumed): {result!r}"
     
     def test_nested_verbs(self, parser):
         """测试嵌套动词"""
         result = parser.parse_verb_call('乘')
-        assert result is not None
+        assert isinstance(result, tuple) and len(result) == 2, f"parse_verb_call 应返回 (AST, consumed): {result!r}"
     
     def test_multiple_verbs(self, parser):
         """测试多个动词"""
         result = parser.parse_verb_call('打印')
-        assert result is not None
+        assert isinstance(result, tuple) and len(result) == 2, f"parse_verb_call 应返回 (AST, consumed): {result!r}"
 
 
 class TestSemanticIdentifier:
@@ -116,7 +115,7 @@ class TestSemanticIdentifier:
         semantic_type, verb = identifier.identify(expr)
         
         # 应该识别为主谓语义
-        assert semantic_type is not None
+        assert isinstance(semantic_type, str) and semantic_type, f"语义类型应非空字符串: {semantic_type!r}"
     
     def test_verb_object_semantic(self, identifier):
         """测试谓宾语义"""
@@ -128,7 +127,7 @@ class TestSemanticIdentifier:
         semantic_type, verb = identifier.identify(expr)
         
         # 应该识别为谓宾语义
-        assert semantic_type is not None
+        assert isinstance(semantic_type, str) and semantic_type, f"语义类型应非空字符串: {semantic_type!r}"
     
     def test_function_call_semantic(self, identifier):
         """测试函数调用语义"""
@@ -161,7 +160,7 @@ class TestSemanticCodeGeneration:
         )
         
         # 应该生成方法调用
-        assert python_code is not None
+        assert isinstance(python_code, str) and python_code.strip(), "代码生成结果为空"
         assert '.sort()' in python_code or 'sorted(' in python_code
     
     def test_verb_object_generation(self):
@@ -179,7 +178,7 @@ class TestSemanticCodeGeneration:
         )
         
         # 应该生成函数调用
-        assert python_code is not None
+        assert isinstance(python_code, str) and python_code.strip(), "代码生成结果为空"
         assert 'sorted(' in python_code or '.sort()' in python_code
 
 
@@ -193,7 +192,7 @@ class TestArityDrivenParsing:
         parser = ArityParser([])
         result = parser.parse_verb_call('打印')
         
-        assert result is not None
+        assert isinstance(result, tuple) and len(result) == 2, f"parse_verb_call 应返回 (AST, consumed): {result!r}"
     
     def test_complex_case(self):
         """测试复杂用例"""
@@ -202,7 +201,7 @@ class TestArityDrivenParsing:
         parser = ArityParser([])
         result = parser.parse_verb_call('乘')
         
-        assert result is not None
+        assert isinstance(result, tuple) and len(result) == 2, f"parse_verb_call 应返回 (AST, consumed): {result!r}"
 
 
 class TestSemanticAmbiguity:
@@ -223,7 +222,7 @@ class TestSemanticAmbiguity:
         semantic_type, verb = identifier.identify(expr)
         
         # 应该能处理歧义
-        assert semantic_type is not None
+        assert isinstance(semantic_type, str) and semantic_type, f"语义类型应非空字符串: {semantic_type!r}"
 
 
 if __name__ == '__main__':

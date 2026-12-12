@@ -134,7 +134,7 @@ def test_simple_if():
     parser = LightParser()
     module = parser.parse(source)
     
-    assert module is not None, "解析失败"
+    assert type(module).__name__ == 'Module', "解析失败"
     assert len(module.statements) == 3, f"期望 3 条语句，实际 {len(module.statements)}"
     assert isinstance(module.statements[0], type(module.statements[0]))  # VarDecl
     assert type(module.statements[1]).__name__ == 'IfStatement', f"期望 IfStatement, 实际 {type(module.statements[1]).__name__}"
@@ -163,10 +163,10 @@ def test_if_else():
     parser = LightParser()
     module = parser.parse(source)
     
-    assert module is not None, "解析失败"
+    assert type(module).__name__ == 'Module', "解析失败"
     if_stmt = module.statements[0]
     assert type(if_stmt).__name__ == 'IfStatement'
-    assert if_stmt.else_body is not None, "缺少 else_body"
+    assert [type(s).__name__ for s in if_stmt.else_body] == ['PrintStatement'], "else_body 应只有一条打印语句"
     assert len(if_stmt.elseif_conditions) == 0, "不应有 elseif"
     print(f"✓ if/else 解析正确")
     return True
@@ -192,11 +192,11 @@ def test_if_elif_else():
     parser = LightParser()
     module = parser.parse(source)
     
-    assert module is not None, "解析失败"
+    assert type(module).__name__ == 'Module', "解析失败"
     if_stmt = module.statements[0]
     assert type(if_stmt).__name__ == 'IfStatement'
     assert len(if_stmt.elseif_conditions) == 2, f"期望 2 个 elseif, 实际 {len(if_stmt.elseif_conditions)}"
-    assert if_stmt.else_body is not None, "缺少 else_body"
+    assert [type(s).__name__ for s in if_stmt.else_body] == ['PrintStatement'], "else_body 应只有一条打印语句"
     print(f"✓ if/elif/else 解析正确 (2 个 elseif)")
     return True
 
@@ -215,7 +215,7 @@ def test_foreach():
     parser = LightParser()
     module = parser.parse(source)
     
-    assert module is not None, "解析失败"
+    assert type(module).__name__ == 'Module', "解析失败"
     stmt = module.statements[0]
     assert type(stmt).__name__ == 'ForeachStatement', f"期望 ForeachStatement, 实际 {type(stmt).__name__}"
     assert stmt.variable == '项', f"期望 variable='项', 实际 '{stmt.variable}'"
@@ -240,7 +240,7 @@ def test_while():
     parser = LightParser()
     module = parser.parse(source)
     
-    assert module is not None, "解析失败"
+    assert type(module).__name__ == 'Module', "解析失败"
     assert len(module.statements) == 2
     while_stmt = module.statements[1]
     assert type(while_stmt).__name__ == 'WhileStatement', f"期望 WhileStatement, 实际 {type(while_stmt).__name__}"
@@ -267,7 +267,7 @@ def test_break_continue():
     parser = LightParser()
     module = parser.parse(source)
     
-    assert module is not None, "解析失败"
+    assert type(module).__name__ == 'Module', "解析失败"
     while_stmt = module.statements[0]
     assert type(while_stmt).__name__ == 'WhileStatement'
     

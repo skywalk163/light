@@ -325,6 +325,12 @@ def main():
                     help="基线快照路径（对比模式）")
     ap.add_argument("--write-baseline", metavar="PATH",
                     help="把本次结果写成新基线并退出")
+    ap.add_argument("--list", action="store_true",
+                    help="只列清单（按文件聚合、违规多的在前），不判红绿")
+    ap.add_argument("--cat", choices=sorted(CATEGORIES),
+                    help="配合 --list：只列某一形态（如 not-none）")
+    ap.add_argument("--format", choices=("csv", "md"), default="csv",
+                    help="配合 --list：csv（默认）或 md")
     args = ap.parse_args()
 
     if not os.path.isdir(args.root):
@@ -341,6 +347,27 @@ def main():
             tagged.append(it)
 
     total = len(tagged)
+    if args.list:
+        import csv as _csv
+        pool = [v for v in tagged if not args.cat or v["cat"] == args.cat]
+        by_file = Counter(v["file"] for v in pool)
+        # 按文件违规数降序；同数按路径稳定排序。文件内部按行号。
+        pool.sort(key=lambda v: (-by_file[v["file"]], v["file"], v["line"]))
+        if args.format == "md":
+            print("| 文件 | 行号 | 类别 | 原断言 |")
+            print("|---|---|---|---|")
+            for v in pool:
+                print("| %s | %d | %s | %s |" % (v["file"], v["line"], v["cat"],
+                                                  v["text"].replace("|", "\\|")))
+        else:
+            w = _csv.writer(sys.stdout)
+            w.writerow(["file", "file_count", "line", "cat", "text"])
+            for v in pool:
+                w.writerow([v["file"], by_file[v["file"]], v["line"], v["cat"], v["text"]])
+        print("[假测试门禁] 清单：%d 条（%s）" % (len(pool), args.cat or "全部"),
+              file=sys.stderr)
+        return 0
+
     print("[假测试门禁] 扫描 %s：命中 %d 条违规" % (args.root, total))
     for cat, (label, _, _) in CATEGORIES.items():
         n = len(found[cat])
