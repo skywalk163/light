@@ -35,12 +35,26 @@ R141-B（2026-10-12）：evidence 从「硬编码行号」改为**稳定锚点**
 """
 import argparse
 import copy
+import datetime
 import json
 import re
 import os
+import subprocess
 import sys
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _snapshot_meta() -> tuple:
+    """T-0792：快照日期与 commit 不许再手写死，每次重生成按当天/HEAD 更新。"""
+    date = datetime.date.today().isoformat()
+    try:
+        commit = subprocess.check_output(
+            ['git', '-C', BASE, 'rev-parse', '--short=12', 'HEAD'],
+            text=True, encoding='utf-8').strip()
+    except Exception:  # noqa: BLE001 - 无 git 环境退回 unknown
+        commit = 'unknown'
+    return date, commit
 CG = os.path.join(BASE, 'src', 'llvm', 'codegen_typed.py')
 RT = os.path.join(BASE, 'src', 'llvm', 'runtime_typed.c')
 OUT = os.path.join(BASE, 'docs', '原生腿能力清单.json')
@@ -277,10 +291,11 @@ def build_payload():
 
     # --- Build JSON ---
 
+    _snap_date, _snap_commit = _snapshot_meta()
     result = {
         "schema_version": "1.1",
-        "snapshot_date": "2026-10-19",
-        "baseline_commit": "ebe6668e5a43",
+        "snapshot_date": _snap_date,
+        "baseline_commit": _snap_commit,
         "description": "光明语言原生腿（LLVM typed backend）能力清单 -- 机读数据，由 B7 维护，E7 门禁消费",
         "evidence_note": ("R141-B：evidence 为稳定锚点（文件:方法名 / 文件:符号名），"
                           "行号只存在于 *_line 附加信息字段，是生成时快照，"

@@ -10,7 +10,7 @@
 
 ## 已稳定
 
-- 全量门禁（2026-12-01，`tests/unit`，0.4.4 发版前）：**262 failed / 5372 passed / 276 skipped / 2 xfailed / 1 error / 290 subtests passed**；失败集合与 0.4.3 基线逐条一致（`new_reds=0`），集中在 native/llvm 后端、多模块同名、对象池等历史存量。历史快照：2026-10-26 R167 全量门 `-n 0` 连跑两轮，见 [tests/ci_baseline_failures.txt](tests/ci_baseline_failures.txt)。
+- 全量门禁（2026-12-01，`tests/unit`，0.4.4 发版前）：**262 failed / 5372 passed / 276 skipped / 2 xfailed / 1 error / 290 subtests passed**；失败集合与 0.4.3 基线逐条一致（`new_reds=0`），集中在 native/llvm 后端、多模块同名、对象池等历史存量。历史快照：2026-10-26 R167 全量门 `-n 0` 连跑两轮，见 [tests/ci_baseline_failures.txt](tests/ci_baseline_failures.txt)。口径补充：本行数字来自 **Windows 本机** `python -m pytest -q tests/unit`；而链接的基线文件是 **2026-10-26 freebsd15 全量零失败快照**（9421 collected / 0 failed），不是本行 262 的明细。
 - 用例数口径：junit `<skipped>` 记 98 = 88 skipped + 10 xfailed；`failed` / `errors` 按 pytest 汇总行，不按 junit 元素数（口径写在基线文件头）。
 - 标准库：`stdlib/*.light` 顶层模块 **119 个**（口径 `ls stdlib/*.light | wc -l`；本页数值为 2026-11-10 在本分支实算，子目录模块不计入）。
 - 版本号单一真源：`tests/unit/test_version_single_source.py` 覆盖 `pyproject.toml` / `src/version.py` / CLI 兜底串（T-0228，2026-11-02 恢复全绿）。
@@ -44,7 +44,7 @@
 
 ## 已知欠账
 
-- CI 存量基线：[tests/ci_baseline_failures.txt](tests/ci_baseline_failures.txt)（9421 collected、0 failed / 0 errors；88 skipped / 10 xfailed 口径见文件头）。
+- CI 存量基线：[tests/ci_baseline_failures.txt](tests/ci_baseline_failures.txt)（2026-10-26 freebsd15 **全量零失败快照**：9421 collected、0 failed / 0 errors；88 skipped / 10 xfailed 口径见文件头）。
 - 语言缺陷账：[docs/功能对标/语言缺陷账.md](docs/功能对标/语言缺陷账.md)（L-xxx 编号，含未修项与判定证据）。
 - 语言本体已知问题：[docs/known_issues.md](docs/known_issues.md)；工程侧 CI / 门禁类：[docs/known-issues/README.md](docs/known-issues/README.md)（KI-Rxx 看板）。
 - 原生腿未覆盖形态：[docs/原生腿就绪度指标.md](docs/原生腿就绪度指标.md)（分母与逐项登记，不做清零表述）。
