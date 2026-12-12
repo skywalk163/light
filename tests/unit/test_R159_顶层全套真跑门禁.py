@@ -355,7 +355,7 @@ def _读基线():
     return 数据
 
 
-def _写基线(模式, 路径们, 逐节点, 汇总):
+def _写基线(模式, 路径们, 逐节点, 汇总, 耗时=None):
     os.makedirs(os.path.dirname(_基线路径()) or '.', exist_ok=True)
     数据 = {
         '门禁': 'R159-E 顶层全套真跑门禁',
@@ -364,6 +364,7 @@ def _写基线(模式, 路径们, 逐节点, 汇总):
         '文件清单': [os.path.basename(p) for p in 路径们],
         '节点结论': 逐节点,
         '汇总': 汇总,
+        '单文件耗时_s': 耗时 or {},
         '欠账键': sorted(_已知欠账),
         '存量import欠账键': sorted(_存量import欠账),
     }
@@ -384,15 +385,61 @@ def _增量文件集(基线, 当前文件):
     return sorted(红文件 | 新增)
 
 
+def _分片(路径们):
+    """R159E_SHARD=i/n：只跑第 i 片（1 基），开发机可分三次跑完。"""
+    规格 = (os.environ.get('R159E_SHARD') or '').strip()
+    if not 规格:
+        return 路径们
+    m = re.match(r'^(\d+)/(\d+)$', 规格)
+    if not m:
+        raise AssertionError('R159E_SHARD 必须是 i/n（如 1/3）：%r' % 规格)
+    片, 总数 = int(m.group(1)), int(m.group(2))
+    if not (1 <= 片 <= 总数 and 总数 >= 1):
+        raise AssertionError('R159E_SHARD 片号越界：%r' % 规格)
+    return [p for i, p in enumerate(路径们) if i % 总数 == 片 - 1]
+
+
+def _最慢文件们(输出, 取前=5):
+    """从 pytest `--durations=15` 输出解析单文件耗时，返回 [(文件, 秒), ...]。
+
+    超时报告必须能说清「是谁把预算吃掉了」，不能只丢一句 1800s。
+    """
+    累计 = {}
+    for 行 in (输出 or '').splitlines():
+        m = re.match(r'\s*(\d+\.\d+)s\s+(?:call|setup|teardown)\s+(\S+?::)', 行)
+        if m:
+            文件 = m.group(2).split('::', 1)[0].replace('\\', '/')
+            累计[文件] = 累计.get(文件, 0.0) + float(m.group(1))
+    return sorted(累计.items(), key=lambda kv: kv[1], reverse=True)[:取前]
+
+
+def _预算超时(模式, 路径们):
+    """子进程超时：优先 Σ(基线单文件预算)×1.5，其次平台兜底。
+
+    POSIX 实测 full 约 8 分钟；Windows 同参数 33 分钟（T-0795 卡面）。
+    兜底值按平台分：Windows 2700s，POSIX 1800s；都受 pytest 单例 3600s 上限约束。
+    """
+    基线 = _读基线() or {}
+    耗时 = 基线.get('单文件耗时_s') or {}
+    有预算 = [耗时.get(os.path.basename(p)) for p in 路径们]
+    if 有预算 and all(x is not None for x in 有预算):
+        预算 = max(60.0, sum(float(x) for x in 有预算) * 1.5)
+    else:
+        预算 = 2700.0 if os.name == 'nt' else 1800.0
+    if 模式 == 'full':
+        预算 = max(预算, 2400.0)
+    return int(min(3600.0, 预算))
+
+
 def _解析模式():
     """返回 (模式, 路径们或None)。模式 ∈ {'full', 'incremental', 'unarmed'}。"""
     if os.environ.get('R159E_FULL') == '1':
-        return 'full', _全量路径们()
+        return 'full', _分片(_全量路径们())
     基线 = _读基线()
     if 基线 is None:
         return 'unarmed', None
     文件们 = _增量文件集(基线, _枚举())
-    return 'incremental', [os.path.join('tests', f) for f in 文件们]
+    return 'incremental', _分片([os.path.join('tests', f) for f in 文件们])
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -407,18 +454,25 @@ def _跑子进程(路径们, 超时):
     junit路径 = os.path.join(临时目录, 'junit.xml')
     命令 = [sys.executable, '-m', 'pytest', '--runxfail', '-q',
             '-p', 'no:cacheprovider', '--timeout=300',
-            '--continue-on-collection-errors',
+            '--continue-on-collection-errors', '--durations=15',
             '--junitxml', junit路径]
     命令 += [p.replace('\\', '/') for p in 路径们]
-    命令 += ['-n', worker覆盖 or '1']
+    # 默认并发：POSIX 4（fb98 实测 full 约 8min）；Windows 1（R157-B 收口结论：
+    # 父层并发时原生腿真编译会被撞出假超时）。原生腿多时降到 1/2。
+    命令 += ['-n', worker覆盖 or ('4' if os.name != 'nt' else '1')]
     try:
         r = subprocess.run(命令, cwd=_REPO, env=子环境,
                            capture_output=True, timeout=超时)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as e:
         shutil.rmtree(临时目录, ignore_errors=True)
+        部分 = ((e.stdout or b'') + b'\n' + (e.stderr or b'')).decode('utf-8', 'replace')
+        慢 = _最慢文件们(部分)
+        慢文 = '\n'.join('  %s  %.1fs' % (f, s) for f, s in 慢) or '  （子进程未吐出 durations）'
         raise AssertionError(
-            '顶层全套门禁子进程超时（>%ds）——native 编译用例在负载下过慢？'
-            '按 R152-C2 纪律逐例提限，不许动全局。' % 超时)
+            '顶层全套门禁子进程超时（>%ds）——native 编译用例在负载下过慢？\n'
+            '最慢的 %d 个文件：\n%s\n'
+            '下一步：R159E_CHILD_WORKERS 降回 1，或 R159E_SHARD=i/n 分片跑；'
+            '按 R152-C2 纪律逐例提限，不许动全局。' % (超时, len(慢), 慢文))
     输出 = ((r.stdout or b'') + b'\n' + (r.stderr or b'')).decode('utf-8', 'replace')
     return r.returncode, 输出, junit路径, 临时目录
 
@@ -436,11 +490,12 @@ def _跑门禁(模式, 路径们, 落基线=None):
                 'import类红': [], '未登记合法失败': [], '僵尸欠账提示': [],
                 '存量import欠账在案': [], '说明': '增量集为空（无基线红、无新增文件）'}
 
-    超时 = 2400 if 模式 == 'full' else 1800
+    超时 = _预算超时(模式, 路径们)
     超时覆盖 = os.environ.get('R159E_TIMEOUT')
     if 超时覆盖:
         超时 = int(超时覆盖)
     rc, 输出, junit路径, 临时目录 = _跑子进程(路径们, 超时)
+    单文件耗时 = dict(_最慢文件们(输出, 取前=len(路径们) or 1))
     try:
         if rc not in (0, 1, 2, 5):
             raise AssertionError(
@@ -528,7 +583,7 @@ def _跑门禁(模式, 路径们, 落基线=None):
 
         # full 模式无论红绿先落基线（红态基线 = 欠账登记输入 + D 线对照表）
         if 落基线:
-            报告['基线落点'] = _写基线(模式, 路径们, 逐节点, 汇总)
+            报告['基线落点'] = _写基线(模式, 路径们, 逐节点, 汇总, 单文件耗时)
     finally:
         shutil.rmtree(临时目录, ignore_errors=True)
 
@@ -558,7 +613,7 @@ def _跑门禁(模式, 路径们, 落基线=None):
 # 门禁用例
 # ─────────────────────────────────────────────────────────────────────────────
 
-@pytest.mark.timeout(2700)
+@pytest.mark.timeout(3600)
 def test_顶层全套真跑_无新增红():
     """动态枚举顶层全部 test_*.py 真跑；import 类红，合法存量须登记欠账。"""
     模式, 路径们 = _解析模式()
@@ -681,7 +736,42 @@ def test_增量文件集有牙():
     assert _增量文件集({'文件清单': [], '节点结论': {}}, ['test_a.py']) == ['test_a.py']
 
 
-def test_反跑_注入假import必须转红():
+def test_分片有牙(monkeypatch):
+    """R159E_SHARD=i/n：各片互不重叠、合起来等于全量。"""
+    all_paths = ['tests/%d.py' % i for i in range(9)]
+    got = []
+    for i in range(1, 4):
+        monkeypatch.setenv('R159E_SHARD', '%d/3' % i)
+        片 = _分片(all_paths)
+        assert 片, '分片 %d/3 为空' % i
+        got.extend(片)
+    assert sorted(got) == all_paths
+    monkeypatch.setenv('R159E_SHARD', '4/3')
+    with pytest.raises(AssertionError):
+        _分片(all_paths)
+
+
+def test_预算超时有牙(monkeypatch, tmp_path):
+    """有基线耗时 → Σ×1.5；无基线 → 平台兜底，且不超过 3600。"""
+    基线 = tmp_path / 'b.json'
+    基线.write_text(json.dumps({
+        '节点结论': {}, '文件清单': ['a.py', 'b.py'],
+        '单文件耗时_s': {'a.py': 100.0, 'b.py': 200.0}}, ensure_ascii=False),
+        encoding='utf-8')
+    monkeypatch.setenv('R159E_BASELINE', str(基线))
+    assert _预算超时('incremental', ['tests/a.py', 'tests/b.py']) == 450
+    monkeypatch.setenv('R159E_BASELINE', str(tmp_path / '缺失.json'))
+    assert _预算超时('incremental', ['tests/a.py']) <= 3600
+
+
+def test_最慢文件解析有牙():
+    输出 = ('2.44s call     tests/x.py::test_a\n'
+            '1.20s call     tests/x.py::test_b\n'
+            '0.50s call     tests/y.py::test_c\n')
+    慢 = _最慢文件们(输出, 2)
+    assert [f for f, _ in 慢] == ['tests/x.py', 'tests/y.py']
+    assert 慢[0][1] == pytest.approx(3.64)
+    assert 慢[1][1] == pytest.approx(0.5)
     """端到端反跑：函数内 `from 节点网络 import 不存在的导出名字` → 门禁必须转红。
 
     ⚠️ 探针落 `_r159_scratch/e_反跑隔离/`（**不落 `tests/` 主扫描区**）：
