@@ -4308,6 +4308,10 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return self._create_bool_dv(cmp), 'dv'
             return self._create_bool_dv('false'), 'dv'
 
+        # T-0790：`取类型` 这条分支实际不可达——词法层把 `取类型` 切成
+        # IDENTIFIER(`取`) + KEYWORD(`类型`)，原生腿运行输出 `取 int`。
+        # 名字先留在注册表（docs/原生腿能力清单.json 与本方法体双向对账），
+        # 真实语义分歧登记在 docs/内置名×腿矩阵.json（issue T-0790，带到期日）。
         if name in ('取类型', 'type', '获取类型', 'typeof', '类型名', 'type_name', '类型'):
             if args:
                 obj_slot = self._store_dv(args[0])

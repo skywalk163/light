@@ -468,6 +468,14 @@ class PythonCodeGenerator:
             '集合': 'set',
             '布尔': 'bool',
             '类型': 'type',
+            # T-0790：补转译腿缺的「类型名」——原生腿 dv_get_type_name 返回
+            # Python 类型名（str/int/...），这里同口径对齐，避免用户从原生腿
+            # 迁到转译腿时踩「名称错误」。
+            '类型名': 'lambda x: type(x).__name__',
+            # T-0790：`取类型` 是历史别名。转译腿补上正确语义；原生腿的分支
+            # 因词法层把 `取类型` 切成 `取`+`类型` 而不可达（运行输出 `取 int`），
+            # 语义分歧登记在 docs/内置名×腿矩阵.json（issue T-0790，带到期日）。
+            '取类型': 'lambda x: type(x).__name__',
             '去重': 'lambda x: list(set(x))',
             # 数学函数补充（LLVM后端已有，Python后端补齐）
             '平方根': 'math.sqrt',
