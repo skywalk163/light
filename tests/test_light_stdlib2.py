@@ -1,13 +1,9 @@
 import sys
 import os
 
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-sys.path.insert(0, os.path.join(os.getcwd(), 'src'))
-
-from light_parser_v3 import LightParser
-from code_generator import PythonCodeGenerator
-
-parser = LightParser()
+# 不在导入期 os.chdir：那会改掉同进程里其他测试的相对路径假设（T-0786）。
+项目根 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(项目根, 'src'))
 
 # 测试: 不带括号的 arity=0 函数
 tests = [
@@ -31,24 +27,35 @@ tests = [
 """),
 ]
 
-for name, source in tests:
-    print(f"\n=== {name} ===")
-    gen = PythonCodeGenerator()
-    try:
-        ast = parser.parse(source) if name.split('(')[0] != tests[-1][0].split('(')[0] else LightParser().parse(source)
-        if name == "JSON 测试":
-            ast = LightParser().parse(source)
-        code = gen.generate(ast)
-        code_to_run = code + "\n\n主()\n"
-        result = __import__('subprocess').run(
-            [sys.executable, '-c', code_to_run],
-            capture_output=True, text=True, timeout=10
-        )
-        if result.stdout:
-            print("STDOUT:", result.stdout.strip())
-        if result.stderr:
-            print("STDERR:", result.stderr.strip())
-        if not result.stdout and not result.stderr:
-            print("(无输出)")
-    except Exception as e:
-        print(f"错误: {e}")
+
+def main():
+    """脚本式跑完 tests 里的每段源码（导入本模块不执行）。"""
+    import subprocess
+
+    from light_parser_v3 import LightParser
+    from code_generator import PythonCodeGenerator
+
+    parser = LightParser()
+    for name, source in tests:
+        print(f"\n=== {name} ===")
+        gen = PythonCodeGenerator()
+        try:
+            ast = LightParser().parse(source) if name == "JSON 测试" else parser.parse(source)
+            code = gen.generate(ast)
+            code_to_run = code + "\n\n主()\n"
+            result = subprocess.run(
+                [sys.executable, '-c', code_to_run],
+                capture_output=True, text=True, timeout=10, cwd=项目根,
+            )
+            if result.stdout:
+                print("STDOUT:", result.stdout.strip())
+            if result.stderr:
+                print("STDERR:", result.stderr.strip())
+            if not result.stdout and not result.stderr:
+                print("(无输出)")
+        except Exception as e:
+            print(f"错误: {e}")
+
+
+if __name__ == "__main__":
+    main()
