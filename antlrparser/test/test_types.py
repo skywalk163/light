@@ -39,7 +39,7 @@ def test_arithmetic_operators():
         source = f"定义结果等于{expr}。"
         parser = LightParser()
         module = parser.parse(source)
-        assert module is not None, f"解析失败: {source}"
+        assert isinstance(module, Module), f"解析失败: {source}"
         
         decl = module.statements[0]
         assert hasattr(decl, 'value'), f"缺少 value 属性: {source}"
@@ -75,7 +75,7 @@ def test_comparison_operators():
         source = f"定义_结果等于10{op_text}5。"
         parser = LightParser()
         module = parser.parse(source)
-        assert module is not None, f"解析失败: {source}"
+        assert isinstance(module, Module), f"解析失败: {source}"
         
         decl = module.statements[0]
         assert type(decl.value).__name__ == 'BinaryOp', f"期望 BinaryOp, 实际 {type(decl.value).__name__}: {source}"
@@ -101,7 +101,7 @@ def test_logical_operators():
         source = f"定义_结果等于{expr}。"
         parser = LightParser()
         module = parser.parse(source)
-        assert module is not None, f"解析失败: {source}"
+        assert isinstance(module, Module), f"解析失败: {source}"
         value = module.statements[0].value
         assert type(value).__name__ == expected_type, f"期望 {expected_type}: {source}"
         if expected_type == "BinaryOp":
@@ -112,7 +112,7 @@ def test_logical_operators():
     source = "定义_结果等于非真。"
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 非真"
+    assert isinstance(module, Module), "解析失败: 非真"
     value = module.statements[0].value
     assert type(value).__name__ == "UnaryOp", f"期望 UnaryOp, 实际 {type(value).__name__}"
     assert value.operator == "非", f"期望 '非', 实际 '{value.operator}'"
@@ -137,7 +137,7 @@ def test_parentheses_priority():
         source = f"定义_结果等于{expr}。"
         parser = LightParser()
         module = parser.parse(source)
-        assert module is not None, f"解析失败: {source}"
+        assert isinstance(module, Module), f"解析失败: {source}"
         value = module.statements[0].value
         assert type(value).__name__ == expected_type, f"期望 {expected_type}: {source}"
         if expected_type == "BinaryOp":
@@ -157,7 +157,7 @@ def test_string_literals():
     source = '定义_问候等于"你好世界"。'
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 双引号字符串"
+    assert isinstance(module, Module), "解析失败: 双引号字符串"
     value = module.statements[0].value
     assert type(value).__name__ == 'StringLiteral', f"期望 StringLiteral: {type(value).__name__}"
     assert value.value == "你好世界", f"期望 '你好世界', 实际 '{value.value}'"
@@ -167,7 +167,7 @@ def test_string_literals():
     source = "定义_英文等于'hello'。"
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 单引号字符串"
+    assert isinstance(module, Module), "解析失败: 单引号字符串"
     value = module.statements[0].value
     assert type(value).__name__ == 'StringLiteral'
     assert value.value == "hello", f"期望 'hello', 实际 '{value.value}'"
@@ -186,7 +186,7 @@ def test_list_literals():
     source = "定义_数字列等于【1, 2, 3】。"
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 列表"
+    assert isinstance(module, Module), "解析失败: 列表"
     value = module.statements[0].value
     assert type(value).__name__ == 'ListLiteral', f"期望 ListLiteral: {type(value).__name__}"
     assert len(value.elements) == 3, f"期望 3 个元素, 实际 {len(value.elements)}"
@@ -196,7 +196,7 @@ def test_list_literals():
     source = '定义_混合列等于【1, "你好", 真, 空】。'
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 混合列表"
+    assert isinstance(module, Module), "解析失败: 混合列表"
     value = module.statements[0].value
     assert type(value).__name__ == 'ListLiteral'
     assert len(value.elements) == 4, f"期望 4 个元素, 实际 {len(value.elements)}"
@@ -208,7 +208,7 @@ def test_list_literals():
     source = "定义_空列等于【】。"
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 空列表"
+    assert isinstance(module, Module), "解析失败: 空列表"
     value = module.statements[0].value
     assert type(value).__name__ == 'ListLiteral'
     assert len(value.elements) == 0, f"期望 0 个元素, 实际 {len(value.elements)}"
@@ -233,7 +233,7 @@ def test_boolean_null_literals():
         source = f"定义_结果等于{lit}。"
         parser = LightParser()
         module = parser.parse(source)
-        assert module is not None, f"解析失败: {source}"
+        assert isinstance(module, Module), f"解析失败: {source}"
         value = module.statements[0].value
         assert type(value).__name__ == expected_type, f"期望 {expected_type}: {source}"
         print(f"  [+] {lit:<8s} -> {expected_type}")
@@ -257,9 +257,9 @@ def test_complex_expressions():
         source = f"定义_复合等于{expr}。"
         parser = LightParser()
         module = parser.parse(source)
-        assert module is not None, f"解析失败: {source}"
+        assert isinstance(module, Module), f"解析失败: {source}"
         value = module.statements[0].value
-        assert value is not None, f"表达式为 None: {source}"
+        assert isinstance(value, BinaryOp), f"期望 BinaryOp: {type(value).__name__}: {source}"
         print(f"  [+] {desc:<15s}: {expr}")
     
     return True
@@ -275,7 +275,7 @@ def test_string_operations():
     source = '定义_结果等于"hello"加"world"。'
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 字符串拼接"
+    assert isinstance(module, Module), "解析失败: 字符串拼接"
     value = module.statements[0].value
     assert type(value).__name__ == 'BinaryOp', f"期望 BinaryOp: {type(value).__name__}"
     assert value.operator == '加', f"期望运算符 '加': {value.operator}"
@@ -287,7 +287,7 @@ def test_string_operations():
     source = '定义_结果等于"第一行\\n第二行"。'
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 转义 \\n"
+    assert isinstance(module, Module), "解析失败: 转义 \\n"
     value = module.statements[0].value
     assert value.value == "第一行\n第二行", f"\\n 转义错误: {repr(value.value)}"
     print(f"  [+] 转义 \\n: 正确解析为换行符")
@@ -296,7 +296,7 @@ def test_string_operations():
     source = '定义_结果等于"列1\\t列2"。'
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 转义 \\t"
+    assert isinstance(module, Module), "解析失败: 转义 \\t"
     value = module.statements[0].value
     assert value.value == "列1\t列2", f"\\t 转义错误: {repr(value.value)}"
     print(f"  [+] 转义 \\t: 正确解析为制表符")
@@ -305,7 +305,7 @@ def test_string_operations():
     source = '定义_x等于"反斜杠\\\\符号"。'
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 转义 \\\\"
+    assert isinstance(module, Module), "解析失败: 转义 \\\\"
     value = module.statements[0].value
     assert value.value == '反斜杠\\符号', f"\\\\ 转义错误: {repr(value.value)}"
     print(f"  [+] 转义 \\\\: 正确解析为单反斜杠")
@@ -314,7 +314,7 @@ def test_string_operations():
     source = '定义_x等于"带\\"引号"。'
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 转义 \\\""
+    assert isinstance(module, Module), "解析失败: 转义 \\\""
     value = module.statements[0].value
     assert value.value == '带"引号', f"\\\" 转义错误: {repr(value.value)}"
     print(f"  [+] 转义 \\\": 正确解析为双引号")
@@ -323,7 +323,7 @@ def test_string_operations():
     source = '定义_问候等于"你好"。定义_结果等于_问候加"，世界"。'
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 变量+字符串拼接"
+    assert isinstance(module, Module), "解析失败: 变量+字符串拼接"
     value = module.statements[1].value
     assert type(value).__name__ == 'BinaryOp'
     assert value.operator == '加', f"期望 '加': {value.operator}"
@@ -342,7 +342,7 @@ def test_list_operations():
     source = "定义_列等于【10, 20, 30】。定义_结果等于_列[0]。"
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 列表索引"
+    assert isinstance(module, Module), "解析失败: 列表索引"
     value = module.statements[1].value
     assert type(value).__name__ == 'IndexAccess', f"期望 IndexAccess: {type(value).__name__}"
     assert type(value.obj).__name__ == 'Identifier', f"期望 Identifier: {type(value.obj).__name__}"
@@ -354,7 +354,7 @@ def test_list_operations():
     source = "定义_列等于【10, 20, 30】。定义_结果等于_列之长度。"
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 属性访问"
+    assert isinstance(module, Module), "解析失败: 属性访问"
     value = module.statements[1].value
     assert type(value).__name__ == 'PropertyAccess', f"期望 PropertyAccess: {type(value).__name__}"
     assert value.property_name == '长度', f"属性名错误: {value.property_name}"
@@ -364,7 +364,7 @@ def test_list_operations():
     source = "定义_列等于【10, 20, 30】。定义_索引等于1。定义_结果等于_列[_索引]。"
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 变量索引"
+    assert isinstance(module, Module), "解析失败: 变量索引"
     value = module.statements[2].value
     assert type(value).__name__ == 'IndexAccess'
     assert type(value.index).__name__ == 'Identifier'
@@ -374,7 +374,7 @@ def test_list_operations():
     source = "定义_空列等于【】。"
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 空列表"
+    assert isinstance(module, Module), "解析失败: 空列表"
     value = module.statements[0].value
     assert type(value).__name__ == 'ListLiteral'
     assert len(value.elements) == 0, f"空列表元素数错误: {len(value.elements)}"
@@ -393,7 +393,7 @@ def test_unary_operations():
     source = "定义_结果等于-5。"
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: -5"
+    assert isinstance(module, Module), "解析失败: -5"
     value = module.statements[0].value
     assert type(value).__name__ == 'UnaryOp', f"期望 UnaryOp: {type(value).__name__}"
     assert value.operator == '-', f"期望 '-': {value.operator}"
@@ -403,7 +403,7 @@ def test_unary_operations():
     source = "定义_结果等于--5。"
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: --5"
+    assert isinstance(module, Module), "解析失败: --5"
     value = module.statements[0].value
     assert type(value).__name__ == 'UnaryOp'
     # 外层是第一个 -
@@ -416,7 +416,7 @@ def test_unary_operations():
     source = "定义_结果等于-3加5。"
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: -3加5"
+    assert isinstance(module, Module), "解析失败: -3加5"
     value = module.statements[0].value
     assert type(value).__name__ == 'BinaryOp', f"期望 BinaryOp: {type(value).__name__}"
     assert value.operator == '加'
@@ -436,7 +436,7 @@ def test_mixed_type_expressions():
     source = "定义_结果等于(10大于5)且(20小于30)。"
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 比较+逻辑"
+    assert isinstance(module, Module), "解析失败: 比较+逻辑"
     value = module.statements[0].value
     assert type(value).__name__ == 'BinaryOp'
     assert value.operator == '且'
@@ -446,7 +446,7 @@ def test_mixed_type_expressions():
     source = "定义_矩阵等于【【1, 2】, 【3, 4】】。定义_结果等于_矩阵[0][1]。"
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 嵌套索引"
+    assert isinstance(module, Module), "解析失败: 嵌套索引"
     # 第一个语句应是 ListLiteral 嵌套
     v0 = module.statements[0].value
     assert type(v0).__name__ == 'ListLiteral', f"期望 ListLiteral: {type(v0).__name__}"
@@ -465,9 +465,9 @@ def test_mixed_type_expressions():
     source = "定义_结果等于(3乘(4加5))大于(20减10)且非假。"
     parser = LightParser()
     module = parser.parse(source)
-    assert module is not None, "解析失败: 混合运算符链"
+    assert isinstance(module, Module), "解析失败: 混合运算符链"
     value = module.statements[0].value
-    assert value is not None
+    assert isinstance(value, BinaryOp), f"期望 BinaryOp: {type(value).__name__}"
     print(f"  [+] 混合运算符: (3*(4+5))>(20-10)且非假")
     
     return True

@@ -1,9 +1,8 @@
 {
   "version": 2,
   "note": "假测试门禁基线快照：本仓库当前的既有违规。新增即红；修好一批后重新生成并提交本文件。built_from_commit 是**生成基线时的 HEAD**，也就是携带本基线那个提交的父提交；若它在当前分支上不可达，说明基线是从被改写/丢弃的提交上生成的，必须重新生成。",
-  "built_from_commit": "58d63db76d72",
+  "built_from_commit": "a479fc348cd1",
   "scanned_root": ".",
-  "drift_note": "2026-11-18 基线漂移登记（CI #240 修复）：新增的 13 条全部来自 11-16 / 11-17 其他任务线并入 main 的存量测试（T-0378 tests/test_diagnostics_registry.py 5 条、T-0379 tests/test_patch_engine.py 4 条、stdlib 速查表门禁 02f45119 tests/unit/test_stdlib_doc_coverage.py 2 条、以及 tests/test_ai_check_json.py / tests/test_cli_json.py 各 1 条上界断言），本分支只改了 src/llvm、tests/unit 的 4 个用例与 CI 诊断脚本，未新增任何断言。断言本身不改（改断言糊过门禁才是造假），按门禁「存量只许减不许增、新增即红」的口径整表重生成基线 497→510 条并在此写明来源。",
   "categories": {
     "string-assert": "字符串断言式",
     "assertin-string": "unittest字符串断言",
@@ -27,54 +26,6 @@
       "text": "assert len(tokens) > 50, f\"自举分词结果太少: {len(tokens)}\""
     },
     {
-      "file": "antlrparser/test/test_controlflow.py",
-      "line": 137,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败\""
-    },
-    {
-      "file": "antlrparser/test/test_controlflow.py",
-      "line": 166,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败\""
-    },
-    {
-      "file": "antlrparser/test/test_controlflow.py",
-      "line": 169,
-      "cat": "not-none",
-      "text": "assert if_stmt.else_body is not None, \"缺少 else_body\""
-    },
-    {
-      "file": "antlrparser/test/test_controlflow.py",
-      "line": 195,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败\""
-    },
-    {
-      "file": "antlrparser/test/test_controlflow.py",
-      "line": 199,
-      "cat": "not-none",
-      "text": "assert if_stmt.else_body is not None, \"缺少 else_body\""
-    },
-    {
-      "file": "antlrparser/test/test_controlflow.py",
-      "line": 218,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败\""
-    },
-    {
-      "file": "antlrparser/test/test_controlflow.py",
-      "line": 243,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败\""
-    },
-    {
-      "file": "antlrparser/test/test_controlflow.py",
-      "line": 270,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败\""
-    },
-    {
       "file": "antlrparser/test/test_interpreter.py",
       "line": 530,
       "cat": "not-none",
@@ -87,186 +38,6 @@
       "text": "assert len(token_names) > 0"
     },
     {
-      "file": "antlrparser/test/test_types.py",
-      "line": 42,
-      "cat": "not-none",
-      "text": "assert module is not None, f\"解析失败: {source}\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 78,
-      "cat": "not-none",
-      "text": "assert module is not None, f\"解析失败: {source}\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 104,
-      "cat": "not-none",
-      "text": "assert module is not None, f\"解析失败: {source}\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 115,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 非真\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 140,
-      "cat": "not-none",
-      "text": "assert module is not None, f\"解析失败: {source}\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 160,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 双引号字符串\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 170,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 单引号字符串\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 189,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 列表\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 199,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 混合列表\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 211,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 空列表\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 236,
-      "cat": "not-none",
-      "text": "assert module is not None, f\"解析失败: {source}\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 260,
-      "cat": "not-none",
-      "text": "assert module is not None, f\"解析失败: {source}\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 262,
-      "cat": "not-none",
-      "text": "assert value is not None, f\"表达式为 None: {source}\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 278,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 字符串拼接\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 290,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 转义 \\\\n\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 299,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 转义 \\\\t\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 308,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 转义 \\\\\\\\\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 317,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 转义 \\\\\\\"\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 326,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 变量+字符串拼接\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 345,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 列表索引\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 357,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 属性访问\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 367,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 变量索引\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 377,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 空列表\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 396,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: -5\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 406,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: --5\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 419,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: -3加5\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 439,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 比较+逻辑\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 449,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 嵌套索引\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 468,
-      "cat": "not-none",
-      "text": "assert module is not None, \"解析失败: 混合运算符链\""
-    },
-    {
-      "file": "antlrparser/test/test_types.py",
-      "line": 470,
-      "cat": "not-none",
-      "text": "assert value is not None"
-    },
-    {
       "file": "bootstrap/release/bootstrap_compiler.py",
       "line": 144,
       "cat": "not-none",
@@ -274,7 +45,7 @@
     },
     {
       "file": "src/code_generator.py",
-      "line": 1635,
+      "line": 1807,
       "cat": "not-none",
       "text": "self._add_line(\"    assert _x is not None, \\\"尝试解包空值\\\"\")"
     },
@@ -549,78 +320,6 @@
       "text": "assert app._模板引擎 is not None"
     },
     {
-      "file": "tests/test_advanced_semantic.py",
-      "line": 30,
-      "cat": "not-none",
-      "text": "assert info is not None"
-    },
-    {
-      "file": "tests/test_advanced_semantic.py",
-      "line": 83,
-      "cat": "not-none",
-      "text": "assert result is not None"
-    },
-    {
-      "file": "tests/test_advanced_semantic.py",
-      "line": 88,
-      "cat": "not-none",
-      "text": "assert result is not None"
-    },
-    {
-      "file": "tests/test_advanced_semantic.py",
-      "line": 93,
-      "cat": "not-none",
-      "text": "assert result is not None"
-    },
-    {
-      "file": "tests/test_advanced_semantic.py",
-      "line": 98,
-      "cat": "not-none",
-      "text": "assert result is not None"
-    },
-    {
-      "file": "tests/test_advanced_semantic.py",
-      "line": 119,
-      "cat": "not-none",
-      "text": "assert semantic_type is not None"
-    },
-    {
-      "file": "tests/test_advanced_semantic.py",
-      "line": 131,
-      "cat": "not-none",
-      "text": "assert semantic_type is not None"
-    },
-    {
-      "file": "tests/test_advanced_semantic.py",
-      "line": 164,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_advanced_semantic.py",
-      "line": 182,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_advanced_semantic.py",
-      "line": 196,
-      "cat": "not-none",
-      "text": "assert result is not None"
-    },
-    {
-      "file": "tests/test_advanced_semantic.py",
-      "line": 205,
-      "cat": "not-none",
-      "text": "assert result is not None"
-    },
-    {
-      "file": "tests/test_advanced_semantic.py",
-      "line": 226,
-      "cat": "not-none",
-      "text": "assert semantic_type is not None"
-    },
-    {
       "file": "tests/test_agent_tools_light.py",
       "line": 603,
       "cat": "not-none",
@@ -748,93 +447,9 @@
     },
     {
       "file": "tests/test_e2e.py",
-      "line": 39,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_e2e.py",
       "line": 40,
       "cat": "lower-bound",
       "text": "assert len(python_code) > 0"
-    },
-    {
-      "file": "tests/test_e2e.py",
-      "line": 46,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_e2e.py",
-      "line": 58,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_e2e.py",
-      "line": 82,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_e2e.py",
-      "line": 89,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_e2e.py",
-      "line": 114,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_e2e.py",
-      "line": 121,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_e2e.py",
-      "line": 129,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_e2e.py",
-      "line": 153,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_e2e.py",
-      "line": 160,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_e2e.py",
-      "line": 184,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_e2e.py",
-      "line": 190,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_e2e.py",
-      "line": 249,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
-    },
-    {
-      "file": "tests/test_e2e.py",
-      "line": 255,
-      "cat": "not-none",
-      "text": "assert python_code is not None"
     },
     {
       "file": "tests/test_e2e_full_coverage.py",
@@ -2242,57 +1857,9 @@
     },
     {
       "file": "tests/test_type_checker_compiler_integration.py",
-      "line": 50,
-      "cat": "not-none",
-      "text": "assert inferencer is not None, \"类型推断器不应为 None\""
-    },
-    {
-      "file": "tests/test_type_checker_compiler_integration.py",
-      "line": 68,
-      "cat": "not-none",
-      "text": "assert inferencer is not None, \"NONE 级别也应返回 inferencer\""
-    },
-    {
-      "file": "tests/test_type_checker_compiler_integration.py",
-      "line": 86,
-      "cat": "not-none",
-      "text": "assert inferencer is not None, \"即使有类型错误，inferencer 也不应为 None\""
-    },
-    {
-      "file": "tests/test_type_checker_compiler_integration.py",
-      "line": 105,
-      "cat": "not-none",
-      "text": "assert inferencer is not None, \"签名级检查不应崩溃\""
-    },
-    {
-      "file": "tests/test_type_checker_compiler_integration.py",
-      "line": 120,
-      "cat": "not-none",
-      "text": "assert inferencer is not None, \"严格模式不应崩溃\""
-    },
-    {
-      "file": "tests/test_type_checker_compiler_integration.py",
-      "line": 144,
-      "cat": "not-none",
-      "text": "assert inferencer is not None, \"类型推断不应为空\""
-    },
-    {
-      "file": "tests/test_type_checker_compiler_integration.py",
-      "line": 146,
+      "line": 148,
       "cat": "lower-bound",
       "text": "assert len(type_cache) > 0, \"应该有一些推断结果\""
-    },
-    {
-      "file": "tests/test_type_checker_compiler_integration.py",
-      "line": 161,
-      "cat": "not-none",
-      "text": "assert inferencer is not None, \"类型推断不应崩溃\""
-    },
-    {
-      "file": "tests/test_type_checker_compiler_integration.py",
-      "line": 185,
-      "cat": "not-none",
-      "text": "assert inferencer is not None, \"泛型段落编译不应崩溃\""
     },
     {
       "file": "tests/test_type_system_v4_2.py",
@@ -2319,6 +1886,12 @@
       "text": "assert t is not None, \"嵌套泛型不应返回 None\""
     },
     {
+      "file": "tests/unit/test_CI门禁有牙.py",
+      "line": 251,
+      "cat": "lower-bound",
+      "text": "assert len(entries) >= 45, \"台账条目数异常减少，先确认不是误删\""
+    },
+    {
       "file": "tests/unit/test_LH05_用户参数.py",
       "line": 51,
       "cat": "lower-bound",
@@ -2338,13 +1911,13 @@
     },
     {
       "file": "tests/unit/test_R157_顶层xfail门禁.py",
-      "line": 537,
+      "line": 503,
       "cat": "lower-bound",
       "text": "assert len(枚举['声明式节点']) >= 1, '声明式 xfail 枚举为空'"
     },
     {
       "file": "tests/unit/test_R157_顶层xfail门禁.py",
-      "line": 538,
+      "line": 504,
       "cat": "lower-bound",
       "text": "assert len(枚举['命令式节点']) >= 1, '命令式 xfail 枚举为空'"
     },
@@ -2842,19 +2415,19 @@
     },
     {
       "file": "tests/unit/test_llvm_bytes_split.py",
-      "line": 78,
+      "line": 77,
       "cat": "lower-bound",
       "text": "assert len(ir) > 1000, f'{名称}：IR 短得不像真产物（{len(ir)} 字符）'"
     },
     {
       "file": "tests/unit/test_llvm_bytes_split.py",
-      "line": 80,
+      "line": 79,
       "cat": "string-assert",
       "text": "assert 'dv_bytes_split' in ir, \\"
     },
     {
       "file": "tests/unit/test_llvm_bytes_split.py",
-      "line": 94,
+      "line": 93,
       "cat": "string-assert",
       "text": "assert 'dv_bytes_split' in ir, '字节缓冲.light 的 IR 里没看到 dv_bytes_split'"
     },
@@ -3073,6 +2646,13 @@
       "line": 55,
       "cat": "not-none",
       "text": "assert start is not None, 'test_pure_light_hook.py 缺少 _KNOWN_MAGIC_FINAL 名单'"
+    },
+    {
+      "file": "tools/ci/gen_builtin_leg_matrix.py",
+      "line": 108,
+      "cat": "not-none",
+      "text": "assert start is not None, f'找不到 {_NATIVE_METHOD}'"
     }
-  ]
+  ],
+  "drift_note": "T-0794：510→440（-70）。清零 top5 的 not-none 72 条，其中 1 条因合并重复断言实际 -71；另 2 条为 T-0790 落地带来的存量（tests/unit/test_CI门禁有牙.py 的 len>=45、tools/ci/gen_builtin_leg_matrix.py 的 start is not None），已在当前 main 上如实计入，不是本卡新增。"
 }

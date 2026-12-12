@@ -14,6 +14,8 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src'))
 
+from type_inferencer import TypeInferencer
+
 
 def _compile_and_check(source, level):
     """Helper: 编译并运行类型检查"""
@@ -47,7 +49,7 @@ def test_compiler_type_check_basic():
 段落 主()
 """
     compiler, inferencer, our_ast = _compile_and_check(source, TypeCheckLevel.EXPRESSION)
-    assert inferencer is not None, "类型推断器不应为 None"
+    assert isinstance(inferencer, TypeInferencer), "类型推断器不应为 None"
     print("  [PASS] test_compiler_type_check_basic")
 
 
@@ -65,7 +67,7 @@ def test_compiler_type_check_no_level():
 段落 主()
 """
     compiler, inferencer, our_ast = _compile_and_check(source, TypeCheckLevel.NONE)
-    assert inferencer is not None, "NONE 级别也应返回 inferencer"
+    assert isinstance(inferencer, TypeInferencer), "NONE 级别也应返回 inferencer"
     print("  [PASS] test_compiler_type_check_no_level")
 
 
@@ -83,7 +85,7 @@ def test_compiler_type_check_with_errors():
 段落 主()
 """
     compiler, inferencer, our_ast = _compile_and_check(source, TypeCheckLevel.VARIABLE)
-    assert inferencer is not None, "即使有类型错误，inferencer 也不应为 None"
+    assert isinstance(inferencer, TypeInferencer), "即使有类型错误，inferencer 也不应为 None"
     print("  [PASS] test_compiler_type_check_with_errors")
 
 
@@ -102,7 +104,7 @@ def test_file_directives_signature_level():
     返回 a + b
 """
     compiler, inferencer, our_ast = _compile_and_check(source, TypeCheckLevel.SIGNATURE)
-    assert inferencer is not None, "签名级检查不应崩溃"
+    assert isinstance(inferencer, TypeInferencer), "签名级检查不应崩溃"
     print("  [PASS] test_file_directives_signature_level")
 
 
@@ -117,7 +119,7 @@ def test_file_directives_strict_mode():
     返回 a + b
 """
     compiler, inferencer, our_ast = _compile_and_check(source, TypeCheckLevel.SIGNATURE)
-    assert inferencer is not None, "严格模式不应崩溃"
+    assert isinstance(inferencer, TypeInferencer), "严格模式不应崩溃"
     print("  [PASS] test_file_directives_strict_mode")
 
 
@@ -141,7 +143,7 @@ def test_compiler_type_inference():
 段落 主()
 """
     compiler, inferencer, our_ast = _compile_and_check(source, TypeCheckLevel.EXPRESSION)
-    assert inferencer is not None, "类型推断不应为空"
+    assert isinstance(inferencer, TypeInferencer), "类型推断不应为空"
     type_cache = inferencer.get_type_cache()
     assert len(type_cache) > 0, "应该有一些推断结果"
     print(f"  [PASS] test_compiler_type_inference - {len(type_cache)} cached types")
@@ -158,7 +160,7 @@ def test_compiler_type_inference_error_collection():
 段落 主()
 """
     compiler, inferencer, our_ast = _compile_and_check(source, TypeCheckLevel.VARIABLE)
-    assert inferencer is not None, "类型推断不应崩溃"
+    assert isinstance(inferencer, TypeInferencer), "类型推断不应崩溃"
     print("  [PASS] test_compiler_type_inference_error_collection")
 
 
@@ -182,7 +184,7 @@ def test_compiler_generic_segment():
 段落 主()
 """
     compiler, inferencer, our_ast = _compile_and_check(source, TypeCheckLevel.EXPRESSION)
-    assert inferencer is not None, "泛型段落编译不应崩溃"
+    assert isinstance(inferencer, TypeInferencer), "泛型段落编译不应崩溃"
     print("  [PASS] test_compiler_generic_segment")
 
 
