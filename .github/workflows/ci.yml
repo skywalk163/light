@@ -346,7 +346,7 @@ jobs:
           python tools/ci/assert_quality.py --root .
 
       # T-0860：xfail 欠账门禁——每个**无条件**声明式 xfail 必须带 (issue, 到期日)。
-      # 纯静态（毫秒级，不跑任何用例），只在 Linux 跑一份，硬判、不加 || true。
+      # 纯静态（毫秒级，不跑任何用例），只在 Linux 跑一份，硬判、不加放行兜底。
       # 条件式 xfail（`xfail(<环境分叉条件>)`，体内 8 处）与命令式 pytest.xfail()
       # （R160/R161 运行时条件跳出）只统计、不判红，口径见 tools/ci/xfail_debt.py。
       # `--apply`（过期条目 strict=False → strict=True）是维护者手动工具，CI 里只跑 --check。

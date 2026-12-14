@@ -133,7 +133,12 @@ def _跑一条探针(tmp_path, 文件名, 内容, 方法=None):
     # （rc=5 的原始输出见 CI run 44274101869 全量测试 (3.13)）。这不是接线坏了，
     # 是外层 CI 的筛选口径漏进了子会话。其余 addopts 已用 `-o addopts=` 清空，
     # 但环境变量不受 `-o` 管，只能在这里显式剔除。
-    env = {k: v for k, v in os.environ.items() if k != "PYTEST_ADDOPTS"}
+    # 子进程只带最小环境：全量跑时外层用例会往 os.environ 里塞 PYTHONPATH /
+    # PYTEST_XDIST_WORKER 等（xdist worker 自带），原样继承会让子 pytest 的
+    # 收集阶段吃到外层污染（T-0851 全量实测：本用例偶发「红得不是超时」）。
+    # 只留 PATH/HOME 一类基础设施变量，PYTEST_ADDOPTS 由此一并剔除。
+    _可继承 = ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "SYSTEMROOT", "TEMP", "TMP")
+    env = {k: v for k, v in os.environ.items() if k in _可继承}
     env["LIGHT_SLOW_TIMEOUT"] = "600"
     p = subprocess.run(
         [sys.executable, "-m", "pytest", str(目标), "-q", "-p", "no:cacheprovider",
@@ -146,6 +151,7 @@ def _跑一条探针(tmp_path, 文件名, 内容, 方法=None):
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
+@pytest.mark.timeout(300)
 @pytest.mark.parametrize("方法", _方法们())
 def test_标slow的用例能活过全局1秒超时(tmp_path, 方法):
     """正向：slow 用例拿到 600s（marker 压过命令行的 --timeout=1），必须全绿。"""
@@ -154,6 +160,7 @@ def test_标slow的用例能活过全局1秒超时(tmp_path, 方法):
     assert "1 passed" in 文本, f"期望 1 passed：\n{文本[-3000:]}"
 
 
+@pytest.mark.timeout(300)
 @pytest.mark.parametrize("方法", _方法们())
 def test_没标slow的用例仍被全局1秒掐红(tmp_path, 方法):
     """反向：没标 slow 的用例不受提限影响，1s 就该红。

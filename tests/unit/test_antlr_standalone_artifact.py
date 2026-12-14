@@ -89,7 +89,7 @@ class TestAntlrArtifactStandalone(unittest.TestCase):
         strict=True,
         reason='ANTLR 腿语法（antlrparser/LightLangParser.g4）尚未同步 T-0793 规范写法'
                '（缩进块 / `设 名: 类型 = 值`），examples/hello.light 编译仍解析失败；'
-               '修复需改 antlrparser/，不在 T-0851 允许路径内，待新开卡。'
+               '修复需改 antlrparser/，不在 T-0851 允许路径内，待新开卡；到期 2027-03-31。'
                '语法补齐后本用例会 XPASS 转红，届时删掉本 mark 即可。')
     def test_规范示例hello_light已被antlr腿支持(self):
         """缺口探针：T-0793 之后 `examples/hello.light` 必须能被 antlr 腿编译。"""
