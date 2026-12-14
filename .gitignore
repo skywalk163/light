@@ -83,6 +83,11 @@ docs/generated/
 
 # 本地注册表数据
 registry/
+# T-0856：`registry/registry.json` 是随仓发布的包清单（已跟踪），不能整目录忽略；
+# 否则 `git add -A -- registry/registry.json` 会按「路径被忽略」失败（已跟踪文件同样中招）。
+!registry/
+registry/*
+!registry/registry.json
 
 # 崩溃报告
 nuitka-crash-report.xml
