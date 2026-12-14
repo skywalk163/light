@@ -4,6 +4,29 @@
 
 光明是一门**中文编程语言**，我们的社区也秉承中文友善的理念。这份指南完全用中文编写，希望能帮助每一位中文开发者轻松上手，参与到开源贡献中来。
 
+## 提交前自查（先看这一节）
+
+推之前先在本地跑一遍核心门禁，别把「推上去才在 CI 长红」的往返留给自己：
+
+```bash
+make ci-check        # 默认档，约 2~3 分钟：断言质量 / 文档数字 / 文档示例 strict / 诊断码单一源 / 收集完整性
+make ci-check-doc    # 只查文档（改 docs 时足够，30 秒内）
+make ci-check-full   # 全量档：默认档 + tests/unit，合入前跑（约 20 分钟）
+```
+
+每一条失败都会打印「哪一项 + 命令 + 原始输出（含 `文件:行`）+ 修法」，照着改即可；
+没装 make 也可以直接 `sh scripts/ci_check.sh`。
+
+一次性把 pre-push 钩子接上（地板清单 + 断言质量 + 凭证防泄露）：
+
+```bash
+make install-hooks   # 等价于 git config core.hooksPath tools/ci/hooks
+git config --get core.hooksPath   # 应输出 tools/ci/hooks
+```
+
+装了之后 `git push` 会先跑这几道门禁；确实要跳过某次推送时用 `git push --no-verify`，
+但请在下一次推送前补跑 `make ci-check`。
+
 ## 你可以贡献什么？
 
 - 🐛 **报告 Bug** — 发现编译器或工具的问题，告诉我们
@@ -506,9 +529,18 @@ python -m pytest tests/ -v
 git add 你修改的文件
 git commit -m "feat: 简单说明你做了什么"
 
-# 推送到你的 GitHub 仓库
+# 推送到你的 GitHub 仓库（feature 分支照常 push 到自己的 fork/origin）
 git push origin feature/你的功能名称
 ```
+
+合入 main 后要同步三个远端时，用脚本，不要手敲一串 `git push`：
+
+```bash
+./scripts/sync_remotes.sh --dry-run   # 先看计划
+./scripts/sync_remotes.sh             # origin → gitcode → github，每个都复核 SHA
+```
+
+脚本拒绝脏工作树、拒绝非 main（用 `--branch` 例外），分叉时停手给指引，永不 force push。
 
 然后去 GitHub 上你的仓库页面，点击 **Compare & pull request** 按钮，填写 PR 信息：
 

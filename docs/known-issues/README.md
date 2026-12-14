@@ -79,3 +79,30 @@
 - 死代码侧同理：`.flake8` 仍 ignore 三码（存量 316 条），但 `tools/ci/dead_code.py --check`
   用 `--isolated` 绕过配置采集，按 `dead_code_baseline.json` 做只许减不许增的棘轮，CI 硬判。
   **刷基线不是修法**：先看 `--explain`，能删就删，真有意保留的写 `# noqa: F401` 并注明理由。
+
+## KI-T0877-01 · 本机 SIGALRM 不打断 `time.sleep`，pytest-timeout 的 signal 法在这台机器上是"哑的"
+
+- **现象**：`tests/unit/test_T0390_slow超时接线.py::test_没标slow的用例仍被全局1秒掐红`
+  在 macOS 上恒红：探针 sleep 2.5s、全局 `-o timeout=1`，却整段跑完还 `1 passed`。
+- **根因**：pytest-timeout 2.5.0 在 darwin 上默认 `signal` 法；本机 CPython 3.14.7
+  （杜宝沙盒构建）**SIGALRM 投递不打断 `time.sleep`**，`setitimer(ITIMER_REAL, 1.0)`
+  之后仍然睡满 3s。不是插件配错，也不是接线坏了——`-o timeout_method=thread` 正常触发。
+- **现状**：探针按「本机真能用的方法」参数化（`_信号法可用()` 起 0.2s 真探针探测，
+  不按平台名猜），macOS 走 thread 变体、Linux 走 signal+thread 两种；判据
+  （slow 提限、非 slow 仍被掐）一条没放松。
+- **注意**：本机**任何**依赖 signal 法超时的机制都可能是哑的（含 `--timeout=` 的默认
+  行为、`pytest-timeout` 对卡死快用例的保护）。要看超时真生效，显式加
+  `-o timeout_method=thread`。这属于环境缺陷，不属编译链。
+
+## KI-T0877-02 · `secret_prescan --pre-push` 在「推 main 且远端无该分支」时基线等于自己 → 漏扫
+
+- **现象**：`grep 'ghp_'` 明明在仓里，`python tools/ci/secret_prescan.py --pre-push`
+  打印「干净」rc=0；对应 `tests/unit/test_R148_凭证防泄露.py::test_pre_push_mode_blocks_secret` 红。
+- **根因**：`_new_branch_base()` 在 `remote_oid` 全 0 时用
+  `merge-base(local_oid, refs/heads/main)` 当基线。被推的就是 main 时
+  `merge-base == local_oid`，`git diff --name-only <oid> <oid>` 为空 → 一个文件都不扫。
+- **修法**：基线候选排除被推的 ref 自己；`merge-base == local_oid` 时继续找，全不行
+  才回退空树（`4b825dc…`）。「见文件就拦」那种过度收紧不做，`clean_passes` 仍 rc=0。
+- **教训**：「diff 为空」和「确实干净」在 hook 里长得一样。凡是拿 merge-base 当基线的地方，
+  都要显式断言 `base != 被比对的那个 oid`。
+

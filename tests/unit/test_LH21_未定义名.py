@@ -248,7 +248,10 @@ def test_doc_builtin_table_names_all_valid():
     """文档里每个内置函数名，要么在真实清单里，要么是已知文档错误。"""
     assert os.path.exists(DOC), f'文档缺失：{DOC}'
     doc_names = _doc_builtin_table_names()
-    assert '打印' in doc_names, '解析文档表失败：应能取到 打印'
+    # T-0793：文档表主名已从 `打印` 改为规范主形式 `印`；`打印` 只作别名保留。
+    assert '印' in doc_names, '解析文档表失败：应能取到 印'
+    if '打印' in doc_names:
+        assert '印' in doc_names, '别名 `打印` 进了文档表时必须同时有主形式 `印`'
     real = builtin_names()
     for name in sorted(doc_names):
         assert (name in real) or (name in KNOWN_DOC_ERRORS), \

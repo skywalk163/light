@@ -1,0 +1,117 @@
+# HTTP客户端 —— 光明实现（Light 逻辑 + Python urllib 底座）
+# 只用「引 Python」拿 urllib/socket 的网络原语；参数校验、JSON 便捷方法、
+# 错误归一（{"成功": 真/假, "状态码": n, "错误": 文本}）都在光明层。
+# 公开接口：GET / POST / 请求 / 请求JSON / 获取状态码 / 获取响应头 / 获取文本 / 获取错误
+# 全部段都不向外抛 Python 异常：连接失败、超时、非 2xx 都返回统一字典。
+
+引 Python:
+    import json as _json
+    import socket as _socket
+    import urllib.error as _urlerr
+    import urllib.request as _urlreq
+
+    def http字节(值):
+        if isinstance(值, bytes):
+            return 值
+        return str(值).encode("utf-8")
+
+    def http小写(值):
+        return str(值).lower()
+
+    def http请求(方法, URL, 头, 体, 超时):
+        请求 = _urlreq.Request(URL, data=体, method=方法)
+        请求.add_header("User-Agent", "LightLang/1.0")
+        请求.add_header("Accept", "*/*")
+        for 名, 值 in (头 or {}).items():
+            请求.add_header(str(名), str(值))
+        try:
+            响应 = _urlreq.urlopen(请求, timeout=float(超时))
+            状态 = 响应.status
+            文本 = 响应.read().decode(响应.headers.get_content_charset() or "utf-8", "replace")
+            return {"成功": True, "状态码": 状态, "文本": 文本,
+                    "响应头": dict(响应.headers.items()), "URL": URL,
+                    "二进制": None, "错误": None}
+        except _urlerr.HTTPError as 错:
+            文本 = 错.read().decode("utf-8", "replace") if 错.fp is not None else ""
+            return {"成功": False, "状态码": 错.code, "文本": 文本,
+                    "响应头": dict(错.headers.items() if 错.headers else {}),
+                    "URL": URL, "二进制": None,
+                    "错误": "HTTP " + str(错.code)}
+        except _socket.timeout:
+            return {"成功": False, "状态码": None, "文本": "", "响应头": {},
+                    "URL": URL, "二进制": None, "错误": "请求超时"}
+        except Exception as 错:
+            return {"成功": False, "状态码": None, "文本": "", "响应头": {},
+                    "URL": URL, "二进制": None,
+                    "错误": type(错).__name__ + ": " + str(错)}
+结束引
+
+段 GET 接收 URL, 请求头=空, 超时=30:
+  """GET 请求。返回 {"成功": 真, "状态码": 200, "文本": ...}；网络错误时 成功=假。"""
+  若 URL == "" 则:
+    返回 {"成功": 假, "状态码": 空, "文本": "", "错误": "URL 不能为空"}
+  若 超时 <= 0 则:
+    返回 {"成功": 假, "状态码": 空, "文本": "", "错误": "超时必须大于 0"}
+  试:
+    返回 http请求("GET", URL, 请求头, 空, 超时)
+  捕 错误:
+    返回 {"成功": 假, "状态码": 空, "文本": "", "错误": 转字符串(错误)}
+
+段 POST 接收 URL, 数据=空, 请求头=空, 超时=30:
+  """POST。数据 可为字符串/字节/字典（字典自动转 JSON）。"""
+  若 URL == "" 则:
+    返回 {"成功": 假, "状态码": 空, "文本": "", "错误": "URL 不能为空"}
+  设 头: 字典 = 请求头 或 {}
+  设 体: 任意 = 空
+  若 是字典(数据) 则:
+    体 为 http字节(序列化JSON(数据))
+    头["Content-Type"] 为 "application/json; charset=utf-8"
+  否:
+    若 数据 == 空 则:
+      体 为 b""
+    否:
+      若 是字符串(数据) 则:
+        体 为 http字节(数据)
+      否:
+        体 为 数据
+  试:
+    返回 http请求("POST", URL, 头, 体, 超时)
+  捕 错误:
+    返回 {"成功": 假, "状态码": 空, "文本": "", "错误": 转字符串(错误)}
+
+段 请求JSON 接收 方法, URL, 数据=空, 请求头=空, 超时=30:
+  """发请求并把响应体解析成 JSON；非 2xx 或解析失败时 成功=假，附原始 文本。"""
+  设 结果: 字典 = GET(URL, 请求头, 超时)
+  若 方法 == "POST" 则:
+    结果 为 POST(URL, 数据, 请求头, 超时)
+  若 结果["成功"] == 假 则:
+    返回 结果
+  试:
+    结果["JSON"] 为 解析JSON(结果["文本"])
+    返回 结果
+  捕 错误:
+    返回 {"成功": 假, "状态码": 结果["状态码"], "文本": 结果["文本"],
+          "错误": "响应不是合法 JSON: " + 转字符串(错误)}
+
+段 获取状态码 接收 结果:
+  """取状态码；网络错误时为 空。"""
+  返回 结果["状态码"]
+
+段 获取响应头 接收 结果, 名称:
+  """按名字取响应头（大小写不敏感）；缺失返回 空。"""
+  设 头: 字典 = 结果["响应头"] 或 {}
+  设 小写名: 文本 = http小写(名称)
+  遍 名 于 头:
+    若 http小写(名) == 小写名 则:
+      返回 头[名]
+  返回 空
+
+段 获取文本 接收 结果:
+  """取响应体文本（已按 charset 解码）。"""
+  返回 结果["文本"] 或 ""
+
+段 获取错误 接收 结果:
+  """取错误描述；成功时为 空。"""
+  返回 结果["错误"]
+
+出 GET, POST, 请求JSON, 获取状态码, 获取响应头, 获取文本, 获取错误

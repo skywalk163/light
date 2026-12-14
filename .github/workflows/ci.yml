@@ -357,7 +357,7 @@ jobs:
           python tools/ci/dead_code.py --check
 
       # T-0860：xfail 欠账门禁——每个**无条件**声明式 xfail 必须带 (issue, 到期日)。
-      # 纯静态（毫秒级，不跑任何用例），只在 Linux 跑一份，硬判、不加 || true。
+      # 纯静态（毫秒级，不跑任何用例），只在 Linux 跑一份，硬判、不加放行兜底。
       # 条件式 xfail（`xfail(<环境分叉条件>)`，体内 8 处）与命令式 pytest.xfail()
       # （R160/R161 运行时条件跳出）只统计、不判红，口径见 tools/ci/xfail_debt.py。
       # `--apply`（过期条目 strict=False → strict=True）是维护者手动工具，CI 里只跑 --check。
@@ -365,6 +365,14 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           python tools/ci/xfail_debt.py --check
+
+      # T-0861：文档数字单一源门禁——README/AGENTS/llms.txt/STDLIB_REFERENCE/STATUS 与
+      # ROADMAP/自举率报告/工程纪律/原生腿就绪度，凡引用「可跑/可编/自举率/影子数」的
+      # **当前值**必须与 tools/ci/*_baseline.json 一致；纯文本比对，毫秒级，硬判。
+      - name: 文档数字单一源门禁
+        if: runner.os == 'Linux'
+        run: |
+          python tools/ci/doc_numbers.py --check
 
       # R141-B：能力清单/矩阵产物新鲜度门禁——「改了 codegen 忘记重生成」在 CI 里自动红。
       # 两个 gen 脚本的 --check 用当前源码重算并与落盘产物比对**语义内容**
@@ -380,6 +388,32 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           python tools/ci/bootstrap_rate.py --root .
+
+      # T-0861（口径收敛·方案 A）：把「核心四文件 70% 硬门」也接到 GitHub 镜像副本。
+      # 此前只有 .gitea 权威副本有这道门，.github 侧完全没有——同一仓库两套覆盖率口径，
+      # 一套 4 文件/70%（硬判）在 gitea，一套全仓/25%（quality-gate.yml，弱判）在 GitHub，
+      # 读者无法判断哪个是准。现在判据唯一：scripts/check_coverage.py + CORE_FILES 四文件。
+      # quality-gate.yml 的 25% 全仓门降级为「大盘背景参考」，见该文件注释。
+      # 测试选择与 gitea 逐步一致（12 文件 / 218 用例，去掉 -n 以保证 coverage 采得到行）。
+      - name: 覆盖率门禁（核心四文件·70% 硬门槛）
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: |
+          python -m pip install coverage || \
+            python -m pip install --index-url https://pypi.org/simple coverage
+          python -m coverage erase
+          python -m coverage run -m pytest -q -o addopts="--tb=short --timeout=60" \
+            tests/test_lexer.py tests/test_parser.py tests/test_codegen.py \
+            tests/test_core_coverage.py tests/test_c3_parser_codegen.py \
+            tests/test_incremental_compiler.py \
+            tests/test_type_checker_compiler_integration.py tests/test_level6_lexer.py \
+            tests/integration/test_compiler_pipeline.py \
+            tests/integration/test_optimizer_integration.py \
+            tests/integration/test_stdlib.py tests/unit/test_bootstrap_compiler.py \
+            || true
+          test -f .coverage
+          python -m coverage json -o coverage.json
+          python scripts/check_coverage.py --coverage-json coverage.json --min 70
 
       # E7（第七轮 M20）：两道新度量门禁，与 .gitea 权威副本逐字对齐。
       # 纯静态扫描（不 import、不编译任何 .light），秒级；只在 Linux 跑一份，

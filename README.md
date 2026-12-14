@@ -19,7 +19,9 @@
 
 **光明**是一门基于中文的编程语言，采用中文关键字与**分层语法架构**（L0–L7），借鉴中文"3000 常用字覆盖各学科"的思路：**30 个 L0 核心字**做稳定内核，L1（白话体）让青少年快速入门，L2（文言体）支撑商用大项目，L3 内嵌 SQL/正则/数学 DSL，L4 引用 Python/C/Go/MoonBit 等现有生态，L5 异常处理与模块系统，L6 无空格分词与纯缩进语法，L7 类型注解系统。
 
-> **术语澄清（2026-08-29）**：L0–L7 是**语法层级（文体与方言）**，
+> **术语澄清（2026-08-29 / T-0854 订正）**：L0–L7 是**语法层级（文体与方言）**；
+> 「文体」不是运行时开关——`# 文体: 文言` 只是约定性注释，编译器不解析，
+> L2 的实际差异是关键字别名与类型标注语法（可混用），
 > **不是**编译器内部分层（词法/语法/编译）。编译器分层见
 > [docs/architecture.md](docs/architecture.md)：5 段前端 + 代码生成 + 三后端。
 > 本文下方「v4.0 五层语法架构」讲的是 L0–L4 这一组教学与工程分级，
@@ -862,6 +864,20 @@ python -m pytest tests/ -v
 ```
 
 ### 推送与远端同步（含代理绕过）
+
+常规同步：**`./scripts/sync_remotes.sh`**（固定顺序 origin(gitea) → gitcode → github；
+每个远端推完立刻 `git ls-remote` 复核 SHA，不轻信 `git push` 退出码；任一步失败立即停；
+分叉一律停手并打印合入指引，永不 force push；脏工作树 / 非 main 直接拒绝）。
+
+```bash
+./scripts/sync_remotes.sh                    # 三远端全推
+./scripts/sync_remotes.sh --dry-run          # 只打印计划，不执行
+./scripts/sync_remotes.sh --remote github    # 只推一个
+./scripts/sync_remotes.sh --branch dev       # 非 main 分支
+```
+
+脚本会自动探测 `credential.helper=helper-selector` 并切到 GCM 直连（Linux 上不触发）。
+**下面的手工绕法只在脚本报错时参考**（脚本的报错里会指回这一节）：
 
 本仓有多个远端（gitea / github / gitcode / origin 本地镜像），推送时有两个已知的本地坑：
 
