@@ -137,6 +137,14 @@ jobs:
         run: |
           pytest tests/e2e/ -v --tb=short --cov=src --cov-report=term --cov-append --cov-report=xml:coverage-e2e.xml
 
+      # T-0861 口径收敛说明（必须与 ci.yml 的「覆盖率门禁（核心四文件·70% 硬门槛）」合读）：
+      # `continue-on-error: true` 是**刻意保留**的，不是漏配：
+      # ① 本 workflow 是 OS×Python 矩阵，macOS/Windows 有已知平台红（T0390 的
+      #    `-o timeout=1` 默认 signal 法不触发、R148 pre-push 在 `git init` 默认 main 时漏扫），
+      #    硬判会让 12 份矩阵长期全红，把真红埋进噪声；
+      # ② 真判据不在本 workflow：Linux 单份硬门在 .github/workflows/ci.yml
+      #    （断言质量 / 文档数字 / 核心四文件覆盖率 70%），权威副本在 .gitea/workflows/ci.yml。
+      # 因此本步退出码只当信号、不当判据；下方覆盖率步骤仍保持「报告缺失即判红」，不许 || true。
       - name: 运行全量 pytest
         continue-on-error: true
         run: |
@@ -154,7 +162,11 @@ jobs:
           name: quality-gate-full-test-debug-${{ matrix.python-version }}
           path: pytest_full_output.txt
 
-      - name: 检查测试覆盖率（不低于 25%）
+      # 口径（T-0861 收敛后）：本步 = 全仓大盘背景参考（coverage-full.xml line-rate ≥ 25%），
+      # **不是**核心链路判据。核心四文件（lexer/light_parser_v3/compiler/code_generator）
+      # 的行覆盖判据唯一一份在 `scripts/check_coverage.py --min 70`，由 ci.yml 覆盖率步骤调用。
+      # 两边分母不同（全仓 vs 4 文件），不要拿 25% 去解释 70% 的红。
+      - name: 检查测试覆盖率（全仓大盘参考·不低于 25%）
         run: |
           # 合并期修：原来这里是 `except Exception: print('无法解析...跳过'); sys.exit(0)`——
           # 覆盖率报告缺失或损坏就当通过，是标准的假绿：上一步 `continue-on-error: true`
