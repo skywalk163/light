@@ -11,6 +11,7 @@
 | KI-R94-01 | Windows 高负载下 xdist worker 被杀（node down → INTERNALERROR / 挂死） | `resolved (R95)`（误杀面结构性关闭；残余=上游 xdist 高负载脆弱性，已规避） | R95 轮负责人 | [R95-backlog-job-object.md](./R95-backlog-job-object.md) | 否 |
 | KI-R94-02 | W-13 滑动窗口派发时序断言（阈值放宽换来的绿） | `resolved (R95)`（去抖动化完成，已从台账销账） | R95 轮负责人 | 已闭环 | 否 |
 | KI-R94-03 | CI 对 Windows/macOS 的红绿都不计数（4 处 `|| true` + job 级 `continue-on-error` + 验收不走台账） | `accepted-risk`（默认软放行但**计数**进跨平台闸门；`ci_canary` 可解除放行证明有牙） | T-0789 / doubao-win | 见下方「T-0789 审计结论」，入口 `.github/workflows/ci.yml` + `tests/ci_judge_env_reds.py` | 否 |
+| KI-T0860-01 | xfail 可永久绿：`tests/unit` 的声明式 xfail 只挂轮次代号 `R13C`，既无 issue 也无到期日；`strict=False` 的过期条目不会被任何人催 | `open`（机制已落地：`tools/ci/xfail_debt.py --check` 静态校验 + 过期判红，CI 已接；2 条存量欠账挂 L-264/L-265，2027-03-31 到期） | T-0860 / trae-mac | `tools/ci/xfail_debt.py --check`（`--apply` 手动把过期 `strict=False` 转 `strict=True`）；缺陷本体见 `../功能对标/语言缺陷账.md` L-264 / L-265 | 否 |
 
 ## T-0789 审计结论：`|| true` 与跨平台红绿计数
 

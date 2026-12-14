@@ -345,6 +345,16 @@ jobs:
           # 扫描根 = 全仓（2026-08-23 用户裁决），与 .gitea 权威副本保持一致。
           python tools/ci/assert_quality.py --root .
 
+      # T-0860：xfail 欠账门禁——每个**无条件**声明式 xfail 必须带 (issue, 到期日)。
+      # 纯静态（毫秒级，不跑任何用例），只在 Linux 跑一份，硬判、不加 || true。
+      # 条件式 xfail（`xfail(<环境分叉条件>)`，体内 8 处）与命令式 pytest.xfail()
+      # （R160/R161 运行时条件跳出）只统计、不判红，口径见 tools/ci/xfail_debt.py。
+      # `--apply`（过期条目 strict=False → strict=True）是维护者手动工具，CI 里只跑 --check。
+      - name: xfail 欠账门禁（issue + 到期日）
+        if: runner.os == 'Linux'
+        run: |
+          python tools/ci/xfail_debt.py --check
+
       # R141-B：能力清单/矩阵产物新鲜度门禁——「改了 codegen 忘记重生成」在 CI 里自动红。
       # 两个 gen 脚本的 --check 用当前源码重算并与落盘产物比对**语义内容**
       # （行号快照/probe_note 等附加信息不参与），纯静态 + 真编探针，秒级。

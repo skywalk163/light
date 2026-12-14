@@ -33,8 +33,10 @@ rc != 0 即红），但它的文档字符串里明文登记了一个更深的洞
 * **不做（明确边界）**：
   - 不跑顶层**非 xfail** 用例（「顶层全套真跑」耗时太长，属 E 线候选，任务书 §1.6）；
   - 不改 / 不删任何现有 xfail marker（只诊断 + 登记，修不修由业主裁）；
-  - 不覆盖 `tests/unit/` 下的 xfail（常规回归的地盘；`test_原生腿_R13C_对拍扩展.py` 的
-    2 处 strict=True marker 留待后续轮同机制扩展，本轮登记不扩 scope）。
+  - 不跑 `tests/unit/` 下的 xfail（常规回归的地盘，21 分钟变 40 分钟）。T-0860 起
+    这一半改由**静态**面覆盖：`tools/ci/xfail_debt.py --check` 校验
+    `(issue, 到期日)` 完整性 + 过期判红（本文件末尾 `test_T0860_*` 直接引用同一实现，
+    不重写欠账机制、不进 --runxfail 真跑）。
 
 与 R153 门禁的分工
 ------------------
@@ -641,3 +643,48 @@ def test_门禁不碰共享文件():
     # 本文件自身在 tests/unit，不在顶层扫描面；R153 门禁保持独立
     assert os.path.basename(__file__) not in _顶层测试文件()
     assert 'test_R153_顶层collect门禁.py' in _顶层测试文件()
+
+
+# ── T-0860：tests/unit 的一半网（静态，不跑用例）─────────────────────────────
+# 为什么放在这里而不是新开文件：R157 是「xfail 门禁」的唯一入口文档，
+# 口径必须写在一处；实现体在 tools/ci/xfail_debt.py（CI 直接跑它 --check），
+# 本用例只是让「跑 R157 的人」也顺带看到 unit 面的元数据是否完整。
+
+
+def _载入_xfail_debt():
+    """按路径加载 tools/ci/xfail_debt.py（tools 不是包，不走 import）。"""
+    import importlib.util
+    路径 = os.path.join(_REPO, 'tools', 'ci', 'xfail_debt.py')
+    assert os.path.isfile(路径), 'tools/ci/xfail_debt.py 不在位（T-0860 的机制丢了）'
+    spec = importlib.util.spec_from_file_location('xfail_debt_T0860', 路径)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_T0860_unit_xfail都有issue和到期日():
+    """`tests/unit/` 的声明式 xfail 必须带 (issue, 到期日)，过期即红（纯静态）。"""
+    module = _载入_xfail_debt()
+    markers, _命令式 = module.scan(_REPO)
+    欠账 = [m for m in markers if not m['conditional']]
+    assert 欠账, 'unit 面应当至少还有 R13C 的 2 条欠账（若已全部销账，请把本断言一起改掉）'
+    assert module.run_check(_REPO) == 0, 'xfail 欠账门禁不绿：见上面逐条输出（issue/到期日）'
+
+
+def test_T0860_过期判红有牙():
+    """反跑：造一个 2000-01-01 到期的 marker，静态检查必须 rc=1。"""
+    module = _载入_xfail_debt()
+    with tempfile.TemporaryDirectory() as 根:
+        os.makedirs(os.path.join(根, 'tests', 'unit'))
+        探针 = os.path.join(根, 'tests', 'unit', 'test_探针.py')
+        with open(探针, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('import pytest\n\n'
+                    '@pytest.mark.xfail(reason="L-999 探针 到期 2000-01-01", strict=False)\n'
+                    'def test_过期():\n    assert False\n')
+        assert module.run_check(根) == 1, '过期探针没被判红——门禁没牙'
+        合规 = os.path.join(根, 'tests', 'unit', 'test_探针.py')
+        with open(合规, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('import pytest\n\n'
+                    '@pytest.mark.xfail(reason="L-999 探针 到期 2027-03-31", strict=True)\n'
+                    'def test_合规():\n    assert False\n')
+        assert module.run_check(根) == 0, '合规探针没被判绿'
