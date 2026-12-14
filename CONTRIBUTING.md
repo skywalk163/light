@@ -506,9 +506,18 @@ python -m pytest tests/ -v
 git add 你修改的文件
 git commit -m "feat: 简单说明你做了什么"
 
-# 推送到你的 GitHub 仓库
+# 推送到你的 GitHub 仓库（feature 分支照常 push 到自己的 fork/origin）
 git push origin feature/你的功能名称
 ```
+
+合入 main 后要同步三个远端时，用脚本，不要手敲一串 `git push`：
+
+```bash
+./scripts/sync_remotes.sh --dry-run   # 先看计划
+./scripts/sync_remotes.sh             # origin → gitcode → github，每个都复核 SHA
+```
+
+脚本拒绝脏工作树、拒绝非 main（用 `--branch` 例外），分叉时停手给指引，永不 force push。
 
 然后去 GitHub 上你的仓库页面，点击 **Compare & pull request** 按钮，填写 PR 信息：
 

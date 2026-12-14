@@ -863,6 +863,20 @@ python -m pytest tests/ -v
 
 ### 推送与远端同步（含代理绕过）
 
+常规同步：**`./scripts/sync_remotes.sh`**（固定顺序 origin(gitea) → gitcode → github；
+每个远端推完立刻 `git ls-remote` 复核 SHA，不轻信 `git push` 退出码；任一步失败立即停；
+分叉一律停手并打印合入指引，永不 force push；脏工作树 / 非 main 直接拒绝）。
+
+```bash
+./scripts/sync_remotes.sh                    # 三远端全推
+./scripts/sync_remotes.sh --dry-run          # 只打印计划，不执行
+./scripts/sync_remotes.sh --remote github    # 只推一个
+./scripts/sync_remotes.sh --branch dev       # 非 main 分支
+```
+
+脚本会自动探测 `credential.helper=helper-selector` 并切到 GCM 直连（Linux 上不触发）。
+**下面的手工绕法只在脚本报错时参考**（脚本的报错里会指回这一节）：
+
 本仓有多个远端（gitea / github / gitcode / origin 本地镜像），推送时有两个已知的本地坑：
 
 1. **`credential.helper=helper-selector` 挂死**（R99 §4.4 实证）：系统 gitconfig 里
