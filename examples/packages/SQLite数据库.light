@@ -1,0 +1,21 @@
+# T-0857 标杆包示例：SQLite 光明实现（增删改查 + 事务回滚）
+# 运行：light run examples/packages/SQLite数据库.light
+# 说明：同目录 数据库.light 是 contrib/SQLite数据库.light 的发布快照（hook 按脚本目录找 .light）。
+导 库 自 数据库
+
+段 主:
+  设 路径: 文本 = ":memory:"
+  印("打开：" + 转字符串(库.打开(路径)))
+  印(库.执行(路径, "CREATE TABLE 学生(id INTEGER PRIMARY KEY, 名 TEXT, 分 REAL)"))
+  印(库.执行(路径, "INSERT INTO 学生(名, 分) VALUES (?, ?)", ["张三", 88.5]))
+  印(库.执行(路径, "INSERT INTO 学生(名, 分) VALUES (?, ?)", ["李四", 92.0]))
+  印("查询：")
+  印(库.查询(路径, "SELECT 名, 分 FROM 学生 ORDER BY 分 DESC"))
+  印("事务回滚：")
+  库.事务开始(路径)
+  库.执行(路径, "INSERT INTO 学生(名, 分) VALUES (?, ?)", ["王五", 60.0])
+  库.事务回滚(路径)
+  印(库.查询(路径, "SELECT COUNT(*) AS 人数 FROM 学生"))
+  印("错误路径：" + 转字符串(库.执行(路径, "BAD SQL")))
+  印(库.关闭库(路径))
+主()
