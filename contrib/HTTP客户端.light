@@ -1,273 +1,117 @@
-class HTTP客户端:
-    def初始化(超时=30,最大重定向=5):
-        self._超时=超时
-        self._最大重定向=最大重定向
-        self._cookie容器=[]
-        self._headers={'User-Agent':'LightLang/1.0','Accept':'*/*'}
-    
-    def设置超时(秒数):
-        self._超时=秒数
-    
-    def设置用户代理(UA):
-        self._headers['User-Agent']=UA
-    
-    def设置请求头(名称,值):
-        self._headers[名称]=值
-    
-    def设置多个请求头(headers):
-        self._headers.更新(headers)
-    
-    defGET(URL,参数=无,headers=无):
-        完整URL=self._构建URL(URL,参数)
-        请求=self._创建请求(完整URL,'GET')
-        self._添加请求头(请求,headers)
-        返回self._执行请求(请求)
-    
-    defPOST(URL,数据=无,JSON数据=无,headers=无):
-        请求=self._创建请求(URL,'POST')
-        self._添加请求头(请求,headers)
-        
-        如果JSON数据:
-            请求.添加头('Content-Type','application/json')
-            请求数据=_编码JSON(JSON数据)
-        否则如果数据:
-            请求数据=_编码URL(数据)
-        否则:
-            请求数据=b''
-        
-        返回self._执行请求(请求,请求数据)
-    
-    defPUT(URL,数据=无,headers=无):
-        请求=self._创建请求(URL,'PUT')
-        self._添加请求头(请求,headers)
-        
-        如果数据:
-            如果是字典(数据)或者是列表(数据):
-                请求.添加头('Content-Type','application/json')
-                请求数据=_编码JSON(数据)
-            否则:
-                请求数据=_编码字符串(数据)
-        否则:
-            请求数据=b''
-        
-        返回self._执行请求(请求,请求数据)
-    
-    defDELETE(URL,headers=无):
-        请求=self._创建请求(URL,'DELETE')
-        self._添加请求头(请求,headers)
-        返回self._执行请求(请求)
-    
-    def上传文件(URL,文件路径,字段名='file',其他数据=无):
-        文件内容=_读取文件(文件路径,'rb')
-        文件名=_提取文件名(文件路径)
-        boundary='----LightLangFormBoundary'+字符串(哈希(文件名)%10000)
-        
-        body部分=[]
-        如果其他数据:
-            对于键,值在其他数据.项():
-                body部分.追加(_格式化字段(boundary,键,值))
-        
-        body部分.追加(_格式化文件(boundary,字段名,文件名,文件内容))
-        body部分.追加(_结束边界(boundary))
-        
-        body=_连接字节(body部分)
-        
-        请求=self._创建请求(URL,'POST')
-        请求.添加头('Content-Type',f'multipart/form-data; boundary={boundary}')
-        self._添加请求头(请求)
-        
-        返回self._执行请求(请求,body)
-    
-    def下载文件(URL,保存路径):
-        请求=self._创建请求(URL,'GET')
-        self._添加请求头(请求)
-        
-        响应=self._执行请求原始(请求)
-        内容=响应.读取()
-        
-        _写入文件(保存路径,内容)
-        
-        返回{
-            '成功':真,
-            '状态码':响应.获取状态码(),
-            '文件大小':长度(内容),
-            '保存路径':保存路径
-        }
-    
-    def获取Cookies():
-        返回self._cookie容器
-    
-    def清除Cookies():
-        self._cookie容器=[]
-    
-    def_构建URL(URL,参数):
-        如果参数:
-            查询字符串=_编码URL参数(参数)
-            如果'?'在URL:
-                return URL+'&'+查询字符串
-            否则:
-                return URL+'?'+查询字符串
-        返回URL
-    
-    def_创建请求(URL,方法):
-        返回_创建HTTP请求(URL,方法)
-    
-    def_添加请求头(请求,额外headers):
-        对于名称,值在self._headers.项():
-            请求.添加头(名称,值)
-        如果额外headers:
-            对于名称,值在额外headers.项():
-                请求.添加头(名称,值)
-    
-    def_执行请求(请求,数据=b''):
-        尝试:
-            响应=_执行HTTP请求(请求,数据,self._超时)
-            返回self._解析响应(响应)
-        除网络错误(e):
-            返回{'成功':假,'错误':字符串(e),'状态码':无}
-        除超时错误:
-            返回{'成功':假,'错误':'请求超时','状态码':无}
-    
-    def_解析响应(响应):
-        内容=响应.读取()
-        编码=响应.获取编码()或'utf-8'
-        
-        尝试:
-            文本内容=_解码字节(内容,编码)
-            尝试:
-                JSON数据=_解析JSON(文本内容)
-                返回{
-                    '成功':真,
-                    '状态码':响应.获取状态码(),
-                    '内容':JSON数据,
-                    '文本':文本内容,
-                    '响应头':响应.获取所有头(),
-                    'URL':响应.获取URL()
-                }
-            除JSON解析错误:
-                返回{
-                    '成功':真,
-                    '状态码':响应.获取状态码(),
-                    '内容':无,
-                    '文本':文本内容,
-                    '响应头':响应.获取所有头(),
-                    'URL':响应.获取URL()
-                }
-        除解码错误:
-            返回{
-                '成功':真,
-                '状态码':响应.获取状态码(),
-                '内容':无,
-                '二进制':内容,
-                '响应头':响应.获取所有头(),
-                'URL':响应.获取URL()
-            }
+# HTTP客户端 —— 光明实现（Light 逻辑 + Python urllib 底座）
+# 只用「引 Python」拿 urllib/socket 的网络原语；参数校验、JSON 便捷方法、
+# 错误归一（{"成功": 真/假, "状态码": n, "错误": 文本}）都在光明层。
+# 公开接口：GET / POST / 请求 / 请求JSON / 获取状态码 / 获取响应头 / 获取文本 / 获取错误
+# 全部段都不向外抛 Python 异常：连接失败、超时、非 2xx 都返回统一字典。
 
-# 模块级便捷函数 API（实现见同名 .py 文件）：
-#
-# defHTTPGET(URL,参数=无,headers=无):
-#     客户端=HTTP客户端()
-#     return客户端.GET(URL,参数,headers)
-#
-# defHTTPPOST(URL,数据=无,JSON数据=无):
-#     客户端=HTTP客户端()
-#     return客户端.POST(URL,数据,JSON数据)
-#
-# defHTTPPUT(URL,数据=无):
-#     客户端=HTTP客户端()
-#     return客户端.PUT(URL,数据)
-#
-# defHTTPDELETE(URL):
-#     客户端=HTTP客户端()
-#     return客户端.DELETE(URL)
-#
-# def上传文件(URL,文件路径,字段名='file'):
-#     客户端=HTTP客户端()
-#     return客户端.上传文件(URL,文件路径,字段名)
-#
-# def下载文件(URL,保存路径):
-#     客户端=HTTP客户端()
-#     return客户端.下载文件(URL,保存路径)
-#
-# def创建HTTP客户端(超时=30):
-#     returnHTTP客户端(超时)
-#
-# def获取网页内容(URL):
-#     结果=HTTPGET(URL)
-#     return结果.获取('文本','')如果结果['成功']否则''
-#
-# def获取JSON数据(URL):
-#     客户端=HTTP客户端()
-#     客户端.设置请求头('Accept','application/json')
-#     结果=客户端.GET(URL)
-#     return结果.获取('内容')如果结果['成功']否则无
-#
-# def发送表单数据(URL,数据):
-#     returnHTTPPOST(URL,数据=数据)
-#
-# def发送JSON数据(URL,数据):
-#     returnHTTPPOST(URL,JSON数据=数据)
-#
-# def检查URL可达(URL,超时=5):
-#     尝试:
-#         客户端=HTTP客户端(超时=超时)
-#         结果=客户端.GET(URL)
-#         return结果['成功']且结果['状态码']<400
-#     除异常:
-#         return假
-#
-# def获取URL状态码(URL):
-#     客户端=HTTP客户端()
-#     结果=客户端.GET(URL)
-#     return结果.获取('状态码')
-#
-# def批量GET请求(URL列表,并发数=5):
-#     客户端=HTTP客户端()
-#     结果列表=[]
-#         结果列表.追加(客户端.GET(URL))
-#
-#     返回结果列表
-#
-# def解析响应JSON(响应数据):
-#     return响应数据.获取('内容')
-#
-# def获取响应头(响应数据,名称):
-#     响应头=响应数据.获取('响应头',{})
-#     return响应头.获取(名称)
-#
-# def设置基础认证(用户名,密码):
-#     认证字符串=_编码Base64(用户名+':'+密码)
-#
-# def设置Bearer认证(token):
-#
-# def流式下载(URL,保存路径,进度回调=无):
-#     请求=_创建HTTP请求(URL,'GET')
-#
-#     尝试:
-#         响应=_执行HTTP请求(请求,b'',30)
-#         文件大小=转换整数(响应.获取头('Content-Length')或'0')
-#         已下载=0
-#
-#         打开(保存路径,'wb')作为f:
-#                 块=响应.读取(8192)
-#                     中断
-#                 f.写入(块)
-#                 已下载+=长度(块)
-#                     进度=已下载/文件大小*100
-#                     进度回调(进度,已下载,文件大小)
-#
-#         返回{
-#             '成功':真,
-#             '文件大小':文件大小,
-#             '保存路径':保存路径
-#         }
-#     除异常(e):
-#         返回{'成功':假,'错误':字符串(e)}
-#
-# 用法：
-#   从《HTTP客户端》导入《HTTP客户端》。
+引 Python:
+    import json as _json
+    import socket as _socket
+    import urllib.error as _urlerr
+    import urllib.request as _urlreq
 
-导出 HTTP客户端 HTTPGET HTTPPOST HTTPPUT HTTPDELETE 上传文件。
-导出 下载文件 创建HTTP客户端 获取网页内容 获取JSON数据 发送表单数据 发送JSON数据。
-导出 检查URL可达 获取URL状态码 批量GET请求 解析响应JSON 获取响应头 设置基础认证。
-导出 设置Bearer认证 流式下载。
+    def http字节(值):
+        if isinstance(值, bytes):
+            return 值
+        return str(值).encode("utf-8")
+
+    def http小写(值):
+        return str(值).lower()
+
+    def http请求(方法, URL, 头, 体, 超时):
+        请求 = _urlreq.Request(URL, data=体, method=方法)
+        请求.add_header("User-Agent", "LightLang/1.0")
+        请求.add_header("Accept", "*/*")
+        for 名, 值 in (头 or {}).items():
+            请求.add_header(str(名), str(值))
+        try:
+            响应 = _urlreq.urlopen(请求, timeout=float(超时))
+            状态 = 响应.status
+            文本 = 响应.read().decode(响应.headers.get_content_charset() or "utf-8", "replace")
+            return {"成功": True, "状态码": 状态, "文本": 文本,
+                    "响应头": dict(响应.headers.items()), "URL": URL,
+                    "二进制": None, "错误": None}
+        except _urlerr.HTTPError as 错:
+            文本 = 错.read().decode("utf-8", "replace") if 错.fp is not None else ""
+            return {"成功": False, "状态码": 错.code, "文本": 文本,
+                    "响应头": dict(错.headers.items() if 错.headers else {}),
+                    "URL": URL, "二进制": None,
+                    "错误": "HTTP " + str(错.code)}
+        except _socket.timeout:
+            return {"成功": False, "状态码": None, "文本": "", "响应头": {},
+                    "URL": URL, "二进制": None, "错误": "请求超时"}
+        except Exception as 错:
+            return {"成功": False, "状态码": None, "文本": "", "响应头": {},
+                    "URL": URL, "二进制": None,
+                    "错误": type(错).__name__ + ": " + str(错)}
+结束引
+
+段 GET 接收 URL, 请求头=空, 超时=30:
+  """GET 请求。返回 {"成功": 真, "状态码": 200, "文本": ...}；网络错误时 成功=假。"""
+  若 URL == "" 则:
+    返回 {"成功": 假, "状态码": 空, "文本": "", "错误": "URL 不能为空"}
+  若 超时 <= 0 则:
+    返回 {"成功": 假, "状态码": 空, "文本": "", "错误": "超时必须大于 0"}
+  试:
+    返回 http请求("GET", URL, 请求头, 空, 超时)
+  捕 错误:
+    返回 {"成功": 假, "状态码": 空, "文本": "", "错误": 转字符串(错误)}
+
+段 POST 接收 URL, 数据=空, 请求头=空, 超时=30:
+  """POST。数据 可为字符串/字节/字典（字典自动转 JSON）。"""
+  若 URL == "" 则:
+    返回 {"成功": 假, "状态码": 空, "文本": "", "错误": "URL 不能为空"}
+  设 头: 字典 = 请求头 或 {}
+  设 体: 任意 = 空
+  若 是字典(数据) 则:
+    体 为 http字节(序列化JSON(数据))
+    头["Content-Type"] 为 "application/json; charset=utf-8"
+  否:
+    若 数据 == 空 则:
+      体 为 b""
+    否:
+      若 是字符串(数据) 则:
+        体 为 http字节(数据)
+      否:
+        体 为 数据
+  试:
+    返回 http请求("POST", URL, 头, 体, 超时)
+  捕 错误:
+    返回 {"成功": 假, "状态码": 空, "文本": "", "错误": 转字符串(错误)}
+
+段 请求JSON 接收 方法, URL, 数据=空, 请求头=空, 超时=30:
+  """发请求并把响应体解析成 JSON；非 2xx 或解析失败时 成功=假，附原始 文本。"""
+  设 结果: 字典 = GET(URL, 请求头, 超时)
+  若 方法 == "POST" 则:
+    结果 为 POST(URL, 数据, 请求头, 超时)
+  若 结果["成功"] == 假 则:
+    返回 结果
+  试:
+    结果["JSON"] 为 解析JSON(结果["文本"])
+    返回 结果
+  捕 错误:
+    返回 {"成功": 假, "状态码": 结果["状态码"], "文本": 结果["文本"],
+          "错误": "响应不是合法 JSON: " + 转字符串(错误)}
+
+段 获取状态码 接收 结果:
+  """取状态码；网络错误时为 空。"""
+  返回 结果["状态码"]
+
+段 获取响应头 接收 结果, 名称:
+  """按名字取响应头（大小写不敏感）；缺失返回 空。"""
+  设 头: 字典 = 结果["响应头"] 或 {}
+  设 小写名: 文本 = http小写(名称)
+  遍 名 于 头:
+    若 http小写(名) == 小写名 则:
+      返回 头[名]
+  返回 空
+
+段 获取文本 接收 结果:
+  """取响应体文本（已按 charset 解码）。"""
+  返回 结果["文本"] 或 ""
+
+段 获取错误 接收 结果:
+  """取错误描述；成功时为 空。"""
+  返回 结果["错误"]
+
+出 GET, POST, 请求JSON, 获取状态码, 获取响应头, 获取文本, 获取错误
