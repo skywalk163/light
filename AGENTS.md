@@ -6,7 +6,7 @@
 - **一行 hello**：`印("你好，世界")`
 - **怎么跑**：`python cli/light.py run hello.light`（装好后：`light 运行 hello.light`）
 - **怎么查**：`python cli/light.py ai card` 出速查卡；`python cli/light.py ai check --agent --json hello.light` 出机器可读诊断（`profile="agent"`，strict+fast，warning 不翻转 `ok`）
-- **改完怎么验**：`python -m pytest -q tests/unit`
+- **改完怎么验**：`make ci-check`（默认档 2~3 分钟：断言质量 / 文档数字 / 文档示例 strict / 诊断码单一源 / 收集完整性）；合入前再跑全量 `python -m pytest -q tests/unit`（或 `make ci-check-full`）。
 
 ## 六条硬规则
 
