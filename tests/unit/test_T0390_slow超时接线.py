@@ -24,12 +24,33 @@ pytest-timeout 的 thread 方法（Windows 默认）一旦触发就 dump 栈并 
 
 探针用 `time.sleep` 而不是真起编译子进程：超时只跟墙钟有关，与用例内容无关，
 两条 sleep 合计 5s，比拉一份真产物（4–8s/条 + 编译抖动）可靠得多。
+
+## T-0877：为什么探针要按 timeout 方法参数化
+
+pytest-timeout 的默认方法是 `signal`（有 SIGALRM 的平台，含 macOS）。本机
+（macOS + CPython 3.14.7 沙盒构建）实测 **SIGALRM 完全不打断 `time.sleep`**：
+
+```
+$ python -c "import signal,time; signal.signal(signal.SIGALRM, lambda s,f:(_ for _ in ()).throw(KeyboardInterrupt())); signal.setitimer(signal.ITIMER_REAL,1.0); t=time.time(); time.sleep(3); print('no interrupt', time.time()-t)"
+no interrupt 3.004356861114502
+```
+
+于是「非 slow 用例 1s 必须掐红」这条反向探针在本机永远不红——不是接线坏了，
+是这条**环境路径**上超时根本不会发生（`-o timeout_method=thread` 时正常触发）。
+
+要钉的契约是「slow 被提限、非 slow 仍被全局超时掐」，与用哪种方法无关，
+所以探针按「本机真能用起来的方法」参数化：signal 能打断就跑 signal + thread 两种，
+不能就只跑 thread（`_信号法可用()` 每次会话开头做一次 0.2s 的真探针，不猜平台名）。
+护栏强度不变：`--timeout=60` 仍不许放宽，slow 提限仍由 `tests/conftest.py` 提供。
 """
 
 import os
 import subprocess
 import sys
+from functools import lru_cache
 from pathlib import Path
+
+import pytest
 
 _仓根 = Path(__file__).resolve().parents[2]
 
@@ -52,7 +73,46 @@ def test_没标slow的慢用例():
 '''
 
 
-def _跑一条探针(tmp_path, 文件名, 内容):
+_信号探测 = '''\
+import signal
+import time
+
+
+def _打断(signum, frame):
+    raise KeyboardInterrupt("sigalrm")
+
+
+signal.signal(signal.SIGALRM, _打断)
+signal.setitimer(signal.ITIMER_REAL, 0.2)
+try:
+    time.sleep(1.0)
+except KeyboardInterrupt:
+    raise SystemExit(0)
+raise SystemExit(3)
+'''
+
+
+@lru_cache(maxsize=1)
+def _信号法可用():
+    """本机 SIGALRM 能否真的打断 `time.sleep`（macOS+py3.14 沙盒实测不能）。
+
+    直接问系统而不是按 `sys.platform` 猜：Windows 没有 SIGALRM、某些沙盒构建
+    把信号投递吞掉，两种情况在这里是同一个答案「别用 signal 法」。
+    """
+    try:
+        p = subprocess.run([sys.executable, "-c", _信号探测],
+                           capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return p.returncode == 0
+
+
+def _方法们():
+    """本次会话可用的 timeout 方法：thread 恒可用；signal 仅在真能打断时加进来。"""
+    return ["signal", "thread"] if _信号法可用() else ["thread"]
+
+
+def _跑一条探针(tmp_path, 文件名, 内容, 方法=None):
     """在临时目录真跑一次 pytest：全局超时压到 1s，返回 (rc, 输出文本)。
 
     conftest 用**本仓 tests/conftest.py 的副本**，这样测的就是真实接线，
@@ -77,7 +137,8 @@ def _跑一条探针(tmp_path, 文件名, 内容):
     env["LIGHT_SLOW_TIMEOUT"] = "600"
     p = subprocess.run(
         [sys.executable, "-m", "pytest", str(目标), "-q", "-p", "no:cacheprovider",
-         "-o", "addopts=", "-o", "timeout=1", "-o", "markers=slow: 慢测试"],
+         "-o", "addopts=", "-o", "timeout=1", "-o", "markers=slow: 慢测试"]
+        + (["-o", "timeout_method=%s" % 方法] if 方法 else []),
         cwd=str(沙盒), capture_output=True, text=True,
         encoding="utf-8", errors="replace", timeout=300,
         env=env,
@@ -85,14 +146,16 @@ def _跑一条探针(tmp_path, 文件名, 内容):
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
-def test_标slow的用例能活过全局1秒超时(tmp_path):
+@pytest.mark.parametrize("方法", _方法们())
+def test_标slow的用例能活过全局1秒超时(tmp_path, 方法):
     """正向：slow 用例拿到 600s（marker 压过命令行的 --timeout=1），必须全绿。"""
-    rc, 文本 = _跑一条探针(tmp_path, "test_慢.py", _慢探针)
+    rc, 文本 = _跑一条探针(tmp_path, "test_慢.py", _慢探针, 方法)
     assert rc == 0, f"slow 用例应被提限到 600s、跑满 2.5s 后绿，实际 rc={rc}：\n{文本[-3000:]}"
     assert "1 passed" in 文本, f"期望 1 passed：\n{文本[-3000:]}"
 
 
-def test_没标slow的用例仍被全局1秒掐红(tmp_path):
+@pytest.mark.parametrize("方法", _方法们())
+def test_没标slow的用例仍被全局1秒掐红(tmp_path, 方法):
     """反向：没标 slow 的用例不受提限影响，1s 就该红。
 
     这条是「提限没被写成全局放宽」的反证 —— 若有人图省事把 `--timeout=60` 删了或
@@ -102,7 +165,7 @@ def test_没标slow的用例仍被全局1秒掐红(tmp_path):
     超时后是 `os._exit`，整轮直接被带走，连 "1 failed" 都不会打印（这正是下面留档
     的那条踩坑记录）。
     """
-    rc, 文本 = _跑一条探针(tmp_path, "test_快.py", _快探针)
+    rc, 文本 = _跑一条探针(tmp_path, "test_快.py", _快探针, 方法)
     assert rc != 0, f"未标 slow 的用例应被 1s 掐红，实际 rc={rc}：\n{文本[-3000:]}"
     assert "Timeout" in 文本, f"红的原因应是超时：\n{文本[-3000:]}"
 
