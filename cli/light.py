@@ -2981,6 +2981,34 @@ def _ai_strict_diagnostics(source):
     return diagnostics
 
 
+def _ai_print_form_diagnostics(source):
+    """T-0853：`印` 形态的 **error 级** 静态诊断（L4004–L4006）。
+
+    与 D2xx（`--strict` 的文体 warning）分工：这三种写法运行期必炸，属于
+    「语法检查」真错误，因此不看 `--strict`，`ai check --fast` 也照报。
+    判据只读 token 流（`src/ai_strict.py::check_print_forms`），模块缺失 /
+    分词失败一律静默跳过——增强模块不能把 `ai check` 本身带崩。
+    """
+    module = _ai_import_module('ai_strict')
+    scan = getattr(module, 'check_print_forms', None) if module is not None else None
+    if scan is None:
+        return []
+    try:
+        findings = list(scan(source))
+    except Exception as exc:
+        _ai_log(f'[print-form] 跳过：{type(exc).__name__}: {exc}')
+        return []
+    diagnostics = []
+    for finding in findings:
+        diag = _ai_json_diagnostic(
+            finding.code, 'error', '语法检查', finding.line, finding.column,
+            finding.message, finding.hint, [finding.message], [], False)
+        diag['expected'] = '印(值)'
+        diag['actual'] = ''
+        diagnostics.append(diag)
+    return diagnostics
+
+
 def _print_strict_warnings(source):
     """`light check --strict` 的文本版 warning 段（默认关，不改变既有输出）。"""
     diagnostics = _ai_strict_diagnostics(source)
@@ -3518,6 +3546,9 @@ def _ai_check_json(args):
 
     # T-0464：D1xx 惯性诊断接管同义行上的 L4003（`def`/`if`/`&&`/单引号…）。
     payload['diagnostics'] = _ai_wire_pyisms(payload['diagnostics'], source)
+    # T-0853：`印` 形态的 error 级静态诊断（与下面的 D2xx warning 分开：这里是
+    # 「运行期一定炸」的真错误，--fast / --agent 一律报，不看 --strict）。
+    payload['diagnostics'].extend(_ai_print_form_diagnostics(source))
     # T-0464/T-0583：--strict 或 --agent 才输出 D2xx（别名/中文标点/省略类型），默认关。
     if strict:
         strict_diags = _ai_strict_diagnostics(source)
