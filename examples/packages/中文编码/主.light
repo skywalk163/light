@@ -1,0 +1,4 @@
+# 中文编码 上架包（T-0856）：实现随仓库分发于 stdlib/中文编码.light。
+# 包体为薄引用，安装后用 `从 packages.中文编码.主 导入 <符号>` 引用。
+从 stdlib.中文编码 导入 检测编码，编码转换，判断GBK，判断UTF8，GBK转UTF8，UTF8转GBK，Unicode转义，Unicode反转义
+导出 检测编码，编码转换，判断GBK，判断UTF8，GBK转UTF8，UTF8转GBK，Unicode转义，Unicode反转义
