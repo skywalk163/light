@@ -74,7 +74,14 @@ for _p in (_ROOT, os.path.join(_ROOT, 'src'), os.path.join(_ROOT, 'stdlib')):
 # ── 关键字式内置：只能写成 `新建 类名()`，写成 `新建(空)` 解析器会判「期望类名」──
 # 它们的可达性改用「调用点重定向表里的 Python 表达式」判定（见对应用例）。
 # 集合必须**精确**等于实测不可写的名字，多一个少一个都要红——防止后人拿它当豁免抽屉。
-_KEYWORD_FORM_NAMES = frozenset({'新建'})
+_KEYWORD_FORM_NAMES = frozenset({'新建', '取类型'})
+# 为什么有 `取类型`：词法层把它切成 `取`+`类型`，任何上下文都写不成
+# `取类型(...)` 调用形式，所以它和 `新建` 一样不能进裸调用探针。
+# 但它**不是伪名**：`code_generator.builtin_map` 有 `'取类型'`（转译腿
+# `lambda x: type(x).__name__`），映射表达式在运行期解析得到（见下方
+# 「按映射表达式判可达」用例）；原生腿不可达的语义分歧登记在
+# `docs/内置名×腿矩阵.json`（issue T-0790，带到期日）。
+# 若将来词法层不再切分它，这里的登记必须跟着撤掉。
 
 # ── 值字面量（不走 builtin_map，由 codegen 直接落成 True/False/None）──────────
 _LITERAL_NAMES = frozenset({'真', '假', '空', 'True', 'False', 'None'})

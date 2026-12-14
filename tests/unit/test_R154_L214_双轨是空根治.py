@@ -188,9 +188,11 @@ class R154L214_行为探针(unittest.TestCase):
                  proc.stdout.decode("utf-8", "replace").splitlines()
                  if ln.strip()]
         # 皆空：null/""/[]/{} 全为真，非空字符串为假；地板内置 是空([]) 仍为假
+        # T-0791 裁决（docs/API_REFERENCE.md:49-59）：转译腿与原生腿的 `输出`
+        # 一律走光明字面 `真/假/空`，不再输出 Python 的 True/False/None。
         self.assertEqual(
-            lines, ["True", "True", "True", "True", "False", "False"],
-            "口径与预期不符：%r" % lines)
+            lines, ["真", "真", "真", "真", "假", "假"],
+            "口径与预期不符（T-0791 起布尔 repr 统一为光明字面）：%r" % lines)
 
     def test_导入旧名响亮报错(self):
         proc = _run_src(_PROG_OLD)
