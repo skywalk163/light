@@ -1,0 +1,16 @@
+{
+  "name": "中文数字转换",
+  "version": "0.1.0",
+  "description": "中文数字与阿拉伯数字互转、大写金额转换",
+  "author": "光明团队",
+  "category": "文本处理",
+  "keywords": [
+    "数字",
+    "转换",
+    "金额",
+    "中文"
+  ],
+  "dependencies": [],
+  "implementation": "stdlib/中文数字转换.light",
+  "entry": "主.light"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "模板",
+  "version": "0.1.0",
+  "description": "{{变量}} 模板渲染、循环与条件",
+  "author": "光明团队",
+  "category": "开发工具",
+  "keywords": [
+    "模板",
+    "渲染",
+    "变量"
+  ],
+  "dependencies": [],
+  "implementation": "stdlib/模板.light",
+  "entry": "主.light"
+}

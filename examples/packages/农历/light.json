@@ -1,0 +1,15 @@
+{
+  "name": "农历",
+  "version": "0.1.0",
+  "description": "公历农历互转、闰月判断、农历节日",
+  "author": "光明团队",
+  "category": "日期时间",
+  "keywords": [
+    "农历",
+    "日历",
+    "闰月"
+  ],
+  "dependencies": [],
+  "implementation": "stdlib/农历.light",
+  "entry": "主.light"
+}

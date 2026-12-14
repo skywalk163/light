@@ -1,0 +1,15 @@
+{
+  "name": "中文分词",
+  "version": "0.1.0",
+  "description": "正向最大匹配中文分词，支持自定义词典",
+  "author": "光明团队",
+  "category": "文本处理",
+  "keywords": [
+    "中文",
+    "分词",
+    "NLP"
+  ],
+  "dependencies": [],
+  "implementation": "stdlib/中文分词.light",
+  "entry": "主.light"
+}
