@@ -1,0 +1,4277 @@
+{
+ "note": "T-0852 文档 strict 门禁基线；只收 AI编程指南/USER_MANUAL 的存量诊断，由 tests/unit/test_文档示例可自查.py --write-baseline 生成",
+ "entries": [
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01605437fa3e",
+   "code": "D201",
+   "line": 7,
+   "kind": "ALIAS",
+   "first_line": "# 基本函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01605437fa3e",
+   "code": "D201",
+   "line": 24,
+   "kind": "ALIAS",
+   "first_line": "# 基本函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01605437fa3e",
+   "code": "D202",
+   "line": 2,
+   "kind": "PUNCT",
+   "first_line": "# 基本函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01605437fa3e",
+   "code": "D202",
+   "line": 6,
+   "kind": "PUNCT",
+   "first_line": "# 基本函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01605437fa3e",
+   "code": "D202",
+   "line": 7,
+   "kind": "PUNCT",
+   "first_line": "# 基本函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01605437fa3e",
+   "code": "D202",
+   "line": 12,
+   "kind": "PUNCT",
+   "first_line": "# 基本函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01605437fa3e",
+   "code": "D202",
+   "line": 23,
+   "kind": "PUNCT",
+   "first_line": "# 基本函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01605437fa3e",
+   "code": "D202",
+   "line": 24,
+   "kind": "PUNCT",
+   "first_line": "# 基本函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01605437fa3e",
+   "code": "D203",
+   "line": 18,
+   "kind": "TYPE",
+   "first_line": "# 基本函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01cb69f65d37",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, POST, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01cb69f65d37",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, POST, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01cb69f65d37",
+   "code": "D201",
+   "line": 6,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, POST, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01cb69f65d37",
+   "code": "D202",
+   "line": 4,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, POST, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01cb69f65d37",
+   "code": "D202",
+   "line": 6,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, POST, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01cb69f65d37",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "从 网络请求 导入 获取, POST, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01cb69f65d37",
+   "code": "D203",
+   "line": 7,
+   "kind": "TYPE",
+   "first_line": "从 网络请求 导入 获取, POST, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01cb69f65d37",
+   "code": "D203",
+   "line": 9,
+   "kind": "TYPE",
+   "first_line": "从 网络请求 导入 获取, POST, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "01cb69f65d37",
+   "code": "D203",
+   "line": 10,
+   "kind": "TYPE",
+   "first_line": "从 网络请求 导入 获取, POST, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "022e2b1d618b",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "导入 asyncio"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "022e2b1d618b",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "导入 asyncio"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "022e2b1d618b",
+   "code": "D201",
+   "line": 9,
+   "kind": "ALIAS",
+   "first_line": "导入 asyncio"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "022e2b1d618b",
+   "code": "D201",
+   "line": 13,
+   "kind": "ALIAS",
+   "first_line": "导入 asyncio"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "022e2b1d618b",
+   "code": "D201",
+   "line": 14,
+   "kind": "ALIAS",
+   "first_line": "导入 asyncio"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "022e2b1d618b",
+   "code": "D201",
+   "line": 16,
+   "kind": "ALIAS",
+   "first_line": "导入 asyncio"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "022e2b1d618b",
+   "code": "D201",
+   "line": 18,
+   "kind": "ALIAS",
+   "first_line": "导入 asyncio"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "022e2b1d618b",
+   "code": "D203",
+   "line": 4,
+   "kind": "TYPE",
+   "first_line": "导入 asyncio"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "022e2b1d618b",
+   "code": "D203",
+   "line": 6,
+   "kind": "TYPE",
+   "first_line": "导入 asyncio"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "022e2b1d618b",
+   "code": "D203",
+   "line": 10,
+   "kind": "TYPE",
+   "first_line": "导入 asyncio"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "022e2b1d618b",
+   "code": "D203",
+   "line": 12,
+   "kind": "TYPE",
+   "first_line": "导入 asyncio"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "022e2b1d618b",
+   "code": "D203",
+   "line": 13,
+   "kind": "TYPE",
+   "first_line": "导入 asyncio"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "032f00a1f819",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "导入 socket"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "032f00a1f819",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "导入 socket"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "032f00a1f819",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "导入 socket"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "032f00a1f819",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "导入 socket"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0b6de80aeb58",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# 遍历语句用 于（推荐）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0b6de80aeb58",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "# 遍历语句用 于（推荐）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0b6de80aeb58",
+   "code": "D202",
+   "line": 2,
+   "kind": "PUNCT",
+   "first_line": "# 遍历语句用 于（推荐）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0b6de80aeb58",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "# 遍历语句用 于（推荐）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0baa640d127a",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# math_utils.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0baa640d127a",
+   "code": "D202",
+   "line": 4,
+   "kind": "PUNCT",
+   "first_line": "# math_utils.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0baa640d127a",
+   "code": "D202",
+   "line": 6,
+   "kind": "PUNCT",
+   "first_line": "# math_utils.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D201",
+   "line": 9,
+   "kind": "ALIAS",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D201",
+   "line": 10,
+   "kind": "ALIAS",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D201",
+   "line": 11,
+   "kind": "ALIAS",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D201",
+   "line": 13,
+   "kind": "ALIAS",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D201",
+   "line": 26,
+   "kind": "ALIAS",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D202",
+   "line": 6,
+   "kind": "PUNCT",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D202",
+   "line": 9,
+   "kind": "PUNCT",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D202",
+   "line": 11,
+   "kind": "PUNCT",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D202",
+   "line": 13,
+   "kind": "PUNCT",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D202",
+   "line": 17,
+   "kind": "PUNCT",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D202",
+   "line": 26,
+   "kind": "PUNCT",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D203",
+   "line": 7,
+   "kind": "TYPE",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D203",
+   "line": 8,
+   "kind": "TYPE",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D203",
+   "line": 18,
+   "kind": "TYPE",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D203",
+   "line": 19,
+   "kind": "TYPE",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D203",
+   "line": 22,
+   "kind": "TYPE",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "0c32cb56cc2f",
+   "code": "D203",
+   "line": 23,
+   "kind": "TYPE",
+   "first_line": "# word_count.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "12885278c596",
+   "code": "D203",
+   "line": 2,
+   "kind": "TYPE",
+   "first_line": "# 错误（部分版本不支持单引号）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "12885278c596",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "# 错误（部分版本不支持单引号）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "131f09ca2d9f",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 写入文件, 读取文件, 文件存在, 创建目录, 目录存在"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "131f09ca2d9f",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 写入文件, 读取文件, 文件存在, 创建目录, 目录存在"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "131f09ca2d9f",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 写入文件, 读取文件, 文件存在, 创建目录, 目录存在"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "131f09ca2d9f",
+   "code": "D201",
+   "line": 10,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 写入文件, 读取文件, 文件存在, 创建目录, 目录存在"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D201",
+   "line": 12,
+   "kind": "ALIAS",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D201",
+   "line": 13,
+   "kind": "ALIAS",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D201",
+   "line": 13,
+   "kind": "ALIAS",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D201",
+   "line": 21,
+   "kind": "ALIAS",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D201",
+   "line": 25,
+   "kind": "ALIAS",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D202",
+   "line": 21,
+   "kind": "PUNCT",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D203",
+   "line": 2,
+   "kind": "TYPE",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D203",
+   "line": 3,
+   "kind": "TYPE",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D203",
+   "line": 4,
+   "kind": "TYPE",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D203",
+   "line": 8,
+   "kind": "TYPE",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D203",
+   "line": 9,
+   "kind": "TYPE",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D203",
+   "line": 12,
+   "kind": "TYPE",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D203",
+   "line": 13,
+   "kind": "TYPE",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D203",
+   "line": 16,
+   "kind": "TYPE",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D203",
+   "line": 17,
+   "kind": "TYPE",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D203",
+   "line": 19,
+   "kind": "TYPE",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D203",
+   "line": 20,
+   "kind": "TYPE",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1592e811a815",
+   "code": "D203",
+   "line": 25,
+   "kind": "TYPE",
+   "first_line": "# 列表"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "182e61aa5849",
+   "code": "D201",
+   "line": 15,
+   "kind": "ALIAS",
+   "first_line": "试："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "182e61aa5849",
+   "code": "D201",
+   "line": 16,
+   "kind": "ALIAS",
+   "first_line": "试："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "182e61aa5849",
+   "code": "D202",
+   "line": 1,
+   "kind": "PUNCT",
+   "first_line": "试："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "182e61aa5849",
+   "code": "D202",
+   "line": 3,
+   "kind": "PUNCT",
+   "first_line": "试："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "182e61aa5849",
+   "code": "D202",
+   "line": 5,
+   "kind": "PUNCT",
+   "first_line": "试："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "182e61aa5849",
+   "code": "D202",
+   "line": 9,
+   "kind": "PUNCT",
+   "first_line": "试："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "182e61aa5849",
+   "code": "D202",
+   "line": 11,
+   "kind": "PUNCT",
+   "first_line": "试："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "182e61aa5849",
+   "code": "D203",
+   "line": 2,
+   "kind": "TYPE",
+   "first_line": "试："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "182e61aa5849",
+   "code": "D203",
+   "line": 10,
+   "kind": "TYPE",
+   "first_line": "试："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1d539274899c",
+   "code": "D202",
+   "line": 5,
+   "kind": "PUNCT",
+   "first_line": "引 Python:"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "1d539274899c",
+   "code": "D203",
+   "line": 6,
+   "kind": "TYPE",
+   "first_line": "引 Python:"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "20ae3de92ad9",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "# 从 测试 导入 测试用例；从 断言工具 导入 断言等于 / 断言抛出 等"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "20ae3de92ad9",
+   "code": "D202",
+   "line": 5,
+   "kind": "PUNCT",
+   "first_line": "# 从 测试 导入 测试用例；从 断言工具 导入 断言等于 / 断言抛出 等"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "20ae3de92ad9",
+   "code": "D202",
+   "line": 8,
+   "kind": "PUNCT",
+   "first_line": "# 从 测试 导入 测试用例；从 断言工具 导入 断言等于 / 断言抛出 等"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "24bb28b41216",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# main.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "288c41e8fde2",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "类 事件总线:"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "288c41e8fde2",
+   "code": "D201",
+   "line": 7,
+   "kind": "ALIAS",
+   "first_line": "类 事件总线:"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "288c41e8fde2",
+   "code": "D201",
+   "line": 12,
+   "kind": "ALIAS",
+   "first_line": "类 事件总线:"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "288c41e8fde2",
+   "code": "D201",
+   "line": 14,
+   "kind": "ALIAS",
+   "first_line": "类 事件总线:"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "30621ad5c555",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 读取"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "30621ad5c555",
+   "code": "D201",
+   "line": 6,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 读取"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "30621ad5c555",
+   "code": "D201",
+   "line": 7,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 读取"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "30621ad5c555",
+   "code": "D202",
+   "line": 3,
+   "kind": "PUNCT",
+   "first_line": "从 文件系统 导入 读取"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "30621ad5c555",
+   "code": "D202",
+   "line": 6,
+   "kind": "PUNCT",
+   "first_line": "从 文件系统 导入 读取"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "30621ad5c555",
+   "code": "D203",
+   "line": 4,
+   "kind": "TYPE",
+   "first_line": "从 文件系统 导入 读取"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "30621ad5c555",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "从 文件系统 导入 读取"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3bc39e484ac0",
+   "code": "D202",
+   "line": 2,
+   "kind": "PUNCT",
+   "first_line": "# 错误"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3bc39e484ac0",
+   "code": "D202",
+   "line": 3,
+   "kind": "PUNCT",
+   "first_line": "# 错误"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3bc39e484ac0",
+   "code": "D202",
+   "line": 7,
+   "kind": "PUNCT",
+   "first_line": "# 错误"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3bc39e484ac0",
+   "code": "D202",
+   "line": 8,
+   "kind": "PUNCT",
+   "first_line": "# 错误"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3bc39e484ac0",
+   "code": "D203",
+   "line": 4,
+   "kind": "TYPE",
+   "first_line": "# 错误"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3dc4b2b66df5",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "类 形状："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3dc4b2b66df5",
+   "code": "D201",
+   "line": 7,
+   "kind": "ALIAS",
+   "first_line": "类 形状："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3dc4b2b66df5",
+   "code": "D202",
+   "line": 1,
+   "kind": "PUNCT",
+   "first_line": "类 形状："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3dc4b2b66df5",
+   "code": "D202",
+   "line": 2,
+   "kind": "PUNCT",
+   "first_line": "类 形状："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3dc4b2b66df5",
+   "code": "D202",
+   "line": 4,
+   "kind": "PUNCT",
+   "first_line": "类 形状："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3dc4b2b66df5",
+   "code": "D202",
+   "line": 7,
+   "kind": "PUNCT",
+   "first_line": "类 形状："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3dc4b2b66df5",
+   "code": "D202",
+   "line": 8,
+   "kind": "PUNCT",
+   "first_line": "类 形状："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3dc4b2b66df5",
+   "code": "D202",
+   "line": 10,
+   "kind": "PUNCT",
+   "first_line": "类 形状："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3dc4b2b66df5",
+   "code": "D202",
+   "line": 13,
+   "kind": "PUNCT",
+   "first_line": "类 形状："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "3dc4b2b66df5",
+   "code": "D203",
+   "line": 14,
+   "kind": "TYPE",
+   "first_line": "类 形状："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "425ec93f7225",
+   "code": "D203",
+   "line": 3,
+   "kind": "TYPE",
+   "first_line": "# ❌ 错误：闭包内对外层数值变量赋值，不生效"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "425ec93f7225",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "# ❌ 错误：闭包内对外层数值变量赋值，不生效"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "425ec93f7225",
+   "code": "D203",
+   "line": 11,
+   "kind": "TYPE",
+   "first_line": "# ❌ 错误：闭包内对外层数值变量赋值，不生效"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "44ae68522ea6",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# hello.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "44ae68522ea6",
+   "code": "D202",
+   "line": 4,
+   "kind": "PUNCT",
+   "first_line": "# hello.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "44ae68522ea6",
+   "code": "D202",
+   "line": 7,
+   "kind": "PUNCT",
+   "first_line": "# hello.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "4a7dc88d2f86",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "导入 外部命令"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "4a7dc88d2f86",
+   "code": "D201",
+   "line": 12,
+   "kind": "ALIAS",
+   "first_line": "导入 外部命令"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "4a7dc88d2f86",
+   "code": "D203",
+   "line": 4,
+   "kind": "TYPE",
+   "first_line": "导入 外部命令"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "4a7dc88d2f86",
+   "code": "D203",
+   "line": 11,
+   "kind": "TYPE",
+   "first_line": "导入 外部命令"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "4f8b1b9660db",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 读取, 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "4f8b1b9660db",
+   "code": "D201",
+   "line": 7,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 读取, 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "4f8b1b9660db",
+   "code": "D201",
+   "line": 8,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 读取, 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "4f8b1b9660db",
+   "code": "D202",
+   "line": 3,
+   "kind": "PUNCT",
+   "first_line": "从 文件系统 导入 读取, 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "4f8b1b9660db",
+   "code": "D202",
+   "line": 7,
+   "kind": "PUNCT",
+   "first_line": "从 文件系统 导入 读取, 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "4f8b1b9660db",
+   "code": "D203",
+   "line": 4,
+   "kind": "TYPE",
+   "first_line": "从 文件系统 导入 读取, 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "4f8b1b9660db",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "从 文件系统 导入 读取, 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "4f8b1b9660db",
+   "code": "D203",
+   "line": 6,
+   "kind": "TYPE",
+   "first_line": "从 文件系统 导入 读取, 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "508ffe599671",
+   "code": "D202",
+   "line": 2,
+   "kind": "PUNCT",
+   "first_line": "# 正确"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "53342a425561",
+   "code": "D202",
+   "line": 2,
+   "kind": "PUNCT",
+   "first_line": "# 错误（不是 __init__）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "53342a425561",
+   "code": "D202",
+   "line": 3,
+   "kind": "PUNCT",
+   "first_line": "# 错误（不是 __init__）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "53342a425561",
+   "code": "D202",
+   "line": 6,
+   "kind": "PUNCT",
+   "first_line": "# 错误（不是 __init__）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "53342a425561",
+   "code": "D202",
+   "line": 7,
+   "kind": "PUNCT",
+   "first_line": "# 错误（不是 __init__）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5b20d6ce86a9",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "段落 尝试执行详情(函数):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5b20d6ce86a9",
+   "code": "D201",
+   "line": 7,
+   "kind": "ALIAS",
+   "first_line": "段落 尝试执行详情(函数):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5b20d6ce86a9",
+   "code": "D203",
+   "line": 2,
+   "kind": "TYPE",
+   "first_line": "段落 尝试执行详情(函数):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5b20d6ce86a9",
+   "code": "D203",
+   "line": 3,
+   "kind": "TYPE",
+   "first_line": "段落 尝试执行详情(函数):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5b20d6ce86a9",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "段落 尝试执行详情(函数):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5b20d6ce86a9",
+   "code": "D203",
+   "line": 6,
+   "kind": "TYPE",
+   "first_line": "段落 尝试执行详情(函数):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5b20d6ce86a9",
+   "code": "D203",
+   "line": 8,
+   "kind": "TYPE",
+   "first_line": "段落 尝试执行详情(函数):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5b6444cc97c7",
+   "code": "D202",
+   "line": 9,
+   "kind": "PUNCT",
+   "first_line": "# 光明 re 模块函数名带 re_ 前缀：re_匹配 / re_查找所有 / re_全部匹配 / re_替换"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5f80bc388c3e",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 农历 导入 公历转农历"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5f80bc388c3e",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "从 农历 导入 公历转农历"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5f80bc388c3e",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "从 农历 导入 公历转农历"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5f80bc388c3e",
+   "code": "D201",
+   "line": 8,
+   "kind": "ALIAS",
+   "first_line": "从 农历 导入 公历转农历"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5f80bc388c3e",
+   "code": "D202",
+   "line": 5,
+   "kind": "PUNCT",
+   "first_line": "从 农历 导入 公历转农历"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5f80bc388c3e",
+   "code": "D202",
+   "line": 8,
+   "kind": "PUNCT",
+   "first_line": "从 农历 导入 公历转农历"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "5f80bc388c3e",
+   "code": "D203",
+   "line": 7,
+   "kind": "TYPE",
+   "first_line": "从 农历 导入 公历转农历"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "675536f0db62",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# stdlib 导出：日志记录(...)、读取配置(路径)"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "675536f0db62",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "# stdlib 导出：日志记录(...)、读取配置(路径)"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "675536f0db62",
+   "code": "D202",
+   "line": 5,
+   "kind": "PUNCT",
+   "first_line": "# stdlib 导出：日志记录(...)、读取配置(路径)"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "675536f0db62",
+   "code": "D203",
+   "line": 7,
+   "kind": "TYPE",
+   "first_line": "# stdlib 导出：日志记录(...)、读取配置(路径)"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "6f5eb7e30e0a",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 读取文件, 写入文件, 文件存在, 目录存在, 创建目录, 列出目录"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "6f5eb7e30e0a",
+   "code": "D203",
+   "line": 2,
+   "kind": "TYPE",
+   "first_line": "从 文件系统 导入 读取文件, 写入文件, 文件存在, 目录存在, 创建目录, 列出目录"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "72ae777b223e",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 字符串工具 导入 转大写, 转小写, 分割字符串, 连接字符串, 替换字符串"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "72ae777b223e",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "从 字符串工具 导入 转大写, 转小写, 分割字符串, 连接字符串, 替换字符串"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "72ae777b223e",
+   "code": "D203",
+   "line": 3,
+   "kind": "TYPE",
+   "first_line": "从 字符串工具 导入 转大写, 转小写, 分割字符串, 连接字符串, 替换字符串"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "72ae777b223e",
+   "code": "D203",
+   "line": 4,
+   "kind": "TYPE",
+   "first_line": "从 字符串工具 导入 转大写, 转小写, 分割字符串, 连接字符串, 替换字符串"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "74ae261a922a",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 读取, 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "74ae261a922a",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 读取, 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "74ae261a922a",
+   "code": "D202",
+   "line": 4,
+   "kind": "PUNCT",
+   "first_line": "从 文件系统 导入 读取, 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "74ae261a922a",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "从 文件系统 导入 读取, 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "74ae261a922a",
+   "code": "D203",
+   "line": 7,
+   "kind": "TYPE",
+   "first_line": "从 文件系统 导入 读取, 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "779ee02a4153",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "779ee02a4153",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "从 文件系统 导入 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "779ee02a4153",
+   "code": "D202",
+   "line": 4,
+   "kind": "PUNCT",
+   "first_line": "从 文件系统 导入 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "779ee02a4153",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "从 文件系统 导入 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "779ee02a4153",
+   "code": "D203",
+   "line": 6,
+   "kind": "TYPE",
+   "first_line": "从 文件系统 导入 写入"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7ae0e089e1ba",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 统计 导入 平均数, 中位数, 标准差"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7ae0e089e1ba",
+   "code": "D201",
+   "line": 7,
+   "kind": "ALIAS",
+   "first_line": "从 统计 导入 平均数, 中位数, 标准差"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7ae0e089e1ba",
+   "code": "D201",
+   "line": 7,
+   "kind": "ALIAS",
+   "first_line": "从 统计 导入 平均数, 中位数, 标准差"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7ae0e089e1ba",
+   "code": "D201",
+   "line": 10,
+   "kind": "ALIAS",
+   "first_line": "从 统计 导入 平均数, 中位数, 标准差"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7ae0e089e1ba",
+   "code": "D202",
+   "line": 3,
+   "kind": "PUNCT",
+   "first_line": "从 统计 导入 平均数, 中位数, 标准差"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7ae0e089e1ba",
+   "code": "D203",
+   "line": 4,
+   "kind": "TYPE",
+   "first_line": "从 统计 导入 平均数, 中位数, 标准差"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7ae0e089e1ba",
+   "code": "D203",
+   "line": 7,
+   "kind": "TYPE",
+   "first_line": "从 统计 导入 平均数, 中位数, 标准差"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7ae0e089e1ba",
+   "code": "D203",
+   "line": 10,
+   "kind": "TYPE",
+   "first_line": "从 统计 导入 平均数, 中位数, 标准差"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D201",
+   "line": 6,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D201",
+   "line": 9,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D201",
+   "line": 11,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D201",
+   "line": 12,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D201",
+   "line": 13,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D201",
+   "line": 13,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D201",
+   "line": 14,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D202",
+   "line": 4,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D202",
+   "line": 6,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D202",
+   "line": 7,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D202",
+   "line": 9,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D202",
+   "line": 11,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "7fa7245b2736",
+   "code": "D203",
+   "line": 8,
+   "kind": "TYPE",
+   "first_line": "从 网络请求 导入 获取, 响应状态码, 响应文本"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D201",
+   "line": 6,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D201",
+   "line": 9,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D201",
+   "line": 14,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D201",
+   "line": 14,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D201",
+   "line": 15,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D201",
+   "line": 20,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D201",
+   "line": 22,
+   "kind": "ALIAS",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D202",
+   "line": 4,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D202",
+   "line": 6,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D202",
+   "line": 7,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D202",
+   "line": 9,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D202",
+   "line": 12,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D202",
+   "line": 18,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D202",
+   "line": 20,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D202",
+   "line": 22,
+   "kind": "PUNCT",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D203",
+   "line": 8,
+   "kind": "TYPE",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "808fe5a3f3bc",
+   "code": "D203",
+   "line": 19,
+   "kind": "TYPE",
+   "first_line": "从 网络请求 导入 获取, 响应文本, 响应状态码"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "8412df63db3d",
+   "code": "D201",
+   "line": 6,
+   "kind": "ALIAS",
+   "first_line": "段落 主："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "8412df63db3d",
+   "code": "D201",
+   "line": 9,
+   "kind": "ALIAS",
+   "first_line": "段落 主："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "8412df63db3d",
+   "code": "D202",
+   "line": 1,
+   "kind": "PUNCT",
+   "first_line": "段落 主："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "8412df63db3d",
+   "code": "D202",
+   "line": 3,
+   "kind": "PUNCT",
+   "first_line": "段落 主："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "8412df63db3d",
+   "code": "D202",
+   "line": 6,
+   "kind": "PUNCT",
+   "first_line": "段落 主："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "8412df63db3d",
+   "code": "D202",
+   "line": 8,
+   "kind": "PUNCT",
+   "first_line": "段落 主："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "8412df63db3d",
+   "code": "D202",
+   "line": 9,
+   "kind": "PUNCT",
+   "first_line": "段落 主："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "8412df63db3d",
+   "code": "D203",
+   "line": 2,
+   "kind": "TYPE",
+   "first_line": "段落 主："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "8412df63db3d",
+   "code": "D203",
+   "line": 4,
+   "kind": "TYPE",
+   "first_line": "段落 主："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "8f7c39cd9d33",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "# stdlib 导出：参数解析器 / 简单解析 / 快速获取"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "8f7c39cd9d33",
+   "code": "D202",
+   "line": 5,
+   "kind": "PUNCT",
+   "first_line": "# stdlib 导出：参数解析器 / 简单解析 / 快速获取"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "8f7c39cd9d33",
+   "code": "D203",
+   "line": 6,
+   "kind": "TYPE",
+   "first_line": "# stdlib 导出：参数解析器 / 简单解析 / 快速获取"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "931e4daf8397",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "段落 原子写文本(路径, 内容):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "931e4daf8397",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "段落 原子写文本(路径, 内容):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "931e4daf8397",
+   "code": "D201",
+   "line": 9,
+   "kind": "ALIAS",
+   "first_line": "段落 原子写文本(路径, 内容):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "931e4daf8397",
+   "code": "D201",
+   "line": 10,
+   "kind": "ALIAS",
+   "first_line": "段落 原子写文本(路径, 内容):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "931e4daf8397",
+   "code": "D203",
+   "line": 2,
+   "kind": "TYPE",
+   "first_line": "段落 原子写文本(路径, 内容):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "93d8c5401c98",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# 错误（没有 math 模块，叫 数学）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "93d8c5401c98",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "# 错误（没有 math 模块，叫 数学）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "943b01cb7ec4",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# 正确"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "943b01cb7ec4",
+   "code": "D202",
+   "line": 2,
+   "kind": "PUNCT",
+   "first_line": "# 正确"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "9b9a36ebee94",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 JSON 导入 序列化JSON, 解析JSON"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "9b9a36ebee94",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "从 JSON 导入 序列化JSON, 解析JSON"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "9b9a36ebee94",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "从 JSON 导入 序列化JSON, 解析JSON"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "9b9a36ebee94",
+   "code": "D201",
+   "line": 8,
+   "kind": "ALIAS",
+   "first_line": "从 JSON 导入 序列化JSON, 解析JSON"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "9b9a36ebee94",
+   "code": "D201",
+   "line": 10,
+   "kind": "ALIAS",
+   "first_line": "从 JSON 导入 序列化JSON, 解析JSON"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "9b9a36ebee94",
+   "code": "D203",
+   "line": 4,
+   "kind": "TYPE",
+   "first_line": "从 JSON 导入 序列化JSON, 解析JSON"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a0e3e6a04aa1",
+   "code": "D202",
+   "line": 7,
+   "kind": "PUNCT",
+   "first_line": "# ❌ 以下三种写法都失败"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a0e3e6a04aa1",
+   "code": "D203",
+   "line": 9,
+   "kind": "TYPE",
+   "first_line": "# ❌ 以下三种写法都失败"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a12e138618ad",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# 从模块导入指定函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a12e138618ad",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "# 从模块导入指定函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a12e138618ad",
+   "code": "D201",
+   "line": 6,
+   "kind": "ALIAS",
+   "first_line": "# 从模块导入指定函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a12e138618ad",
+   "code": "D201",
+   "line": 7,
+   "kind": "ALIAS",
+   "first_line": "# 从模块导入指定函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a12e138618ad",
+   "code": "D201",
+   "line": 10,
+   "kind": "ALIAS",
+   "first_line": "# 从模块导入指定函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a12e138618ad",
+   "code": "D203",
+   "line": 13,
+   "kind": "TYPE",
+   "first_line": "# 从模块导入指定函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a12e138618ad",
+   "code": "D203",
+   "line": 14,
+   "kind": "TYPE",
+   "first_line": "# 从模块导入指定函数"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a26bb343dec3",
+   "code": "D201",
+   "line": 20,
+   "kind": "ALIAS",
+   "first_line": "类 动物："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a26bb343dec3",
+   "code": "D202",
+   "line": 1,
+   "kind": "PUNCT",
+   "first_line": "类 动物："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a26bb343dec3",
+   "code": "D202",
+   "line": 7,
+   "kind": "PUNCT",
+   "first_line": "类 动物："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a26bb343dec3",
+   "code": "D202",
+   "line": 12,
+   "kind": "PUNCT",
+   "first_line": "类 动物："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a26bb343dec3",
+   "code": "D202",
+   "line": 15,
+   "kind": "PUNCT",
+   "first_line": "类 动物："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a26bb343dec3",
+   "code": "D202",
+   "line": 20,
+   "kind": "PUNCT",
+   "first_line": "类 动物："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a26bb343dec3",
+   "code": "D202",
+   "line": 21,
+   "kind": "PUNCT",
+   "first_line": "类 动物："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a26bb343dec3",
+   "code": "D202",
+   "line": 24,
+   "kind": "PUNCT",
+   "first_line": "类 动物："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a26bb343dec3",
+   "code": "D203",
+   "line": 28,
+   "kind": "TYPE",
+   "first_line": "类 动物："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a26bb343dec3",
+   "code": "D203",
+   "line": 30,
+   "kind": "TYPE",
+   "first_line": "类 动物："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a26bb343dec3",
+   "code": "D203",
+   "line": 32,
+   "kind": "TYPE",
+   "first_line": "类 动物："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a3c9eaad5e77",
+   "code": "D202",
+   "line": 5,
+   "kind": "PUNCT",
+   "first_line": "# ❌ 没有 with / 与 ... 为 ... 语法"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a3c9eaad5e77",
+   "code": "D202",
+   "line": 8,
+   "kind": "PUNCT",
+   "first_line": "# ❌ 没有 with / 与 ... 为 ... 语法"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a3c9eaad5e77",
+   "code": "D203",
+   "line": 6,
+   "kind": "TYPE",
+   "first_line": "# ❌ 没有 with / 与 ... 为 ... 语法"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "a3c9eaad5e77",
+   "code": "D203",
+   "line": 7,
+   "kind": "TYPE",
+   "first_line": "# ❌ 没有 with / 与 ... 为 ... 语法"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "aca643ffba87",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# ✅ 新代码用这一套"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "aca643ffba87",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# ✅ 新代码用这一套"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "aca643ffba87",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "# ✅ 新代码用这一套"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b41601c268aa",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# ✅ 新代码用这一套"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b579d95d8796",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 线程 导入 创建线程, 等待, 线程池"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b579d95d8796",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 线程 导入 创建线程, 等待, 线程池"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b579d95d8796",
+   "code": "D201",
+   "line": 9,
+   "kind": "ALIAS",
+   "first_line": "从 线程 导入 创建线程, 等待, 线程池"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b579d95d8796",
+   "code": "D201",
+   "line": 11,
+   "kind": "ALIAS",
+   "first_line": "从 线程 导入 创建线程, 等待, 线程池"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b579d95d8796",
+   "code": "D201",
+   "line": 12,
+   "kind": "ALIAS",
+   "first_line": "从 线程 导入 创建线程, 等待, 线程池"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b579d95d8796",
+   "code": "D202",
+   "line": 3,
+   "kind": "PUNCT",
+   "first_line": "从 线程 导入 创建线程, 等待, 线程池"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b579d95d8796",
+   "code": "D202",
+   "line": 6,
+   "kind": "PUNCT",
+   "first_line": "从 线程 导入 创建线程, 等待, 线程池"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b579d95d8796",
+   "code": "D202",
+   "line": 9,
+   "kind": "PUNCT",
+   "first_line": "从 线程 导入 创建线程, 等待, 线程池"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b579d95d8796",
+   "code": "D202",
+   "line": 11,
+   "kind": "PUNCT",
+   "first_line": "从 线程 导入 创建线程, 等待, 线程池"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b579d95d8796",
+   "code": "D203",
+   "line": 7,
+   "kind": "TYPE",
+   "first_line": "从 线程 导入 创建线程, 等待, 线程池"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b579d95d8796",
+   "code": "D203",
+   "line": 8,
+   "kind": "TYPE",
+   "first_line": "从 线程 导入 创建线程, 等待, 线程池"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b71bc91ae8c7",
+   "code": "D203",
+   "line": 2,
+   "kind": "TYPE",
+   "first_line": "# 错误（新建列表 不存在）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b71bc91ae8c7",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "# 错误（新建列表 不存在）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b71bc91ae8c7",
+   "code": "D203",
+   "line": 6,
+   "kind": "TYPE",
+   "first_line": "# 错误（新建列表 不存在）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b844a8a56be2",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# 正确"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b844a8a56be2",
+   "code": "D202",
+   "line": 2,
+   "kind": "PUNCT",
+   "first_line": "# 正确"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b869a5cef99e",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# ✅ 新代码用这一套（HTTP 客户端）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b869a5cef99e",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "# ✅ 新代码用这一套（HTTP 客户端）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b869a5cef99e",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "# ✅ 新代码用这一套（HTTP 客户端）"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b88a9e2fb6f9",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# ✅ 新代码用这一套"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b88a9e2fb6f9",
+   "code": "D203",
+   "line": 3,
+   "kind": "TYPE",
+   "first_line": "# ✅ 新代码用这一套"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "b88a9e2fb6f9",
+   "code": "D203",
+   "line": 4,
+   "kind": "TYPE",
+   "first_line": "# ✅ 新代码用这一套"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ba7981817358",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 参数解析 导入 解析器, 添加参数, 解析"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ba7981817358",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "从 参数解析 导入 解析器, 添加参数, 解析"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ba7981817358",
+   "code": "D201",
+   "line": 14,
+   "kind": "ALIAS",
+   "first_line": "从 参数解析 导入 解析器, 添加参数, 解析"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ba7981817358",
+   "code": "D202",
+   "line": 4,
+   "kind": "PUNCT",
+   "first_line": "从 参数解析 导入 解析器, 添加参数, 解析"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ba7981817358",
+   "code": "D202",
+   "line": 14,
+   "kind": "PUNCT",
+   "first_line": "从 参数解析 导入 解析器, 添加参数, 解析"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ba7981817358",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "从 参数解析 导入 解析器, 添加参数, 解析"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ba7981817358",
+   "code": "D203",
+   "line": 10,
+   "kind": "TYPE",
+   "first_line": "从 参数解析 导入 解析器, 添加参数, 解析"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "befc1c0e4f45",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "段落 退避间隔(次数, 基数, 上限):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "befc1c0e4f45",
+   "code": "D201",
+   "line": 13,
+   "kind": "ALIAS",
+   "first_line": "段落 退避间隔(次数, 基数, 上限):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "befc1c0e4f45",
+   "code": "D203",
+   "line": 2,
+   "kind": "TYPE",
+   "first_line": "段落 退避间隔(次数, 基数, 上限):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "befc1c0e4f45",
+   "code": "D203",
+   "line": 4,
+   "kind": "TYPE",
+   "first_line": "段落 退避间隔(次数, 基数, 上限):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "befc1c0e4f45",
+   "code": "D203",
+   "line": 8,
+   "kind": "TYPE",
+   "first_line": "段落 退避间隔(次数, 基数, 上限):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "befc1c0e4f45",
+   "code": "D203",
+   "line": 9,
+   "kind": "TYPE",
+   "first_line": "段落 退避间隔(次数, 基数, 上限):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "befc1c0e4f45",
+   "code": "D203",
+   "line": 11,
+   "kind": "TYPE",
+   "first_line": "段落 退避间隔(次数, 基数, 上限):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "befc1c0e4f45",
+   "code": "D203",
+   "line": 12,
+   "kind": "TYPE",
+   "first_line": "段落 退避间隔(次数, 基数, 上限):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D201",
+   "line": 21,
+   "kind": "ALIAS",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D201",
+   "line": 24,
+   "kind": "ALIAS",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D201",
+   "line": 24,
+   "kind": "ALIAS",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D202",
+   "line": 6,
+   "kind": "PUNCT",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D202",
+   "line": 21,
+   "kind": "PUNCT",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D202",
+   "line": 28,
+   "kind": "PUNCT",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D203",
+   "line": 7,
+   "kind": "TYPE",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D203",
+   "line": 20,
+   "kind": "TYPE",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D203",
+   "line": 22,
+   "kind": "TYPE",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D203",
+   "line": 23,
+   "kind": "TYPE",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D203",
+   "line": 24,
+   "kind": "TYPE",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D203",
+   "line": 29,
+   "kind": "TYPE",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c1443c8541b5",
+   "code": "D203",
+   "line": 30,
+   "kind": "TYPE",
+   "first_line": "# report.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c93c2fe020b6",
+   "code": "D201",
+   "line": 13,
+   "kind": "ALIAS",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c93c2fe020b6",
+   "code": "D201",
+   "line": 21,
+   "kind": "ALIAS",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c93c2fe020b6",
+   "code": "D201",
+   "line": 21,
+   "kind": "ALIAS",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c93c2fe020b6",
+   "code": "D201",
+   "line": 30,
+   "kind": "ALIAS",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c93c2fe020b6",
+   "code": "D202",
+   "line": 1,
+   "kind": "PUNCT",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c93c2fe020b6",
+   "code": "D202",
+   "line": 7,
+   "kind": "PUNCT",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c93c2fe020b6",
+   "code": "D202",
+   "line": 12,
+   "kind": "PUNCT",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c93c2fe020b6",
+   "code": "D202",
+   "line": 13,
+   "kind": "PUNCT",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c93c2fe020b6",
+   "code": "D202",
+   "line": 17,
+   "kind": "PUNCT",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c93c2fe020b6",
+   "code": "D202",
+   "line": 20,
+   "kind": "PUNCT",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c93c2fe020b6",
+   "code": "D202",
+   "line": 24,
+   "kind": "PUNCT",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c93c2fe020b6",
+   "code": "D202",
+   "line": 30,
+   "kind": "PUNCT",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c93c2fe020b6",
+   "code": "D203",
+   "line": 21,
+   "kind": "TYPE",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "c93c2fe020b6",
+   "code": "D203",
+   "line": 25,
+   "kind": "TYPE",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "d27308e88e22",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 哈希 导入 MD5, SHA1, SHA256, SHA512, HMAC_SHA256"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "d27308e88e22",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "从 哈希 导入 MD5, SHA1, SHA256, SHA512, HMAC_SHA256"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "d27308e88e22",
+   "code": "D203",
+   "line": 3,
+   "kind": "TYPE",
+   "first_line": "从 哈希 导入 MD5, SHA1, SHA256, SHA512, HMAC_SHA256"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "d27308e88e22",
+   "code": "D203",
+   "line": 4,
+   "kind": "TYPE",
+   "first_line": "从 哈希 导入 MD5, SHA1, SHA256, SHA512, HMAC_SHA256"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "d792f770fa81",
+   "code": "D203",
+   "line": 2,
+   "kind": "TYPE",
+   "first_line": "# 错误"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "d792f770fa81",
+   "code": "D203",
+   "line": 3,
+   "kind": "TYPE",
+   "first_line": "# 错误"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "d792f770fa81",
+   "code": "D203",
+   "line": 6,
+   "kind": "TYPE",
+   "first_line": "# 错误"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "d792f770fa81",
+   "code": "D203",
+   "line": 7,
+   "kind": "TYPE",
+   "first_line": "# 错误"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D201",
+   "line": 16,
+   "kind": "ALIAS",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D201",
+   "line": 23,
+   "kind": "ALIAS",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D201",
+   "line": 24,
+   "kind": "ALIAS",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D202",
+   "line": 5,
+   "kind": "PUNCT",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D202",
+   "line": 13,
+   "kind": "PUNCT",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D202",
+   "line": 20,
+   "kind": "PUNCT",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D202",
+   "line": 23,
+   "kind": "PUNCT",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D202",
+   "line": 27,
+   "kind": "PUNCT",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D202",
+   "line": 33,
+   "kind": "PUNCT",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D202",
+   "line": 35,
+   "kind": "PUNCT",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D202",
+   "line": 40,
+   "kind": "PUNCT",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D203",
+   "line": 14,
+   "kind": "TYPE",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D203",
+   "line": 21,
+   "kind": "TYPE",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D203",
+   "line": 22,
+   "kind": "TYPE",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D203",
+   "line": 28,
+   "kind": "TYPE",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D203",
+   "line": 29,
+   "kind": "TYPE",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D203",
+   "line": 30,
+   "kind": "TYPE",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D203",
+   "line": 34,
+   "kind": "TYPE",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D203",
+   "line": 36,
+   "kind": "TYPE",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "e490e95befc5",
+   "code": "D203",
+   "line": 38,
+   "kind": "TYPE",
+   "first_line": "# api_client.light"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ec4085a3b59a",
+   "code": "D201",
+   "line": 29,
+   "kind": "ALIAS",
+   "first_line": "# 基本类型"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ec4085a3b59a",
+   "code": "D203",
+   "line": 2,
+   "kind": "TYPE",
+   "first_line": "# 基本类型"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ec4085a3b59a",
+   "code": "D203",
+   "line": 3,
+   "kind": "TYPE",
+   "first_line": "# 基本类型"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ec4085a3b59a",
+   "code": "D203",
+   "line": 4,
+   "kind": "TYPE",
+   "first_line": "# 基本类型"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ec4085a3b59a",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "# 基本类型"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ec4085a3b59a",
+   "code": "D203",
+   "line": 6,
+   "kind": "TYPE",
+   "first_line": "# 基本类型"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ec4085a3b59a",
+   "code": "D203",
+   "line": 10,
+   "kind": "TYPE",
+   "first_line": "# 基本类型"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ec4085a3b59a",
+   "code": "D203",
+   "line": 11,
+   "kind": "TYPE",
+   "first_line": "# 基本类型"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ec4085a3b59a",
+   "code": "D203",
+   "line": 12,
+   "kind": "TYPE",
+   "first_line": "# 基本类型"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ec4085a3b59a",
+   "code": "D203",
+   "line": 13,
+   "kind": "TYPE",
+   "first_line": "# 基本类型"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "ec4085a3b59a",
+   "code": "D203",
+   "line": 21,
+   "kind": "TYPE",
+   "first_line": "# 基本类型"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 6,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 10,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 10,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 18,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 21,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 24,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 28,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 32,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 33,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 34,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 35,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D201",
+   "line": 36,
+   "kind": "ALIAS",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D202",
+   "line": 2,
+   "kind": "PUNCT",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D202",
+   "line": 4,
+   "kind": "PUNCT",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D202",
+   "line": 6,
+   "kind": "PUNCT",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D202",
+   "line": 13,
+   "kind": "PUNCT",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D202",
+   "line": 18,
+   "kind": "PUNCT",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D202",
+   "line": 21,
+   "kind": "PUNCT",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D202",
+   "line": 24,
+   "kind": "PUNCT",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D202",
+   "line": 28,
+   "kind": "PUNCT",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D202",
+   "line": 32,
+   "kind": "PUNCT",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D202",
+   "line": 33,
+   "kind": "PUNCT",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D202",
+   "line": 35,
+   "kind": "PUNCT",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D203",
+   "line": 10,
+   "kind": "TYPE",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "f910007d4355",
+   "code": "D203",
+   "line": 15,
+   "kind": "TYPE",
+   "first_line": "# 条件"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "fb246ec51fa2",
+   "code": "D201",
+   "line": 6,
+   "kind": "ALIAS",
+   "first_line": "段落 深度设置(字典, 键路径, 值):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "fb246ec51fa2",
+   "code": "D201",
+   "line": 17,
+   "kind": "ALIAS",
+   "first_line": "段落 深度设置(字典, 键路径, 值):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "fb246ec51fa2",
+   "code": "D201",
+   "line": 20,
+   "kind": "ALIAS",
+   "first_line": "段落 深度设置(字典, 键路径, 值):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "fb246ec51fa2",
+   "code": "D203",
+   "line": 2,
+   "kind": "TYPE",
+   "first_line": "段落 深度设置(字典, 键路径, 值):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "fb246ec51fa2",
+   "code": "D203",
+   "line": 3,
+   "kind": "TYPE",
+   "first_line": "段落 深度设置(字典, 键路径, 值):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "fb246ec51fa2",
+   "code": "D203",
+   "line": 5,
+   "kind": "TYPE",
+   "first_line": "段落 深度设置(字典, 键路径, 值):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "fb246ec51fa2",
+   "code": "D203",
+   "line": 8,
+   "kind": "TYPE",
+   "first_line": "段落 深度设置(字典, 键路径, 值):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "fb246ec51fa2",
+   "code": "D203",
+   "line": 9,
+   "kind": "TYPE",
+   "first_line": "段落 深度设置(字典, 键路径, 值):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "fb246ec51fa2",
+   "code": "D203",
+   "line": 14,
+   "kind": "TYPE",
+   "first_line": "段落 深度设置(字典, 键路径, 值):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "fb246ec51fa2",
+   "code": "D203",
+   "line": 15,
+   "kind": "TYPE",
+   "first_line": "段落 深度设置(字典, 键路径, 值):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "fb246ec51fa2",
+   "code": "D203",
+   "line": 19,
+   "kind": "TYPE",
+   "first_line": "段落 深度设置(字典, 键路径, 值):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "fb246ec51fa2",
+   "code": "D203",
+   "line": 22,
+   "kind": "TYPE",
+   "first_line": "段落 深度设置(字典, 键路径, 值):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "fb246ec51fa2",
+   "code": "D203",
+   "line": 23,
+   "kind": "TYPE",
+   "first_line": "段落 深度设置(字典, 键路径, 值):"
+  },
+  {
+   "file": "docs/AI编程指南.md",
+   "hash": "fb246ec51fa2",
+   "code": "D203",
+   "line": 26,
+   "kind": "TYPE",
+   "first_line": "段落 深度设置(字典, 键路径, 值):"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "01947ae393b3",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "令 计数 = 1"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "07e2d1cf4189",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "遍历 元素 于 列表:"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "07e2d1cf4189",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "遍历 元素 于 列表:"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "07e2d1cf4189",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "遍历 元素 于 列表:"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "07e2d1cf4189",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "遍历 元素 于 列表:"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "204aa9460c7a",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 数学工具 导入 加法, 乘法"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "204aa9460c7a",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "从 数学工具 导入 加法, 乘法"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "22cf1fbe7193",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "导出 加法"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "22cf1fbe7193",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "导出 加法"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "37bbf3770cc5",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "令 甲 = 123"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "3d78f92be390",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "函数 加法(甲, 乙):"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "42d8000fa59d",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "令 平方 = 接收 x: 返回 x * x"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "46b371fbf795",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "如果 甲 > 乙:"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "46b371fbf795",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "如果 甲 > 乙:"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "46b371fbf795",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "如果 甲 > 乙:"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "46b371fbf795",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "如果 甲 > 乙:"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "46b371fbf795",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "如果 甲 > 乙:"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "46b371fbf795",
+   "code": "D201",
+   "line": 6,
+   "kind": "ALIAS",
+   "first_line": "如果 甲 > 乙:"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "4b1ff15f21b0",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "从 标准库 导入 json"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "4b1ff15f21b0",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "从 标准库 导入 json"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "6005e4a260b6",
+   "code": "D201",
+   "line": 6,
+   "kind": "ALIAS",
+   "first_line": "类 账户："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "6005e4a260b6",
+   "code": "D202",
+   "line": 1,
+   "kind": "PUNCT",
+   "first_line": "类 账户："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "6005e4a260b6",
+   "code": "D202",
+   "line": 6,
+   "kind": "PUNCT",
+   "first_line": "类 账户："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "683aabb1cd9f",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "函数 计算器(操作, 甲, 乙):"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "683aabb1cd9f",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "函数 计算器(操作, 甲, 乙):"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "683aabb1cd9f",
+   "code": "D201",
+   "line": 6,
+   "kind": "ALIAS",
+   "first_line": "函数 计算器(操作, 甲, 乙):"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "683aabb1cd9f",
+   "code": "D201",
+   "line": 8,
+   "kind": "ALIAS",
+   "first_line": "函数 计算器(操作, 甲, 乙):"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "683aabb1cd9f",
+   "code": "D201",
+   "line": 13,
+   "kind": "ALIAS",
+   "first_line": "函数 计算器(操作, 甲, 乙):"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "688e6bde1e9e",
+   "code": "D202",
+   "line": 3,
+   "kind": "PUNCT",
+   "first_line": "# 这是单行注释（推荐使用）"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "688e6bde1e9e",
+   "code": "D202",
+   "line": 3,
+   "kind": "PUNCT",
+   "first_line": "# 这是单行注释（推荐使用）"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "688e6bde1e9e",
+   "code": "D202",
+   "line": 3,
+   "kind": "PUNCT",
+   "first_line": "# 这是单行注释（推荐使用）"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "706a9cc5da1f",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "706a9cc5da1f",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "706a9cc5da1f",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "706a9cc5da1f",
+   "code": "D201",
+   "line": 6,
+   "kind": "ALIAS",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "706a9cc5da1f",
+   "code": "D202",
+   "line": 1,
+   "kind": "PUNCT",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "706a9cc5da1f",
+   "code": "D202",
+   "line": 5,
+   "kind": "PUNCT",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "87224d602593",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "函数 检查年龄(年龄):"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "87224d602593",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "函数 检查年龄(年龄):"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "9d56a67c8c42",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "如果 条件:"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "a7e5a078a7a3",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "类 银行账户："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "a7e5a078a7a3",
+   "code": "D201",
+   "line": 10,
+   "kind": "ALIAS",
+   "first_line": "类 银行账户："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "a7e5a078a7a3",
+   "code": "D201",
+   "line": 11,
+   "kind": "ALIAS",
+   "first_line": "类 银行账户："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "a7e5a078a7a3",
+   "code": "D201",
+   "line": 13,
+   "kind": "ALIAS",
+   "first_line": "类 银行账户："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "a7e5a078a7a3",
+   "code": "D201",
+   "line": 16,
+   "kind": "ALIAS",
+   "first_line": "类 银行账户："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "a7e5a078a7a3",
+   "code": "D201",
+   "line": 17,
+   "kind": "ALIAS",
+   "first_line": "类 银行账户："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "a7e5a078a7a3",
+   "code": "D201",
+   "line": 18,
+   "kind": "ALIAS",
+   "first_line": "类 银行账户："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "a7e5a078a7a3",
+   "code": "D201",
+   "line": 19,
+   "kind": "ALIAS",
+   "first_line": "类 银行账户："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "a7e5a078a7a3",
+   "code": "D201",
+   "line": 21,
+   "kind": "ALIAS",
+   "first_line": "类 银行账户："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "a7e5a078a7a3",
+   "code": "D201",
+   "line": 29,
+   "kind": "ALIAS",
+   "first_line": "类 银行账户："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "a7e5a078a7a3",
+   "code": "D202",
+   "line": 1,
+   "kind": "PUNCT",
+   "first_line": "类 银行账户："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "b08f2a5ca034",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "打印 \"你好，世界！\""
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "b2962d26a2a3",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "令 列表 = [1, 2, 3, 4, 5]"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "b618ec582cc5",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "令 列表 = [1, 2, 3, 4, 5]"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "b618ec582cc5",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "令 列表 = [1, 2, 3, 4, 5]"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "b618ec582cc5",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "令 列表 = [1, 2, 3, 4, 5]"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "c866aeabbfeb",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "类 大学生 继承 学生："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "c866aeabbfeb",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "类 大学生 继承 学生："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "c866aeabbfeb",
+   "code": "D201",
+   "line": 9,
+   "kind": "ALIAS",
+   "first_line": "类 大学生 继承 学生："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "c866aeabbfeb",
+   "code": "D202",
+   "line": 1,
+   "kind": "PUNCT",
+   "first_line": "类 大学生 继承 学生："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "c866aeabbfeb",
+   "code": "D202",
+   "line": 4,
+   "kind": "PUNCT",
+   "first_line": "类 大学生 继承 学生："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "d0ed37af5b56",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "函数 斐波那契(数):"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "d0ed37af5b56",
+   "code": "D201",
+   "line": 7,
+   "kind": "ALIAS",
+   "first_line": "函数 斐波那契(数):"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "d14fd3f0e248",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "d14fd3f0e248",
+   "code": "D201",
+   "line": 13,
+   "kind": "ALIAS",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "d14fd3f0e248",
+   "code": "D201",
+   "line": 19,
+   "kind": "ALIAS",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "d14fd3f0e248",
+   "code": "D201",
+   "line": 20,
+   "kind": "ALIAS",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "d14fd3f0e248",
+   "code": "D202",
+   "line": 1,
+   "kind": "PUNCT",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "dedbc7648fdb",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "令 列表 = [1, 2, 3, 4, 5]"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "dedbc7648fdb",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "令 列表 = [1, 2, 3, 4, 5]"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e0a6137a7798",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "类 计数器："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e0a6137a7798",
+   "code": "D202",
+   "line": 1,
+   "kind": "PUNCT",
+   "first_line": "类 计数器："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e0a6137a7798",
+   "code": "D202",
+   "line": 4,
+   "kind": "PUNCT",
+   "first_line": "类 计数器："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e0a6137a7798",
+   "code": "D202",
+   "line": 8,
+   "kind": "PUNCT",
+   "first_line": "类 计数器："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e1a98fc2f68b",
+   "code": "D201",
+   "line": 2,
+   "kind": "ALIAS",
+   "first_line": "函数 阶乘(数):"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e1a98fc2f68b",
+   "code": "D201",
+   "line": 7,
+   "kind": "ALIAS",
+   "first_line": "函数 阶乘(数):"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e40b83a0b59c",
+   "code": "D201",
+   "line": 1,
+   "kind": "ALIAS",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e40b83a0b59c",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e40b83a0b59c",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e40b83a0b59c",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e40b83a0b59c",
+   "code": "D201",
+   "line": 6,
+   "kind": "ALIAS",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e40b83a0b59c",
+   "code": "D201",
+   "line": 8,
+   "kind": "ALIAS",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e40b83a0b59c",
+   "code": "D202",
+   "line": 1,
+   "kind": "PUNCT",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e40b83a0b59c",
+   "code": "D202",
+   "line": 3,
+   "kind": "PUNCT",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e40b83a0b59c",
+   "code": "D202",
+   "line": 5,
+   "kind": "PUNCT",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "e40b83a0b59c",
+   "code": "D202",
+   "line": 7,
+   "kind": "PUNCT",
+   "first_line": "尝试："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "eac96c42467b",
+   "code": "D201",
+   "line": 3,
+   "kind": "ALIAS",
+   "first_line": "令 分数 = 85"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "eac96c42467b",
+   "code": "D201",
+   "line": 4,
+   "kind": "ALIAS",
+   "first_line": "令 分数 = 85"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "eac96c42467b",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "令 分数 = 85"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "eac96c42467b",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "令 分数 = 85"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "eac96c42467b",
+   "code": "D201",
+   "line": 6,
+   "kind": "ALIAS",
+   "first_line": "令 分数 = 85"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "eac96c42467b",
+   "code": "D201",
+   "line": 7,
+   "kind": "ALIAS",
+   "first_line": "令 分数 = 85"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "eac96c42467b",
+   "code": "D201",
+   "line": 7,
+   "kind": "ALIAS",
+   "first_line": "令 分数 = 85"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "eac96c42467b",
+   "code": "D201",
+   "line": 8,
+   "kind": "ALIAS",
+   "first_line": "令 分数 = 85"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "eac96c42467b",
+   "code": "D201",
+   "line": 9,
+   "kind": "ALIAS",
+   "first_line": "令 分数 = 85"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "eac96c42467b",
+   "code": "D201",
+   "line": 10,
+   "kind": "ALIAS",
+   "first_line": "令 分数 = 85"
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "f7b13d688320",
+   "code": "D201",
+   "line": 5,
+   "kind": "ALIAS",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "f7b13d688320",
+   "code": "D201",
+   "line": 10,
+   "kind": "ALIAS",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "f7b13d688320",
+   "code": "D202",
+   "line": 1,
+   "kind": "PUNCT",
+   "first_line": "类 学生："
+  },
+  {
+   "file": "docs/USER_MANUAL.md",
+   "hash": "f7b13d688320",
+   "code": "D202",
+   "line": 5,
+   "kind": "PUNCT",
+   "first_line": "类 学生："
+  }
+ ]
+}
