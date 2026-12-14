@@ -1,0 +1,15 @@
+{
+  "name": "网络请求",
+  "version": "0.1.0",
+  "description": "纯光明 HTTP 客户端：URL 解析/编码、GET/POST",
+  "author": "光明团队",
+  "category": "网络通信",
+  "keywords": [
+    "网络",
+    "HTTP",
+    "URL"
+  ],
+  "dependencies": [],
+  "implementation": "stdlib/网络请求.light",
+  "entry": "主.light"
+}

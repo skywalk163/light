@@ -1,0 +1,4 @@
+# 加密 上架包（T-0856）：实现随仓库分发于 stdlib/加密.light。
+# 包体为薄引用，安装后用 `从 packages.加密.主 导入 <符号>` 引用。
+从 stdlib.加密 导入 MD5，MD5二进制，SHA1，SHA1二进制，SHA224，SHA224二进制，SHA256，SHA256二进制，SHA384，SHA384二进制，SHA512，SHA512二进制，计算文件哈希，HMAC_MD5，HMAC_SHA1，HMAC_SHA256，HMAC_SHA512，HMAC，AES，RSA，生成随机密钥，生成随机IV，密码派生密钥，对称加密，哈希工具，密钥对，非对称加密，数字签名，TLS简化工具，SSH密钥工具，加密，解密，哈希
+导出 MD5，MD5二进制，SHA1，SHA1二进制，SHA224，SHA224二进制，SHA256，SHA256二进制，SHA384，SHA384二进制，SHA512，SHA512二进制，计算文件哈希，HMAC_MD5，HMAC_SHA1，HMAC_SHA256，HMAC_SHA512，HMAC，AES，RSA，生成随机密钥，生成随机IV，密码派生密钥，对称加密，哈希工具，密钥对，非对称加密，数字签名，TLS简化工具，SSH密钥工具，加密，解密，哈希

@@ -1,355 +1,322 @@
 {
-  "updated": "2026-11-08",
-  "packages": [
-    {
-      "name": "标准数学扩展",
-      "version": "1.0.0",
-      "description": "扩展数学函数库：矩阵运算、复数、统计函数",
-      "author": "光明团队",
-      "category": "数学计算",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-math-ext.git",
-        "https://github.com/light-lang/light-math-ext.git",
-        "https://gitee.com/light-lang/light-math-ext.git"
-      ],
-      "keywords": [
-        "数学",
-        "矩阵",
-        "统计"
-      ]
-    },
-    {
-      "name": "网络请求",
-      "version": "1.0.0",
-      "description": "HTTP 客户端库：GET/POST 请求、JSON 解析",
-      "author": "光明团队",
-      "category": "网络通信",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-http.git",
-        "https://github.com/light-lang/light-http.git",
-        "https://gitee.com/light-lang/light-http.git"
-      ],
-      "keywords": [
-        "网络",
-        "HTTP",
-        "API"
-      ]
-    },
-    {
-      "name": "命令行工具",
-      "version": "1.0.0",
-      "description": "CLI 开发工具：参数解析、进度条、颜色输出",
-      "author": "光明团队",
-      "category": "开发工具",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-cli-utils.git",
-        "https://github.com/light-lang/light-cli-utils.git",
-        "https://gitee.com/light-lang/light-cli-utils.git"
-      ],
-      "keywords": [
-        "CLI",
-        "命令行",
-        "终端"
-      ]
-    },
-    {
-      "name": "测试框架",
-      "version": "1.0.0",
-      "description": "单元测试框架：断言、测试套件、覆盖率",
-      "author": "光明团队",
-      "category": "开发工具",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-test.git",
-        "https://github.com/light-lang/light-test.git",
-        "https://gitee.com/light-lang/light-test.git"
-      ],
-      "keywords": [
-        "测试",
-        "单元测试",
-        "断言"
-      ]
-    },
-    {
-      "name": "数据库",
-      "version": "1.0.0",
-      "description": "数据库操作库：SQL 查询、连接池、ORM",
-      "author": "光明团队",
-      "category": "数据存储",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-db.git",
-        "https://github.com/light-lang/light-db.git",
-        "https://gitee.com/light-lang/light-db.git"
-      ],
-      "keywords": [
-        "数据库",
-        "SQL",
-        "ORM"
-      ]
-    },
-    {
-      "name": "模板引擎",
-      "version": "1.0.0",
-      "description": "文本模板引擎：变量替换、循环、条件渲染",
-      "author": "光明团队",
-      "category": "开发工具",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-template.git",
-        "https://github.com/light-lang/light-template.git",
-        "https://gitee.com/light-lang/light-template.git"
-      ],
-      "keywords": [
-        "模板",
-        "渲染",
-        "HTML"
-      ]
-    },
-    {
-      "name": "日志",
-      "version": "1.0.0",
-      "description": "日志记录库：分级日志、文件输出、格式化",
-      "author": "光明团队",
-      "category": "开发工具",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-log.git",
-        "https://github.com/light-lang/light-log.git",
-        "https://gitee.com/light-lang/light-log.git"
-      ],
-      "keywords": [
-        "日志",
-        "调试",
-        "记录"
-      ]
-    },
-    {
-      "name": "配置管理",
-      "version": "1.0.0",
-      "description": "配置文件管理：TOML/JSON/YAML 读写",
-      "author": "光明团队",
-      "category": "开发工具",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-config.git",
-        "https://github.com/light-lang/light-config.git",
-        "https://gitee.com/light-lang/light-config.git"
-      ],
-      "keywords": [
-        "配置",
-        "TOML",
-        "JSON"
-      ]
-    },
-    {
-      "name": "加密",
-      "version": "1.0.0",
-      "description": "加密工具库：哈希、对称加密、Base64",
-      "author": "光明团队",
-      "category": "安全加密",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-crypto.git",
-        "https://github.com/light-lang/light-crypto.git",
-        "https://gitee.com/light-lang/light-crypto.git"
-      ],
-      "keywords": [
-        "加密",
-        "哈希",
-        "安全"
-      ]
-    },
-    {
-      "name": "图像处理",
-      "version": "1.0.0",
-      "description": "图像处理库：缩放、裁剪、滤镜",
-      "author": "光明团队",
-      "category": "多媒体",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-image.git",
-        "https://github.com/light-lang/light-image.git",
-        "https://gitee.com/light-lang/light-image.git"
-      ],
-      "keywords": [
-        "图像",
-        "图片",
-        "处理"
-      ]
-    },
-    {
-      "name": "中文分词",
-      "version": "1.0.0",
-      "description": "中文分词工具：正向最大匹配算法、自定义词典、批量加载",
-      "author": "光明团队",
-      "category": "文本处理",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-segment.git",
-        "https://github.com/light-lang/light-segment.git",
-        "https://gitee.com/light-lang/light-segment.git"
-      ],
-      "keywords": [
-        "中文",
-        "分词",
-        "NLP",
-        "文本"
-      ]
-    },
-    {
-      "name": "农历工具",
-      "version": "1.0.0",
-      "description": "农历工具：公历农历互转、传统节日查询、闰月判断",
-      "author": "光明团队",
-      "category": "日期时间",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-lunar.git",
-        "https://github.com/light-lang/light-lunar.git",
-        "https://gitee.com/light-lang/light-lunar.git"
-      ],
-      "keywords": [
-        "农历",
-        "日历",
-        "节日",
-        "日期"
-      ]
-    },
-    {
-      "name": "身份证校验",
-      "version": "1.0.0",
-      "description": "身份证号码校验：格式校验、校验码计算、信息提取（出生日期/性别/地区）",
-      "author": "光明团队",
-      "category": "数据校验",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-idcard.git",
-        "https://github.com/light-lang/light-idcard.git",
-        "https://gitee.com/light-lang/light-idcard.git"
-      ],
-      "keywords": [
-        "身份证",
-        "校验",
-        "身份",
-        "验证"
-      ]
-    },
-    {
-      "name": "拼音转换",
-      "version": "1.0.0",
-      "description": "拼音转换工具：中文转拼音、带声调拼音、拼音首字母提取",
-      "author": "光明团队",
-      "category": "文本处理",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-pinyin.git",
-        "https://github.com/light-lang/light-pinyin.git",
-        "https://gitee.com/light-lang/light-pinyin.git"
-      ],
-      "keywords": [
-        "拼音",
-        "中文",
-        "音标",
-        "转换"
-      ]
-    },
-    {
-      "name": "手机号校验",
-      "version": "1.0.0",
-      "description": "手机号码校验：格式校验、运营商识别（移动/联通/电信）、归属地查询",
-      "author": "光明团队",
-      "category": "数据校验",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-phone.git",
-        "https://github.com/light-lang/light-phone.git",
-        "https://gitee.com/light-lang/light-phone.git"
-      ],
-      "keywords": [
-        "手机号",
-        "校验",
-        "运营商",
-        "归属地"
-      ]
-    },
-    {
-      "name": "中文文本处理",
-      "version": "1.0.0",
-      "description": "中文文本处理增强：字符统计、标点清理、分句分段、词频统计",
-      "author": "光明团队",
-      "category": "文本处理",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-chinese-text.git",
-        "https://github.com/light-lang/light-chinese-text.git",
-        "https://gitee.com/light-lang/light-chinese-text.git"
-      ],
-      "keywords": [
-        "中文",
-        "文本",
-        "处理",
-        "NLP"
-      ]
-    },
-    {
-      "name": "中国行政区划",
-      "version": "1.0.0",
-      "description": "中国行政区划查询：省份/城市/区县查询、行政区划代码、验证",
-      "author": "光明团队",
-      "category": "地理位置",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-china-region.git",
-        "https://github.com/light-lang/light-china-region.git",
-        "https://gitee.com/light-lang/light-china-region.git"
-      ],
-      "keywords": [
-        "行政区划",
-        "省份",
-        "城市",
-        "地理位置"
-      ]
-    },
-    {
+  "schema_version": 2,
+  "updated": "2026-12-14",
+  "packages": {
+    "中文数字转换": {
       "name": "中文数字转换",
-      "version": "1.0.0",
-      "description": "中文数字转换：中文数字与阿拉伯数字互转、大写金额转换",
+      "version": "0.1.0",
+      "description": "中文数字与阿拉伯数字互转、大写金额转换",
       "author": "光明团队",
       "category": "文本处理",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-chinese-num.git",
-        "https://github.com/light-lang/light-chinese-num.git",
-        "https://gitee.com/light-lang/light-chinese-num.git"
-      ],
       "keywords": [
         "数字",
         "转换",
         "金额",
         "中文"
-      ]
-    },
-    {
-      "name": "中国传统节日",
-      "version": "1.0.0",
-      "description": "中国传统节日查询：日期查询、节日判断、倒计时、月度节日列表",
-      "author": "光明团队",
-      "category": "日期时间",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-festival.git",
-        "https://github.com/light-lang/light-festival.git",
-        "https://gitee.com/light-lang/light-festival.git"
       ],
-      "keywords": [
-        "节日",
-        "传统",
-        "农历",
-        "日期"
-      ]
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/中文数字转换.light",
+      "source_sha256": "dfd48411b7dee9a059d016e3b2095677089baf91b3f10ac8a09ea50d870c8fae",
+      "sha256": "1b3815d2cf7af1472a4e7b06fb19fd602ee33ea817c8878cbc337d9405322028",
+      "path": "examples/packages/中文数字转换",
+      "example": "examples/packages/中文数字转换.light",
+      "mirrors": [],
+      "dependencies": []
     },
-    {
-      "name": "中文编码工具",
-      "version": "1.0.0",
-      "description": "中文编码转换：编码检测、GBK/UTF-8互转、Unicode转义",
+    "拼音转换": {
+      "name": "拼音转换",
+      "version": "0.1.0",
+      "description": "中文转拼音、拼音首字母、带声调拼音",
+      "author": "光明团队",
+      "category": "文本处理",
+      "keywords": [
+        "拼音",
+        "中文",
+        "转换"
+      ],
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/拼音转换.light",
+      "source_sha256": "4ee56dd1ce45ac1f6c5d3b57fd07f55dc8aea9d8ebfa504f53874cd0338317a9",
+      "sha256": "06ca485f860d40a466cca2b54951fa717ac418ed4abc68661bc5ff7707908ea1",
+      "path": "examples/packages/拼音转换",
+      "example": "examples/packages/拼音转换.light",
+      "mirrors": [],
+      "dependencies": []
+    },
+    "手机号校验": {
+      "name": "手机号校验",
+      "version": "0.1.0",
+      "description": "手机号格式校验、运营商识别、归属地查询",
+      "author": "光明团队",
+      "category": "数据校验",
+      "keywords": [
+        "手机号",
+        "校验",
+        "运营商"
+      ],
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/手机号校验.light",
+      "source_sha256": "0e8a59398a67f41a79fb209ebfc6932b7ab8bffe826ae53bfeba72835ec15cf5",
+      "sha256": "0664739e62b01e32f79b5df23c1d8cf721b056a2daa43c2953585bdd5084cb72",
+      "path": "examples/packages/手机号校验",
+      "example": "examples/packages/手机号校验.light",
+      "mirrors": [],
+      "dependencies": []
+    },
+    "中文分词": {
+      "name": "中文分词",
+      "version": "0.1.0",
+      "description": "正向最大匹配中文分词，支持自定义词典",
+      "author": "光明团队",
+      "category": "文本处理",
+      "keywords": [
+        "中文",
+        "分词",
+        "NLP"
+      ],
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/中文分词.light",
+      "source_sha256": "c86c28602e7de5cebfa5fbd3887096b8e48f01693558fbf60d336940a25fe388",
+      "sha256": "71a4c92df1547d008a35c0c9629185f18132ea625abf169be79190015b747559",
+      "path": "examples/packages/中文分词",
+      "example": "examples/packages/中文分词.light",
+      "mirrors": [],
+      "dependencies": []
+    },
+    "中文文本处理": {
+      "name": "中文文本处理",
+      "version": "0.1.0",
+      "description": "中文字符统计、标点清理、分句分段、词频统计",
+      "author": "光明团队",
+      "category": "文本处理",
+      "keywords": [
+        "中文",
+        "文本",
+        "处理"
+      ],
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/中文文本处理.light",
+      "source_sha256": "5c9abcfc2e7a2051ace937c019e5776bcc698547af617ab90124d0ec1a5154d1",
+      "sha256": "3ed948c65e984fef84f8bbc3e3b9fd1155cae44ea534382d82fcd97e9c1b5010",
+      "path": "examples/packages/中文文本处理",
+      "example": "examples/packages/中文文本处理.light",
+      "mirrors": [],
+      "dependencies": []
+    },
+    "加密": {
+      "name": "加密",
+      "version": "0.1.0",
+      "description": "MD5/SHA1/SHA256/SHA384/SHA512 哈希",
+      "author": "光明团队",
+      "category": "安全加密",
+      "keywords": [
+        "加密",
+        "哈希",
+        "安全"
+      ],
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/加密.light",
+      "source_sha256": "1cec2b8e88b8f41953f3f22d6a144af2382ea788c801d78de8d7fd21e8d650b2",
+      "sha256": "c48c17e19956c11cc7b01f89459b39941a7f2ba8beddfe96ae2fa0bc894f370a",
+      "path": "examples/packages/加密",
+      "example": "examples/packages/加密.light",
+      "mirrors": [],
+      "dependencies": []
+    },
+    "数学统计": {
+      "name": "数学统计",
+      "version": "0.1.0",
+      "description": "均值、中位数、方差、分位数、相关性与回归",
+      "author": "光明团队",
+      "category": "数学计算",
+      "keywords": [
+        "数学",
+        "统计",
+        "均值"
+      ],
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/数学统计.light",
+      "source_sha256": "d412df952bcedf2fea1f4ba394edc46e4682d5d660cd726cee6206cbd939bf2c",
+      "sha256": "729e5600e1c55f17dc73e9f6a08736478f2dd4031f814877e08f9c2e84f81402",
+      "path": "examples/packages/数学统计",
+      "example": "examples/packages/数学统计.light",
+      "mirrors": [],
+      "dependencies": []
+    },
+    "数据验证": {
+      "name": "数据验证",
+      "version": "0.1.0",
+      "description": "必填/类型/长度/范围/邮箱/手机号/URL/IP/JSON 校验",
+      "author": "光明团队",
+      "category": "数据校验",
+      "keywords": [
+        "校验",
+        "数据",
+        "表单"
+      ],
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/数据验证.light",
+      "source_sha256": "882a95e2d5c94d3432869bc113a6ca5a43115416b5b4021485b6960a490fe238",
+      "sha256": "daab9e1d977b60a709006d407326468c4144782f46db9f8618e8c7facfc0246b",
+      "path": "examples/packages/数据验证",
+      "example": "examples/packages/数据验证.light",
+      "mirrors": [],
+      "dependencies": []
+    },
+    "中国行政区划": {
+      "name": "中国行政区划",
+      "version": "0.1.0",
+      "description": "省份/城市/区县查询与行政区划代码验证",
+      "author": "光明团队",
+      "category": "地理位置",
+      "keywords": [
+        "行政区划",
+        "省份",
+        "城市"
+      ],
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/中国行政区划.light",
+      "source_sha256": "de895cee7c78efeecaf2bfc59906d022e74388257b363efc3c7cae142586be6d",
+      "sha256": "22805e3572b32219ff2f5979355e77d975712832ee1954337262e6bef1275c18",
+      "path": "examples/packages/中国行政区划",
+      "example": "examples/packages/中国行政区划.light",
+      "mirrors": [],
+      "dependencies": []
+    },
+    "网络请求": {
+      "name": "网络请求",
+      "version": "0.1.0",
+      "description": "纯光明 HTTP 客户端：URL 解析/编码、GET/POST",
+      "author": "光明团队",
+      "category": "网络通信",
+      "keywords": [
+        "网络",
+        "HTTP",
+        "URL"
+      ],
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/网络请求.light",
+      "source_sha256": "a6ac3fc9d4f061a495fa1312fe94de8ba64ecc0c3e50e9ccb0e423aa36fffc5b",
+      "sha256": "5bfb51b3475ea26b4d7f3408d463fa402a1a0bda0489aad740f3c16a46ee2d6b",
+      "path": "examples/packages/网络请求",
+      "example": "examples/packages/网络请求.light",
+      "mirrors": [],
+      "dependencies": []
+    },
+    "中文编码": {
+      "name": "中文编码",
+      "version": "0.1.0",
+      "description": "编码检测、GBK/UTF-8 互转、Unicode 转义",
       "author": "光明团队",
       "category": "编码转换",
-      "mirrors": [
-        "https://gitcode.com/light-lang/light-encoding.git",
-        "https://github.com/light-lang/light-encoding.git",
-        "https://gitee.com/light-lang/light-encoding.git"
-      ],
       "keywords": [
         "编码",
         "GBK",
-        "UTF-8",
-        "转换"
-      ]
+        "UTF-8"
+      ],
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/中文编码.light",
+      "source_sha256": "f8ccc4286c4ed674935cd6ce0722a5297329214bb15f488b2514d38e122997d5",
+      "sha256": "a760adbf56ce10a98312b6134cc3dc8e2f682ea25fcf23d11db5626883a49f41",
+      "path": "examples/packages/中文编码",
+      "example": "examples/packages/中文编码.light",
+      "mirrors": [],
+      "dependencies": []
+    },
+    "身份证校验": {
+      "name": "身份证校验",
+      "version": "0.1.0",
+      "description": "身份证格式/校验码/出生日期/性别/地区",
+      "author": "光明团队",
+      "category": "数据校验",
+      "keywords": [
+        "身份证",
+        "校验",
+        "身份"
+      ],
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/身份证校验.light",
+      "source_sha256": "a86c4f9d861ff4f84dee625861f494c284f87ca7cd5784b0ca4aac2be4a3b910",
+      "sha256": "b285bd54f6f3ec36187138a2eb67dfdec0bef269211c740e9eca9c3d60eacfa9",
+      "path": "examples/packages/身份证校验",
+      "example": "examples/packages/身份证校验.light",
+      "mirrors": [],
+      "dependencies": []
+    },
+    "农历": {
+      "name": "农历",
+      "version": "0.1.0",
+      "description": "公历农历互转、闰月判断、农历节日",
+      "author": "光明团队",
+      "category": "日期时间",
+      "keywords": [
+        "农历",
+        "日历",
+        "闰月"
+      ],
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/农历.light",
+      "source_sha256": "80c09e3a7dd66d490c2273e034e2eb730bd732b32363dcda11593f9161ff671d",
+      "sha256": "6d0165b441b82bca0cea831e923463f26eb6d1523494956c959e3c96ae9c0b8f",
+      "path": "examples/packages/农历",
+      "example": "examples/packages/农历.light",
+      "mirrors": [],
+      "dependencies": []
+    },
+    "模板": {
+      "name": "模板",
+      "version": "0.1.0",
+      "description": "{{变量}} 模板渲染、循环与条件",
+      "author": "光明团队",
+      "category": "开发工具",
+      "keywords": [
+        "模板",
+        "渲染",
+        "变量"
+      ],
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/模板.light",
+      "source_sha256": "b4a64883b8d33adf3dc433626b6cf364a3fa12c9da733a05c15690a34ef33d15",
+      "sha256": "72883b7e352f6290b8caf583f74e317b2ce22598e8e84dbbe9d5a2127403113d",
+      "path": "examples/packages/模板",
+      "example": "examples/packages/模板.light",
+      "mirrors": [],
+      "dependencies": []
+    },
+    "中国传统节日": {
+      "name": "中国传统节日",
+      "version": "0.1.0",
+      "description": "传统节日日期查询与倒计时",
+      "author": "光明团队",
+      "category": "日期时间",
+      "keywords": [
+        "节日",
+        "传统",
+        "日期"
+      ],
+      "min_light_version": "0.4.4",
+      "status": "available",
+      "source": "stdlib/中国传统节日.light",
+      "source_sha256": "9231f545f5c33ff1c729cb10e8185dcb45dd8fd21afa6e021f4d12b84248c918",
+      "sha256": "38da68ac725afe38d9be9dc8432673733b3bec4f6b21d0787c4c0873d66c237c",
+      "path": "examples/packages/中国传统节日",
+      "example": "examples/packages/中国传统节日.light",
+      "mirrors": [],
+      "dependencies": []
     }
-  ]
+  }
 }

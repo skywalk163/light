@@ -1,0 +1,15 @@
+{
+  "name": "中文编码",
+  "version": "0.1.0",
+  "description": "编码检测、GBK/UTF-8 互转、Unicode 转义",
+  "author": "光明团队",
+  "category": "编码转换",
+  "keywords": [
+    "编码",
+    "GBK",
+    "UTF-8"
+  ],
+  "dependencies": [],
+  "implementation": "stdlib/中文编码.light",
+  "entry": "主.light"
+}

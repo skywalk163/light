@@ -1,0 +1,15 @@
+{
+  "name": "加密",
+  "version": "0.1.0",
+  "description": "MD5/SHA1/SHA256/SHA384/SHA512 哈希",
+  "author": "光明团队",
+  "category": "安全加密",
+  "keywords": [
+    "加密",
+    "哈希",
+    "安全"
+  ],
+  "dependencies": [],
+  "implementation": "stdlib/加密.light",
+  "entry": "主.light"
+}

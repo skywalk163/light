@@ -1,0 +1,15 @@
+{
+  "name": "中国行政区划",
+  "version": "0.1.0",
+  "description": "省份/城市/区县查询与行政区划代码验证",
+  "author": "光明团队",
+  "category": "地理位置",
+  "keywords": [
+    "行政区划",
+    "省份",
+    "城市"
+  ],
+  "dependencies": [],
+  "implementation": "stdlib/中国行政区划.light",
+  "entry": "主.light"
+}

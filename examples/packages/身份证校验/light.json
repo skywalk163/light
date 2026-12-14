@@ -1,0 +1,15 @@
+{
+  "name": "身份证校验",
+  "version": "0.1.0",
+  "description": "身份证格式/校验码/出生日期/性别/地区",
+  "author": "光明团队",
+  "category": "数据校验",
+  "keywords": [
+    "身份证",
+    "校验",
+    "身份"
+  ],
+  "dependencies": [],
+  "implementation": "stdlib/身份证校验.light",
+  "entry": "主.light"
+}
