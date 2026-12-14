@@ -345,6 +345,17 @@ jobs:
           # 扫描根 = 全仓（2026-08-23 用户裁决），与 .gitea 权威副本保持一致。
           python tools/ci/assert_quality.py --root .
 
+      # T-0863：死代码信号门禁（flake8 F401/F841/F811 基线棘轮）。
+      # `.flake8` 的 extend-ignore 显式关掉了这三码，等于把 Python 侧最便宜的死代码信号
+      # 静音；一次性删 ignore 会翻出 316 条存量让 CI 长期全红，所以改成「基线只许减不许增」。
+      # 纯静态、亚秒级，只跑 Linux 一份，硬判不加 || true。
+      - name: 死代码信号门禁（F401/F841/F811·基线棘轮）
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install -q flake8 || \
+            python -m pip install -q --index-url https://pypi.org/simple flake8
+          python tools/ci/dead_code.py --check
+
       # T-0860：xfail 欠账门禁——每个**无条件**声明式 xfail 必须带 (issue, 到期日)。
       # 纯静态（毫秒级，不跑任何用例），只在 Linux 跑一份，硬判、不加 || true。
       # 条件式 xfail（`xfail(<环境分叉条件>)`，体内 8 处）与命令式 pytest.xfail()
