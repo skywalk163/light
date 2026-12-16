@@ -40,9 +40,10 @@ except ImportError:
 
 
 class NativeImportError(RuntimeError):
-    """原生腿导入不可用：模块要么是纯 Python（无 .light 实现），
-    要么 .light 是 decl 0 空壳、实现在同名 .py 里。原生腿不加载 Python，
-    这类模块必须显式报错，决不静默降级成「跑起来就崩」的产物。"""
+    """原生腿导入不可用：模块要么是 Python 生态模块（无同名 .light 门面），
+    要么是纯 Python（无 .light 实现），要么 .light 是 decl 0 空壳、实现在
+    同名 .py 里。原生腿不加载 Python，这类模块必须显式报错，决不静默降级
+    成「跑起来就崩」的产物。"""
 
 
 def _声明文本计数(source: str) -> tuple:
@@ -1203,50 +1204,110 @@ def _project_root_of(source_dir: str) -> str:
         cur = parent
 
 
+def _is_filesystem_root(path: str) -> bool:
+    """是否为文件系统根（Windows 盘符根 ``G:\\`` / POSIX ``/``）。"""
+    try:
+        p = os.path.abspath(path)
+    except (TypeError, ValueError):
+        return True
+    return os.path.dirname(p) == p
+
+
+def _dedupe_search_paths(paths) -> list:
+    """搜索路径去重（normcase）并剔除文件系统根。
+
+    P2（T-0927）：原生腿不得把盘符根 / 文件系统根纳入搜索候选，也不允许
+    同一目录以不同写法重复出现。显式传入的 ``search_paths`` 同样按此口径收敛。
+    """
+    out = []
+    seen = set()
+    for p in paths or []:
+        if not p:
+            continue
+        try:
+            p = os.path.abspath(p)
+        except (TypeError, ValueError):
+            continue
+        if _is_filesystem_root(p):
+            continue
+        key = os.path.normcase(p)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(p)
+    return out
+
+
+def _light_path_entries() -> list:
+    """解析环境变量 ``LIGHT_PATH``（``os.pathsep`` 分隔）为目录列表。
+
+    相对路径按当前 cwd 解析（与 ``ModuleResolver`` 既有口径一致）；只收真实存在
+    的目录，剔除文件系统根，避免把 ``G:\\`` 之类塞进搜索路径。
+    """
+    raw = os.environ.get('LIGHT_PATH', '') or ''
+    if not raw:
+        return []
+    out = []
+    for part in raw.split(os.pathsep):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            p = os.path.abspath(part)
+        except (TypeError, ValueError):
+            continue
+        if _is_filesystem_root(p) or not os.path.isdir(p):
+            continue
+        out.append(p)
+    return out
+
+
 def _native_search_paths(source_dir: str) -> list:
-    """原生腿的模块搜索路径（R98 §3.1 修复：项目隔离 + 真实 stdlib 锚定）。
+    """原生腿的默认模块搜索路径（T-0927：项目 stdlib 自动纳入 + 显式覆写层）。
 
-    旧实现的缺陷：从入口目录一路向上走到磁盘根、并并入 ``os.getcwd()``，导致搜索路径
-    把兄弟项目（如 ``lightharness/stdlib``，那里是「纯导出清单 + .py 影子」的 hollow
-    shell）也纳入。原生腿编译 stdlib 模块时偶发解析到 hollow shell → 误报
-    「decl 0 空壳」/「未定义的段落」。这就是 R98 报告 §3.1 记录的
-    「ubuntu 偶发 1 条原生腿红」的真因（在 CI 上因 cwd / worker 顺序不同而「偶发」，
-    本地则稳定复现）。
+    优先级（由高到低）：
+      1) 入口目录——局部模块优先；
+      2) ``LIGHT_PATH``（``os.pathsep`` 分隔）——显式覆写层，可放同名门面 /
+         降级桩来覆盖项目或 canonical 里的同名模块；
+      3) 入口所属项目（以 pyproject.toml/setup.py/setup.cfg/.git 为界）自带的
+         ``stdlib/``，自入口目录逐级向上、最近优先；
+      4) 光明自带（canonical）的 ``stdlib`` / ``contrib``，真实实现兜底。
 
-    新实现（确定性、与 cwd 无关）：
-      1) 入口目录——局部模块优先。
-      2) 光明自带、永远含**真实** ``.light`` 实现的 stdlib/contrib（canonical），放在
-         最前兜底。任何入口（含 lightharness 入口）导入标准库都解析到这里，绝不会落到
-         兄弟项目的 hollow shell。
-      3) 入口所属项目（以项目标记为界）自带的 stdlib——覆盖「入口与 stdlib 同项目、
-         但 canonical 尚未收录」的本地模块；项目之外的兄弟项目 stdlib 一律不纳入。
-      4) 不再并入 ``os.getcwd()``：cwd 随 worker / CI 漂移，是跨项目误解析与
-         「偶发红」的根因之一，必须去除。
+    边界：
+      - 不并入 ``os.getcwd()``（cwd 随 worker/CI 漂移，是跨项目误解析的根因）；
+      - 不越出项目边界去拿兄弟项目的 stdlib；
+      - 不把文件系统根（盘符根 / ``/``）纳入搜索路径或候选列表。
+
+    同名模块冲突由 ``_resolve_native_module`` 处理：项目 stdlib 里的真实
+    ``.light`` 优先于 canonical；若项目 stdlib 命中「decl 0 空壳 + 同名 .py」
+    或只有 ``.py``，则继续向后找真实 ``.light``（例如 lightharness 的
+    ``stdlib/Base64.light`` 是空壳，回退到 canonical 的真实 ``Base64.light``）。
     """
     paths = []
-    seen = set()
 
-    def _add(p):
+    def _add(p, require_dir=True):
+        if _is_filesystem_root(p):
+            return
+        if require_dir and not os.path.isdir(p):
+            return
         p = os.path.abspath(p)
-        if p not in seen:
-            seen.add(p)
+        key = os.path.normcase(p)
+        if all(os.path.normcase(existing) != key for existing in paths):
             paths.append(p)
 
     # 1) 入口目录：局部模块优先
-    _add(source_dir)
+    _add(source_dir, require_dir=False)
 
-    # 2) 光明自带、真实实现的 stdlib / contrib（canonical，最前兜底）
-    _llvm_dir = os.path.dirname(os.path.abspath(__file__))       # .../src/llvm
-    _light_root = os.path.dirname(os.path.dirname(_llvm_dir))    # 仓库根
-    for cand in (os.path.join(_light_root, 'stdlib'),
-                 os.path.join(_light_root, 'contrib')):
-        if os.path.isdir(cand):
-            _add(cand)
+    # 2) LIGHT_PATH：显式覆写层（同名门面 / 降级桩）
+    for p in _light_path_entries():
+        _add(p)
 
-    # 3) 入口所属项目（项目标记为界）自带的 stdlib：只收本项目内的，不越界到兄弟项目
+    # 3) 入口所属项目自带的 stdlib：自入口向上、最近优先，不越界、不走到文件系统根
     root = _project_root_of(source_dir)
     cur = os.path.abspath(source_dir)
     while True:
+        if _is_filesystem_root(cur):
+            break
         stdlib_candidate = os.path.join(cur, 'stdlib')
         if os.path.isdir(stdlib_candidate):
             _add(stdlib_candidate)
@@ -1257,8 +1318,179 @@ def _native_search_paths(source_dir: str) -> list:
             break
         cur = parent
 
-    # 注意：不再 _add(os.getcwd()) —— 见 docstring 第 4 点。
+    # 4) 光明自带、真实实现的 stdlib / contrib（canonical 兜底）
+    _llvm_dir = os.path.dirname(os.path.abspath(__file__))       # .../src/llvm
+    _light_root = os.path.dirname(os.path.dirname(_llvm_dir))    # 仓库根
+    for cand in (os.path.join(_light_root, 'stdlib'),
+                 os.path.join(_light_root, 'contrib')):
+        if os.path.isdir(cand):
+            _add(cand)
+
     return paths
+
+
+def _native_effective_search_paths(search_paths, source_dir: str) -> list:
+    """原生腿实际使用的搜索路径。
+
+    ``search_paths is None`` → 默认路径（``_native_search_paths``）；
+    显式传入 → **完全覆盖**默认路径（测试隔离 / 双轨快照用），且不再额外并入
+    ``LIGHT_PATH``——保证显式隔离不被环境变量污染。
+    """
+    if search_paths is None:
+        return _native_search_paths(source_dir)
+    return _dedupe_search_paths(search_paths)
+
+
+def _native_candidate_dirs(search_paths, entry_dir: str):
+    """按 ``ModuleResolver.find_module`` 的两轮口径展开候选目录。
+
+    第一轮：所有搜索路径的平层（靠前路径优先）；
+    第二轮：仅对目录名为 ``stdlib`` / ``contrib`` 的库目录递归子目录（深度上限 3，
+    跳过隐藏目录与 ``__pycache__``）。返回 ``[(目录, 是否库目录), ...]``；
+    入口目录永远按非库目录处理，以保留「入口目录空壳/纯 py 必须报错」的反跑判据。
+    """
+    entry_key = os.path.normcase(os.path.abspath(entry_dir)) if entry_dir else None
+    result = []
+    seen = set()
+
+    def _add(directory, is_library):
+        directory = os.path.abspath(directory)
+        key = os.path.normcase(directory)
+        if entry_key is not None and key == entry_key:
+            is_library = False
+        if key in seen:
+            if is_library:
+                # 同一目录先以非库身份入列（如显式 search_paths 里直接写了
+                # `stdlib/分布式`），随后在库目录递归轮里应升级为库目录，
+                # 才能参与「空壳/纯 py 回退」判定。
+                for i, (d, lib) in enumerate(result):
+                    if os.path.normcase(d) == key and not lib:
+                        result[i] = (d, True)
+                        break
+            return
+        seen.add(key)
+        result.append((directory, is_library))
+
+    # 第一轮：全部平层
+    for p in search_paths:
+        # 库目录的平层命中同样参与「空壳/纯 py 回退」判定，故标记 is_library=True；
+        # 只有入口目录固定按非库目录处理（保留入口空壳/纯 py 的反跑判据）。
+        _add(p, os.path.basename(os.path.normpath(p)) in ('stdlib', 'contrib'))
+
+    # 第二轮：库目录递归子目录（深度优先、字典序，与 ModuleResolver 同口径）
+    for p in search_paths:
+        base = os.path.basename(os.path.normpath(p))
+        if base not in ('stdlib', 'contrib'):
+            continue
+        stack = [(os.path.abspath(p), 0)]
+        while stack:
+            current, depth = stack.pop()
+            if depth > 0:
+                _add(current, True)
+            try:
+                names = sorted(os.listdir(current))
+            except OSError:
+                continue
+            if depth >= 3:
+                continue
+            subdirs = []
+            for name in names:
+                if name.startswith('.') or name == '__pycache__':
+                    continue
+                full = os.path.join(current, name)
+                if os.path.isdir(full):
+                    subdirs.append((full, depth + 1))
+            for child, d in reversed(subdirs):
+                stack.append((child, d))
+
+    return result
+
+
+def _dir_entries(directory: str, cache: dict):
+    """带缓存的目录条目集合（用于精确大小写匹配）。"""
+    key = ('entries', os.path.normcase(directory))
+    if key not in cache:
+        try:
+            cache[key] = frozenset(os.listdir(directory))
+        except OSError:
+            cache[key] = frozenset()
+    return cache[key]
+
+
+def _is_decl0_shell_cached(path: str, cache: dict) -> bool:
+    key = ('hollow', os.path.normcase(os.path.abspath(path)))
+    if key not in cache:
+        cache[key] = _is_decl0_shell(path)
+    return cache[key]
+
+
+def _resolve_native_module(name: str, candidate_dirs, cache: dict):
+    """在候选目录中解析模块，返回 ``Path``；找不到返回 ``None``。
+
+    口径：
+      - **精确大小写**匹配文件名：Windows 上 ``导入 json`` 不会误命中
+        ``JSON.light``（门面名是大小写敏感的 ``JSON``）；找不到才走
+        ``_is_python_module`` 判为 Python 生态模块并给出明确报错。
+      - ``.light`` 优先于 ``.py``；
+      - 库目录（项目 stdlib / canonical stdlib/contrib 及其子目录）里若命中
+        「decl 0 空壳 + 同名 .py」或纯 ``.py``，继续向后找真实 ``.light``；
+        找不到才返回首个不可用候选，交给调用方按既有口径报
+        「decl 0 空壳」/「原生腿不加载 .py」。
+      - 入口目录（非库目录）命中什么就返回什么，不回退。
+    """
+    first_rejected = None
+    for directory, is_library in candidate_dirs:
+        entries = _dir_entries(directory, cache)
+        light_name = name + '.light'
+        if light_name in entries:
+            candidate = os.path.join(directory, light_name)
+            if os.path.isfile(candidate):
+                py_twin_name = name + '.py'
+                if (is_library and py_twin_name in entries
+                        and os.path.isfile(os.path.join(directory, py_twin_name))
+                        and _is_decl0_shell_cached(candidate, cache)):
+                    if first_rejected is None:
+                        first_rejected = candidate
+                    continue
+                return Path(candidate)
+        py_name = name + '.py'
+        if py_name in entries:
+            candidate = os.path.join(directory, py_name)
+            if os.path.isfile(candidate):
+                if is_library:
+                    if first_rejected is None:
+                        first_rejected = candidate
+                    continue
+                return Path(candidate)
+    if first_rejected is not None:
+        return Path(first_rejected)
+    return None
+
+
+def _format_native_search_candidates(search_paths, limit: int = 8) -> str:
+    """收敛后的搜索目录候选：去重、只列真实存在的目录、剔除文件系统根、上限 ``limit``。"""
+    dirs = []
+    seen = set()
+    for p in search_paths or []:
+        try:
+            p = os.path.abspath(p)
+        except (TypeError, ValueError):
+            continue
+        if _is_filesystem_root(p) or not os.path.isdir(p):
+            continue
+        key = os.path.normcase(p)
+        if key in seen:
+            continue
+        seen.add(key)
+        dirs.append(p)
+    if not dirs:
+        return ""
+    shown = dirs[:limit]
+    lines = ["", "  搜索路径（已去重，最多列 %d 条）:" % limit]
+    lines.extend("    - " + d for d in shown)
+    if len(dirs) > len(shown):
+        lines.append("    …（另有 %d 条未列出）" % (len(dirs) - len(shown)))
+    return "\n".join(lines)
 
 
 def _is_python_module(name: str) -> bool:
@@ -1267,9 +1499,19 @@ def _is_python_module(name: str) -> bool:
     仅用于给「找不到 .light 实现」的导入做**定性**，好让报错直指真因。
     查找顺序始终是「先 .light 后 Python」——调用方先 find_module，失败了才问这里，
     所以同名的 .light 模块永远优先，不会被误判成 Python 模块。
+
+    T-0927：先用 ``sys.stdlib_module_names`` 判顶层名（覆盖本平台不可用的标准库
+    模块，如 Windows 上的 ``resource``；也覆盖点号名 ``urllib.parse``），再用
+    ``importlib.util.find_spec`` 兜底第三方已安装包。
     """
     if not name or name.startswith('.'):
         return False
+    top = name.split('.', 1)[0]
+    stdlib_names = getattr(sys, 'stdlib_module_names', None)
+    if stdlib_names and top in stdlib_names:
+        return True
+    if top in sys.builtin_module_names:
+        return True
     try:
         import importlib.util
         return importlib.util.find_spec(name) is not None
@@ -1305,21 +1547,22 @@ def compile_light_project(source_path: str, output_path: str = None, verbose: bo
     if verbose:
         print(f"  目标架构: {target_arch}")
 
-    try:
-        from ..module_resolver import ModuleResolver, ModuleNotFoundError
-    except ImportError:
-        from module_resolver import ModuleResolver, ModuleNotFoundError
-
     with open(source_path, 'r', encoding='utf-8') as f:
         source = f.read()
 
     source_dir = os.path.dirname(os.path.abspath(source_path))
-    # 搜索路径：默认按入口项目隔离 + canonical 锚定（见 _native_search_paths）。
-    # search_paths 覆盖主要供测试隔离使用——例如把待测模块放进临时 stdlib，
-    # 避免触碰/污染真实的 light-merge/stdlib。
-    resolver = ModuleResolver(
-        search_paths=search_paths if search_paths is not None
-        else _native_search_paths(source_dir))
+    # 搜索路径（T-0927）：
+    #   默认 = 入口目录 → LIGHT_PATH → 项目 stdlib/（向上到项目标记为界）→
+    #          canonical stdlib/contrib；
+    #   显式 search_paths = 完全覆盖（测试隔离 / 双轨快照），不再并入 LIGHT_PATH。
+    # 解析器不直接用 ModuleResolver.find_module：原生腿需要
+    #   ① 精确大小写匹配（Windows 上 `json` 不得误命中 `JSON.light` 门面）；
+    #   ② 库目录命中「decl 0 空壳 + 同名 .py」时回退到后续真实 .light
+    #      （项目 stdlib 优先于 canonical，但空壳不得抢占 canonical 真实现）；
+    #   ③ 候选列表收敛（去重、不列文件系统根）。
+    effective_paths = _native_effective_search_paths(search_paths, source_dir)
+    candidate_dirs = _native_candidate_dirs(effective_paths, source_dir)
+    resolution_cache = {}
 
     # 递归收集所有依赖的模块
     sources = {}
@@ -1341,9 +1584,8 @@ def compile_light_project(source_path: str, output_path: str = None, verbose: bo
         for imp in (getattr(module, 'imports', None) or []):
             dep_name = imp.module if hasattr(imp, 'module') else None
             if dep_name and dep_name not in visited:
-                try:
-                    dep_path = resolver.find_module(dep_name)
-                except ModuleNotFoundError:
+                dep_path = _resolve_native_module(dep_name, candidate_dirs, resolution_cache)
+                if dep_path is None:
                     # 找不到 .light 实现：先定性——是不是在找 Python 生态的东西。
                     # 原生运行时是纯 C（runtime_typed.c，不嵌 CPython），没有 Python
                     # 互操作，这类导入原生腿根本做不到。必须直说，否则会报成
@@ -1351,15 +1593,19 @@ def compile_light_project(source_path: str, output_path: str = None, verbose: bo
                     if _is_python_module(dep_name):
                         raise NativeImportError(
                             f"'{mod_name}' 导入了 Python 生态/标准库模块 '{dep_name}'，"
-                            f"原生腿无法编译：原生运行时是纯 C"
+                            f"原生腿不加载 Python 生态模块：原生运行时是纯 C"
                             f"（src/llvm/runtime_typed.c，不嵌 CPython），"
                             f"没有 Python 互操作，也没有可链接的 Python 符号。\n"
                             f"  可选路径：\n"
                             f"    1) 改用 --backend src（解释后端，支持导入 Python 模块）；\n"
-                            f"    2) 为 '{dep_name}' 提供纯光明 (.light) 实现后再导入。")
+                            f"    2) 为 '{dep_name}' 提供同名纯光明门面（.light）"
+                            f"（放到项目 stdlib/ 或 LIGHT_PATH，或复用 light-merge/stdlib 同名门面）；\n"
+                            f"    3) 或用降级桩（接口同形、能力降级，零 Python 导入）"
+                            f"替代后放项目 stdlib/ 或 LIGHT_PATH 前置。")
                     raise NativeImportError(
                         f"模块 '{dep_name}' 未找到：原生腿编译需要其 .light 源文件"
-                        f"（由 '{mod_name}' 导入）。")
+                        f"（由 '{mod_name}' 导入）。"
+                        + _format_native_search_candidates(effective_paths))
                 # B9 S1 2.3：同名 .py 影子必须显式报错，绝不静默降级
                 if dep_path.suffix == '.py':
                     raise NativeImportError(
