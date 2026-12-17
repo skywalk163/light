@@ -940,6 +940,26 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare ptr @dv_socket_last_error()',
             f'declare i32 @dv_socket_last_error_code()',
             f'declare ptr @dv_socket_get_peer_addr(i32)',
+            # T-0955：socket 对象式方法（Python socket API）与 selectors 对象式 API
+            f'declare void @dv_sockobj_fileno(ptr, ptr)',
+            f'declare void @dv_sockobj_settimeout(ptr, ptr, ptr)',
+            f'declare void @dv_sockobj_setblocking(ptr, ptr, ptr)',
+            f'declare void @dv_sockobj_setsockopt(ptr, ptr, ptr, ptr, ptr)',
+            f'declare void @dv_sockobj_bind(ptr, ptr, ptr)',
+            f'declare void @dv_sockobj_listen(ptr, ptr, ptr)',
+            f'declare void @dv_sockobj_accept(ptr, ptr)',
+            f'declare void @dv_sockobj_connect(ptr, ptr, ptr)',
+            f'declare void @dv_sockobj_getsockname(ptr, ptr)',
+            f'declare void @dv_sockobj_getpeername(ptr, ptr)',
+            f'declare void @dv_sockobj_send(ptr, ptr, ptr)',
+            f'declare void @dv_sockobj_sendall(ptr, ptr, ptr)',
+            f'declare void @dv_sockobj_recv(ptr, ptr, ptr)',
+            f'declare void @dv_sockobj_shutdown(ptr, ptr, ptr)',
+            f'declare void @dv_selectors_register(ptr, ptr, ptr, ptr, ptr)',
+            f'declare void @dv_selectors_unregister(ptr, ptr, ptr)',
+            f'declare void @dv_selectors_select(ptr, ptr, ptr)',
+            f'declare void @dv_selectors_get_map(ptr, ptr)',
+            f'declare void @dv_selectors_close(ptr, ptr)',
             # IO 多路复用 (Task B2)
             f'declare ptr @dv_poller_create()',
             f'declare i32 @dv_poller_register(ptr, i32, i32)',
@@ -4696,6 +4716,178 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return self._create_str_dv(addr_ptr), 'dv'
             return self._create_str_dv(self.gen_string_constant("")), 'dv'
 
+        # ---- T-0955：socket 对象式 API（Python socket 风格，接收者为 fd 整数）----
+        # 运行时先例：LightValue* 实参由 codegen 存进临时槽后传槽指针。
+        if name in ('fileno',):
+            if args:
+                fd_i64 = self.new_register()
+                self.emit(f'{fd_i64} = extractvalue {LIGHTVALUE_STRUCT} {args[0]}, 1')
+                return self._create_int_dv(fd_i64), 'dv'
+            return self._create_int_dv('-1'), 'dv'
+
+        if name in ('setsockopt',):
+            if len(args) >= 4:
+                s0 = self._store_dv(args[0])
+                s1 = self._store_dv(args[1])
+                s2 = self._store_dv(args[2])
+                s3 = self._store_dv(args[3])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_setsockopt(ptr {res}, ptr {s0}, ptr {s1}, ptr {s2}, ptr {s3})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('getsockname',):
+            if args:
+                s0 = self._store_dv(args[0])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_getsockname(ptr {res}, ptr {s0})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('getpeername',):
+            if args:
+                s0 = self._store_dv(args[0])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_getpeername(ptr {res}, ptr {s0})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('settimeout',):
+            if len(args) >= 2:
+                s0 = self._store_dv(args[0])
+                s1 = self._store_dv(args[1])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_settimeout(ptr {res}, ptr {s0}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('setblocking',):
+            if len(args) >= 2:
+                s0 = self._store_dv(args[0])
+                s1 = self._store_dv(args[1])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_setblocking(ptr {res}, ptr {s0}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('bind',):
+            if len(args) >= 2:
+                s0 = self._store_dv(args[0])
+                s1 = self._store_dv(args[1])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_bind(ptr {res}, ptr {s0}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('listen',):
+            if len(args) >= 2:
+                s0 = self._store_dv(args[0])
+                s1 = self._store_dv(args[1])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_listen(ptr {res}, ptr {s0}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            if args:
+                s0 = self._store_dv(args[0])
+                s1 = self._store_dv(self._create_int_dv('128'))
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_listen(ptr {res}, ptr {s0}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('accept',):
+            if args:
+                s0 = self._store_dv(args[0])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_accept(ptr {res}, ptr {s0})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('connect',):
+            if len(args) >= 2:
+                s0 = self._store_dv(args[0])
+                s1 = self._store_dv(args[1])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_connect(ptr {res}, ptr {s0}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('send',):
+            if len(args) >= 2:
+                s0 = self._store_dv(args[0])
+                s1 = self._store_dv(args[1])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_send(ptr {res}, ptr {s0}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('sendall',):
+            if len(args) >= 2:
+                s0 = self._store_dv(args[0])
+                s1 = self._store_dv(args[1])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_sendall(ptr {res}, ptr {s0}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('recv',):
+            if args:
+                s0 = self._store_dv(args[0])
+                max_dv = args[1] if len(args) >= 2 else self._create_int_dv('4096')
+                s1 = self._store_dv(max_dv)
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_recv(ptr {res}, ptr {s0}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('shutdown',):
+            if len(args) >= 2:
+                s0 = self._store_dv(args[0])
+                s1 = self._store_dv(args[1])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_shutdown(ptr {res}, ptr {s0}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        # ---- T-0955：selectors 对象式 API（接收者为 poller 句柄 type=8）----
+        if name in ('register',):
+            if len(args) >= 3:
+                p_ptr = self._extract_ptr_from_dv(args[0])
+                s1 = self._store_dv(args[1])
+                s2 = self._store_dv(args[2])
+                data_dv = args[3] if len(args) >= 4 else self._create_null_dv()
+                s3 = self._store_dv(data_dv)
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_selectors_register(ptr {res}, ptr {p_ptr}, ptr {s1}, ptr {s2}, ptr {s3})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('unregister',):
+            if len(args) >= 2:
+                p_ptr = self._extract_ptr_from_dv(args[0])
+                s1 = self._store_dv(args[1])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_selectors_unregister(ptr {res}, ptr {p_ptr}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('select',):
+            if args:
+                p_ptr = self._extract_ptr_from_dv(args[0])
+                to_dv = args[1] if len(args) >= 2 else self._create_null_dv()
+                s1 = self._store_dv(to_dv)
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_selectors_select(ptr {res}, ptr {p_ptr}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('get_map',):
+            if args:
+                p_ptr = self._extract_ptr_from_dv(args[0])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_selectors_get_map(ptr {res}, ptr {p_ptr})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
         # ---- IO 多路复用内置函数 (Task B2) ----
         if name in ('创建poller', 'poller_create'):
             poller_ptr = self.new_register()
@@ -5077,6 +5269,23 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
     def _gen_typed_property_access(self, expr) -> Tuple[str, str]:
         """处理 obj.成员 (属性访问表达式)"""
+        # T-0955：模块级属性 `socket.AF_INET` / `selectors.EVENT_READ` / `errno.EAGAIN`
+        # 等。light 的「模块」只导出段落，stdlib/socket.light 把常量做成零参取值段；
+        # 此前这里会把模块标识符求值成字符串再走 dv_property_get 得空。这里对
+        # 「已导入模块名 + 非局部变量 + 目标模块存在同名零参段」直接调用该段。
+        if isinstance(expr.obj, ast.Identifier):
+            _mod_name = expr.obj.name
+            _member_name = expr.property_name
+            if (_mod_name in self._imported_modules
+                    and _mod_name not in self._local_vars
+                    and _mod_name not in self._current_func_params
+                    and self._seg_reg_key(_member_name, _mod_name) in self._segments):
+                _prev_mod = self._current_module
+                self._current_module = _mod_name
+                try:
+                    return self._gen_typed_segment_call(_member_name, [], None)
+                finally:
+                    self._current_module = _prev_mod
         obj_dv, _ = self._gen_expression(expr.obj)
         member = expr.property_name
         if member == '长度' or member == 'len' or member == '大小' or member == 'size':

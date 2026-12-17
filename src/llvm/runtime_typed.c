@@ -3732,10 +3732,33 @@ void dv_file_write(LightValue* result, LightValue* handle, LightValue* text) {
     result->i64 = (int64_t)n;
 }
 
+static void dv_poller_destroy_handle(void* p);
+
 void dv_file_close(LightValue* result, LightValue* handle) {
     if (!result) return;
     dv_null(result);
-    if (!handle || handle->type != LV_TYPE_FILE || !handle->str) return;
+    if (!handle) return;
+    /* T-0955：`.close()` 在原生腿统一走本分支。socket 句柄是 INT fd、
+     * selector 句柄是 type=8（str 存 LightPoller*），此前都会被当文件句柄
+     * 静默忽略（socket 永不真关、selector 泄漏）。这里按类型分派真实关闭。 */
+    if (handle->type == 1) {
+        int fd = (int)handle->i64;
+        if (fd >= 0) {
+#ifdef _WIN32
+            closesocket((SOCKET)fd);
+#else
+            close(fd);
+#endif
+        }
+        handle->i64 = -1;
+        return;
+    }
+    if (handle->type == 8 && handle->str) {
+        dv_poller_destroy_handle(handle->str);
+        handle->str = NULL;
+        return;
+    }
+    if (handle->type != LV_TYPE_FILE || !handle->str) return;
     int rc = fclose((FILE*)handle->str);
     handle->str = NULL; /* 防重复 close / 防误用已关闭句柄 */
     result->type = 5;
@@ -5268,19 +5291,28 @@ void dv_set_current_exception(LightValue* exc) {
 
 int dv_exception_match(LightValue* ex, const char* type_name) {
     if (!ex || !type_name) return 0;
-    
-    /* 如果是对象，使用 isinstance 检查 */
+
+    /* T-0955：`捕获 异常 e:` 是 lightharness / 现代光明代码的统一兜底写法，
+     * parser 把它解析成 catch_type="异常" + catch_var="e"。此前对象异常走
+     * dv_isinstance("BlockingIOError","异常") 恒假，导致所有 `捕获 异常 e`
+     * 都接不住异常（异常继续向外逃逸）。对齐 Python `except Exception`：
+     * 「异常 / Exception / BaseException」作为捕获类型时匹配任意抛出的异常
+     * 对象；具体类型名（ValueError/BlockingIOError/...）仍走 isinstance。 */
     if (dv_is_object(ex)) {
+        if (strcmp(type_name, "异常") == 0 || strcmp(type_name, "Exception") == 0
+            || strcmp(type_name, "BaseException") == 0) {
+            return 1;
+        }
         return dv_isinstance(ex, type_name);
     }
-    
+
     /* 字符串异常：特殊处理，匹配 "异常" 或 "Exception" */
     if (ex->type == 3 && ex->str) {
         if (strcmp(type_name, "异常") == 0 || strcmp(type_name, "Exception") == 0) {
             return 1;
         }
     }
-    
+
     return 0;
 }
 
@@ -7719,6 +7751,465 @@ const char* dv_socket_get_peer_addr(int fd) {
 }
 
 /* ================================================================
+ * T-0955：socket / selectors 对象式 API 运行时支撑
+ *
+ * 目标：让 lightharness stdlib 里 Python 风格的
+ *   socket.socket(...).setsockopt(...)/bind((host, port))/listen/accept/
+ *   getsockname/getpeername/settimeout/setblocking/connect/send/sendall/
+ *   recv/shutdown/close 与 selectors.DefaultSelector().register(...)/
+ *   unregister/select/get_map/close 在原生腿上有真实语义（不是空壳）。
+ *
+ * 设计：
+ *   - socket 句柄仍是整数 fd（与既有 socket_create 返回值同构），对象方法由
+ *     codegen 的 `_gen_typed_builtin` 按方法名分派到下列 `dv_sockobj_*`。
+ *   - 非阻塞 EAGAIN/EWOULDBLOCK 抛 BlockingIOError，且异常对象带 errno 字段，
+ *     与 lightharness 选择器.light 的 getattr(e, "errno", 空) 判定对齐。
+ *   - selectors 复用 LightPoller；register 额外在 poller 里深拷贝存下
+ *     fileobj/data，供 select()/get_map() 组装 Python selectors 的 SelectorKey
+ *     对象（字段 fileobj/data/events/fd）。
+ * ================================================================ */
+
+/* dv_tuple_* 定义在本文件靠后位置，这里先给原型 */
+void dv_tuple_new(LightValue* result);
+void dv_tuple_append(LightValue* result, LightValue* tuple, LightValue* elem);
+void dv_tuple_get(LightValue* result, LightValue* tuple, int64_t index);
+
+static int dv_sockobj_fd(LightValue* v) {
+    if (!v) return -1;
+    LightValue* d = dv_deref(v);
+    if (!d) return -1;
+    if (d->type == 1) return (int)d->i64;
+    return -1;
+}
+
+static int dv_sockobj_errno(void) {
+#ifdef _WIN32
+    return WSAGetLastError();
+#else
+    return errno;
+#endif
+}
+
+static int dv_sockobj_is_wouldblock(int e) {
+#ifdef _WIN32
+    return e == WSAEWOULDBLOCK || e == WSAEINPROGRESS || e == WSAEALREADY;
+#else
+    return e == EAGAIN || e == EWOULDBLOCK || e == EINPROGRESS;
+#endif
+}
+
+static void dv_sockobj_throw_errno(const char* cls, int code, const char* what) {
+    char msg[256];
+    snprintf(msg, sizeof(msg), "%s: errno %d", what, code);
+    LightValue exc;
+    dv_create_exception_with_cause(&exc, cls, msg, NULL);
+    LightValue ev;
+    dv_int(&ev, (int64_t)code);
+    dv_class_set_member(&exc, "errno", &ev);
+    dv_free(&ev);
+    dv_throw_exception(&exc);
+}
+
+/* 解析 (host, port) 元组；成功 0，失败 -1 */
+static int dv_sockobj_parse_addr(LightValue* addr_v, char* host, size_t host_cap, int* port_out) {
+    LightValue* a = dv_deref(addr_v);
+    if (!a) return -1;
+    if (a->type != LV_TYPE_TUPLE) return -1;
+    LightValue hv, pv;
+    dv_null(&hv);
+    dv_null(&pv);
+    dv_tuple_get(&hv, a, 0);
+    dv_tuple_get(&pv, a, 1);
+    const char* hs = dv_to_str(&hv);
+    if (!hs) hs = "";
+    snprintf(host, host_cap, "%s", hs);
+    *port_out = (int)dv_to_i64(&pv);
+    dv_free(&hv);
+    dv_free(&pv);
+    return 0;
+}
+
+static void dv_sockobj_make_addr(LightValue* result, const char* host, int port) {
+    LightValue hv, pv;
+    dv_str(&hv, host ? host : "");
+    dv_int(&pv, (int64_t)port);
+    dv_tuple_new(result);
+    dv_tuple_append(result, result, &hv);
+    dv_tuple_append(result, result, &pv);
+    dv_free(&hv);
+    dv_free(&pv);
+}
+
+static const char* dv_sockobj_data_bytes(LightValue* v, int64_t* len_out) {
+    v = dv_deref(v);
+    if (!v) { *len_out = 0; return ""; }
+    if (v->type == LV_TYPE_BYTES) {
+        *len_out = v->i64 > 0 ? v->i64 : 0;
+        return v->str ? v->str : "";
+    }
+    if (v->type == 3) {
+        const char* s = v->str ? v->str : "";
+        *len_out = (int64_t)strlen(s);
+        return s;
+    }
+    *len_out = 0;
+    return "";
+}
+
+void dv_sockobj_fileno(LightValue* result, LightValue* fd_v) {
+    if (!result) return;
+    int fd = dv_sockobj_fd(fd_v);
+    dv_int(result, (int64_t)fd);
+}
+
+void dv_sockobj_settimeout(LightValue* result, LightValue* fd_v, LightValue* sec_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("OSError", EBADF, "settimeout");
+        return;
+    }
+    LightValue* sv = dv_deref(sec_v);
+    if (!sv || sv->type == 0) {
+        /* settimeout(None)：阻塞模式 + 清除超时 */
+        dv_socket_set_nonblocking(fd, 0);
+#ifdef _WIN32
+        DWORD ms = 0;
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, (const char*)&ms, sizeof(ms));
+        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, (const char*)&ms, sizeof(ms));
+#else
+        struct timeval tv;
+        tv.tv_sec = 0; tv.tv_usec = 0;
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+#endif
+        return;
+    }
+    double secs = dv_to_f64(sv);
+    if (secs <= 0.0) {
+        /* Python settimeout(0)：非阻塞 */
+        dv_socket_set_nonblocking(fd, 1);
+        return;
+    }
+    dv_socket_set_nonblocking(fd, 0);
+#ifdef _WIN32
+    DWORD ms = (DWORD)(secs * 1000.0 + 0.5);
+    if (ms < 1) ms = 1;
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, (const char*)&ms, sizeof(ms));
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, (const char*)&ms, sizeof(ms));
+#else
+    struct timeval tv;
+    tv.tv_sec = (time_t)secs;
+    tv.tv_usec = (suseconds_t)((secs - (double)tv.tv_sec) * 1000000.0 + 0.5);
+    if (tv.tv_usec >= 1000000) { tv.tv_sec += 1; tv.tv_usec = 0; }
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+#endif
+}
+
+void dv_sockobj_setblocking(LightValue* result, LightValue* fd_v, LightValue* flag_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("OSError", EBADF, "setblocking");
+        return;
+    }
+    int blocking = dv_to_bool(flag_v) ? 1 : 0;
+    if (dv_socket_set_nonblocking(fd, blocking ? 0 : 1) != 0) {
+        dv_sockobj_throw_errno("OSError", dv_sockobj_errno(), "setblocking");
+    }
+}
+
+void dv_sockobj_setsockopt(LightValue* result, LightValue* fd_v, LightValue* level_v,
+                           LightValue* opt_v, LightValue* val_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("OSError", EBADF, "setsockopt");
+        return;
+    }
+    int level = (int)dv_to_i64(level_v);
+    int opt = (int)dv_to_i64(opt_v);
+    /* light stdlib/socket.light 的常量是跨平台字面量（SOL_SOCKET=65535 是
+     * Windows/Darwin 值、SO_REUSEADDR=2 是 Linux 值）。这里按平台归一化，
+     * 让调用方写 `setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)`
+     * 在三个平台落到真实选项。 */
+#ifdef _WIN32
+    if (level == 65535 || level == SOL_SOCKET) level = SOL_SOCKET;
+    if (level == 1) level = SOL_SOCKET;  /* Linux SOL_SOCKET 字面量兜底 */
+#else
+    if (level == 65535) level = SOL_SOCKET;  /* Windows/Darwin 字面量兜底 */
+#endif
+    if (level == SOL_SOCKET) {
+        if (opt == 2) opt = SO_REUSEADDR;
+#ifdef SO_REUSEPORT
+        else if (opt == 15) opt = SO_REUSEPORT;
+#endif
+        else if (opt == 9) opt = SO_KEEPALIVE;
+        else if (opt == 32) opt = SO_BROADCAST;
+    }
+    LightValue* vv = dv_deref(val_v);
+    int rc = -1;
+    if (vv && vv->type == 1 && level == SOL_SOCKET
+        && (opt == SO_RCVTIMEO || opt == SO_SNDTIMEO)) {
+        /* 超时类选项：按秒（浮点/整数）转成 timeval / DWORD 毫秒 */
+#ifndef _WIN32
+        struct timeval tv;
+        double secs = (double)vv->i64;
+        if (secs < 0) secs = 0;
+        tv.tv_sec = (time_t)secs;
+        tv.tv_usec = 0;
+        rc = setsockopt(fd, level, opt, &tv, sizeof(tv));
+#else
+        DWORD ms = (DWORD)(vv->i64 * 1000);
+        rc = setsockopt(fd, level, opt, (const char*)&ms, sizeof(ms));
+#endif
+    } else if (vv && (vv->type == LV_TYPE_BYTES || vv->type == 3)) {
+        int64_t n = 0;
+        const char* data = dv_sockobj_data_bytes(vv, &n);
+        rc = setsockopt(fd, level, opt, data, (socklen_t)n);
+    } else {
+        int ival = vv ? (int)dv_to_i64(vv) : 0;
+        rc = setsockopt(fd, level, opt, (const char*)&ival, sizeof(ival));
+    }
+    if (rc != 0) {
+        dv_sockobj_throw_errno("OSError", dv_sockobj_errno(), "setsockopt");
+    }
+}
+
+void dv_sockobj_bind(LightValue* result, LightValue* fd_v, LightValue* addr_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    char host[256]; int port = 0;
+    if (fd < 0 || dv_sockobj_parse_addr(addr_v, host, sizeof(host), &port) != 0) {
+        dv_sockobj_throw_errno("OSError", EINVAL, "bind");
+        return;
+    }
+    if (dv_socket_bind(fd, host, port) != 0) {
+#ifdef _WIN32
+        int e = WSAGetLastError();
+#else
+        int e = errno;
+#endif
+        dv_sockobj_throw_errno("OSError", e, "bind");
+    }
+}
+
+void dv_sockobj_listen(LightValue* result, LightValue* fd_v, LightValue* backlog_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    int backlog = (int)dv_to_i64(backlog_v);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("OSError", EBADF, "listen");
+        return;
+    }
+    if (dv_socket_listen(fd, backlog) != 0) {
+#ifdef _WIN32
+        int e = WSAGetLastError();
+#else
+        int e = errno;
+#endif
+        dv_sockobj_throw_errno("OSError", e, "listen");
+    }
+}
+
+void dv_sockobj_accept(LightValue* result, LightValue* fd_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("OSError", EBADF, "accept");
+        return;
+    }
+    struct sockaddr_in addr;
+    socklen_t len = sizeof(addr);
+    memset(&addr, 0, sizeof(addr));
+    int nfd = (int)accept(fd, (struct sockaddr*)&addr, &len);
+    if (nfd < 0) {
+        int e = dv_sockobj_errno();
+        const char* cls = dv_sockobj_is_wouldblock(e) ? "BlockingIOError" : "OSError";
+        dv_sockobj_throw_errno(cls, e, "accept");
+        return;
+    }
+    /* 对齐 Python socket.accept()：无论监听套接字是否非阻塞，返回的新连接
+     * 默认是阻塞模式（macOS/BSD 的 accept 会继承 O_NONBLOCK，此处显式复位）。 */
+    dv_socket_set_nonblocking(nfd, 0);
+    char host[64];
+    snprintf(host, sizeof(host), "%s", inet_ntoa(addr.sin_addr));
+    LightValue addr_t;
+    dv_sockobj_make_addr(&addr_t, host, (int)ntohs(addr.sin_port));
+    LightValue newfd;
+    dv_int(&newfd, (int64_t)nfd);
+    dv_tuple_new(result);
+    dv_tuple_append(result, result, &newfd);
+    dv_tuple_append(result, result, &addr_t);
+    dv_free(&addr_t);
+    dv_free(&newfd);
+}
+
+void dv_sockobj_connect(LightValue* result, LightValue* fd_v, LightValue* addr_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    char host[256]; int port = 0;
+    if (fd < 0 || dv_sockobj_parse_addr(addr_v, host, sizeof(host), &port) != 0) {
+        dv_sockobj_throw_errno("OSError", EINVAL, "connect");
+        return;
+    }
+    if (dv_socket_connect(fd, host, port) != 0) {
+        int e = dv_sockobj_errno();
+        const char* cls = dv_sockobj_is_wouldblock(e) ? "BlockingIOError"
+                        : (e == ETIMEDOUT ? "TimeoutError" : "OSError");
+        dv_sockobj_throw_errno(cls, e, "connect");
+    }
+}
+
+void dv_sockobj_getsockname(LightValue* result, LightValue* fd_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("OSError", EBADF, "getsockname");
+        return;
+    }
+    struct sockaddr_in addr;
+    socklen_t len = sizeof(addr);
+    memset(&addr, 0, sizeof(addr));
+    if (getsockname(fd, (struct sockaddr*)&addr, &len) != 0) {
+        dv_sockobj_throw_errno("OSError", dv_sockobj_errno(), "getsockname");
+        return;
+    }
+    char host[64];
+    snprintf(host, sizeof(host), "%s", inet_ntoa(addr.sin_addr));
+    dv_sockobj_make_addr(result, host, (int)ntohs(addr.sin_port));
+}
+
+void dv_sockobj_getpeername(LightValue* result, LightValue* fd_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("OSError", EBADF, "getpeername");
+        return;
+    }
+    struct sockaddr_in addr;
+    socklen_t len = sizeof(addr);
+    memset(&addr, 0, sizeof(addr));
+    if (getpeername(fd, (struct sockaddr*)&addr, &len) != 0) {
+        dv_sockobj_throw_errno("OSError", dv_sockobj_errno(), "getpeername");
+        return;
+    }
+    char host[64];
+    snprintf(host, sizeof(host), "%s", inet_ntoa(addr.sin_addr));
+    dv_sockobj_make_addr(result, host, (int)ntohs(addr.sin_port));
+}
+
+void dv_sockobj_send(LightValue* result, LightValue* fd_v, LightValue* data_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("OSError", EBADF, "send");
+        return;
+    }
+    int64_t len = 0;
+    const char* data = dv_sockobj_data_bytes(data_v, &len);
+    ssize_t n = send(fd, data, (size_t)len, 0);
+    if (n < 0) {
+        int e = dv_sockobj_errno();
+        const char* cls = dv_sockobj_is_wouldblock(e) ? "BlockingIOError" : "OSError";
+        dv_sockobj_throw_errno(cls, e, "send");
+        return;
+    }
+    dv_int(result, (int64_t)n);
+}
+
+void dv_sockobj_sendall(LightValue* result, LightValue* fd_v, LightValue* data_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("OSError", EBADF, "sendall");
+        return;
+    }
+    int64_t len = 0;
+    const char* data = dv_sockobj_data_bytes(data_v, &len);
+    int64_t off = 0;
+    while (off < len) {
+        ssize_t n = send(fd, data + off, (size_t)(len - off), 0);
+        if (n < 0) {
+#ifndef _WIN32
+            if (errno == EINTR) continue;
+#endif
+            int e = dv_sockobj_errno();
+            const char* cls = dv_sockobj_is_wouldblock(e) ? "BlockingIOError" : "OSError";
+            dv_sockobj_throw_errno(cls, e, "sendall");
+            return;
+        }
+        if (n == 0) break;
+        off += (int64_t)n;
+    }
+    dv_int(result, off);
+}
+
+void dv_sockobj_recv(LightValue* result, LightValue* fd_v, LightValue* max_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("OSError", EBADF, "recv");
+        return;
+    }
+    int max_bytes = (int)dv_to_i64(max_v);
+    if (max_bytes <= 0) max_bytes = 4096;
+    if (max_bytes > 16777216) max_bytes = 16777216;
+    char* buf = (char*)malloc((size_t)max_bytes + 1);
+    if (!buf) {
+        dv_bytes_assign(result, "", 0);
+        return;
+    }
+    ssize_t n = recv(fd, buf, (size_t)max_bytes, 0);
+    if (n < 0) {
+#ifndef _WIN32
+        if (errno == EINTR) { free(buf); dv_bytes_assign(result, "", 0); return; }
+#endif
+        int e = dv_sockobj_errno();
+        free(buf);
+        const char* cls = dv_sockobj_is_wouldblock(e) ? "BlockingIOError" : "OSError";
+        dv_sockobj_throw_errno(cls, e, "recv");
+        return;
+    }
+    dv_bytes_assign(result, buf, (int64_t)n);
+    free(buf);
+}
+
+void dv_sockobj_shutdown(LightValue* result, LightValue* fd_v, LightValue* how_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    int how = (int)dv_to_i64(how_v);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("OSError", EBADF, "shutdown");
+        return;
+    }
+    if (dv_socket_shutdown(fd, how) != 0) {
+        dv_sockobj_throw_errno("OSError", dv_sockobj_errno(), "shutdown");
+    }
+}
+
+void dv_sockobj_close(LightValue* result, LightValue* fd_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    if (fd >= 0) dv_socket_close(fd);
+}
+
+/* ================================================================
  * B2: IO 多路复用 (WSAPoll / poll，select 为编译期 fallback)
  *
  * 后端选择是**编译期**的，不做运行期动态选择（运行期选择会引入难查的
@@ -7774,6 +8265,11 @@ const char* dv_socket_get_peer_addr(int fd) {
 typedef struct {
     int* registered_fds;       /* 按需增长 */
     int* registered_events;
+    /* T-0955：selectors 对象式 API 元数据（与 registered_fds 平行维护）。
+     * registered_fileobjs/registered_data 以 LightValue 值拷贝保存（深拷贝），
+     * 供 get_map()/select() 组装 SelectorKey。裸 poller_register 调用时初始为 NULL。 */
+    LightValue* registered_fileobjs;
+    LightValue* registered_data;
     int num_registered;
     int capacity;
 #if defined(DV_POLLER_BACKEND_WSAPOLL)
@@ -7805,9 +8301,14 @@ LightPoller* dv_poller_create(void) {
     p->capacity = DV_POLLER_MAX;
     p->registered_fds = (int*)calloc(p->capacity, sizeof(int));
     p->registered_events = (int*)calloc(p->capacity, sizeof(int));
-    if (!p->registered_fds || !p->registered_events) {
+    p->registered_fileobjs = (LightValue*)calloc(p->capacity, sizeof(LightValue));
+    p->registered_data = (LightValue*)calloc(p->capacity, sizeof(LightValue));
+    if (!p->registered_fds || !p->registered_events
+        || !p->registered_fileobjs || !p->registered_data) {
         free(p->registered_fds);
         free(p->registered_events);
+        free(p->registered_fileobjs);
+        free(p->registered_data);
         free(p);
         return NULL;
     }
@@ -7833,6 +8334,28 @@ static int dv_poller_grow(LightPoller* p, int need) {
                  "poller 扩容失败（目标 %d 项），拒绝注册而不静默丢 fd", cap);
         return -1;
     }
+    int oldcap = p->capacity;
+    LightValue* nfo = (LightValue*)calloc((size_t)cap, sizeof(LightValue));
+    LightValue* nda = (LightValue*)calloc((size_t)cap, sizeof(LightValue));
+    if (!nfo || !nda) {
+        free(nfo);
+        free(nda);
+        /* 两个新数组分配失败：已扩容的 fd/events 保留（realloc 已成功），
+         * 元数据数组仍按旧容量工作——register 会检查容量，失败则拒绝。 */
+        p->registered_fds = nf;
+        p->registered_events = ne;
+        snprintf(g_poller_error, sizeof(g_poller_error),
+                 "poller 元数据扩容失败（目标 %d 项），拒绝注册", cap);
+        return -1;
+    }
+    if (p->registered_fileobjs && oldcap > 0)
+        memcpy(nfo, p->registered_fileobjs, (size_t)oldcap * sizeof(LightValue));
+    if (p->registered_data && oldcap > 0)
+        memcpy(nda, p->registered_data, (size_t)oldcap * sizeof(LightValue));
+    free(p->registered_fileobjs);
+    free(p->registered_data);
+    p->registered_fileobjs = nfo;
+    p->registered_data = nda;
     p->registered_fds = nf;
     p->registered_events = ne;
     p->capacity = cap;
@@ -7885,9 +8408,19 @@ int dv_poller_unregister(LightPoller* p, int fd) {
     for (int i = 0; i < p->num_registered; i++) {
         if (p->registered_fds[i] == fd) {
             /* 用最后一个元素填补 */
+            if (p->registered_fileobjs) dv_free(&p->registered_fileobjs[i]);
+            if (p->registered_data) dv_free(&p->registered_data[i]);
             p->num_registered--;
             p->registered_fds[i] = p->registered_fds[p->num_registered];
             p->registered_events[i] = p->registered_events[p->num_registered];
+            if (p->registered_fileobjs) {
+                p->registered_fileobjs[i] = p->registered_fileobjs[p->num_registered];
+                memset(&p->registered_fileobjs[p->num_registered], 0, sizeof(LightValue));
+            }
+            if (p->registered_data) {
+                p->registered_data[i] = p->registered_data[p->num_registered];
+                memset(&p->registered_data[p->num_registered], 0, sizeof(LightValue));
+            }
             return 0;
         }
     }
@@ -8037,13 +8570,165 @@ int dv_poller_wait(LightPoller* p, int timeout_ms, int* out_fds, int* out_events
 
 void dv_poller_destroy(LightPoller* p) {
     if (!p) return;
+    if (p->registered_fileobjs) {
+        for (int i = 0; i < p->num_registered; i++) dv_free(&p->registered_fileobjs[i]);
+    }
+    if (p->registered_data) {
+        for (int i = 0; i < p->num_registered; i++) dv_free(&p->registered_data[i]);
+    }
     free(p->registered_fds);
     free(p->registered_events);
+    free(p->registered_fileobjs);
+    free(p->registered_data);
 #if !defined(DV_POLLER_BACKEND_SELECT)
     free(p->pfds);
 #endif
     free(p);
 }
+
+static void dv_poller_destroy_handle(void* p) {
+    dv_poller_destroy((LightPoller*)p);
+}
+
+/* ---------------- selectors 对象式 API ---------------- */
+
+/* 在 poller 注册表里找 fd 的槽位下标；找不到 -1 */
+static int dv_selector_slot_index(LightPoller* p, int fd) {
+    if (!p) return -1;
+    for (int i = 0; i < p->num_registered; i++) {
+        if (p->registered_fds[i] == fd) return i;
+    }
+    return -1;
+}
+
+static void dv_selector_build_key(LightValue* result, LightPoller* p, int idx) {
+    if (!result) return;
+    dv_class_new_named(result, "SelectorKey");
+    LightValue tmp;
+    if (p->registered_fileobjs && idx >= 0 && idx < p->num_registered) {
+        dv_clone(&tmp, &p->registered_fileobjs[idx]);
+        dv_class_set_member(result, "fileobj", &tmp);
+        dv_free(&tmp);
+    }
+    if (p->registered_data && idx >= 0 && idx < p->num_registered) {
+        dv_clone(&tmp, &p->registered_data[idx]);
+        dv_class_set_member(result, "data", &tmp);
+        dv_free(&tmp);
+    }
+    dv_int(&tmp, (int64_t)(idx >= 0 ? p->registered_events[idx] : 0));
+    dv_class_set_member(result, "events", &tmp);
+    dv_free(&tmp);
+    dv_int(&tmp, (int64_t)(idx >= 0 ? p->registered_fds[idx] : -1));
+    dv_class_set_member(result, "fd", &tmp);
+    dv_free(&tmp);
+}
+
+void dv_selectors_register(LightValue* result, LightPoller* p, LightValue* fileobj_v,
+                           LightValue* events_v, LightValue* data_v) {
+    if (!result) return;
+    dv_null(result);
+    if (!p) return;
+    LightValue* fo = dv_deref(fileobj_v);
+    if (!fo) return;
+    int fd = (int)dv_to_i64(fo);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("ValueError", EINVAL, "register: invalid fileobj");
+        return;
+    }
+    int events = (int)dv_to_i64(events_v);
+    if (dv_poller_register(p, fd, events) != 0) {
+        dv_sockobj_throw_errno("OSError", EINVAL, dv_poller_last_error());
+        return;
+    }
+    int idx = dv_selector_slot_index(p, fd);
+    if (idx >= 0) {
+        if (p->registered_fileobjs) {
+            dv_free(&p->registered_fileobjs[idx]);
+            dv_clone(&p->registered_fileobjs[idx], fo);
+        }
+        if (p->registered_data) {
+            LightValue* dv = dv_deref(data_v);
+            dv_free(&p->registered_data[idx]);
+            if (dv) dv_clone(&p->registered_data[idx], dv);
+            else dv_null(&p->registered_data[idx]);
+        }
+        dv_selector_build_key(result, p, idx);
+    }
+}
+
+void dv_selectors_unregister(LightValue* result, LightPoller* p, LightValue* fileobj_v) {
+    if (!result) return;
+    dv_null(result);
+    if (!p) return;
+    int fd = (int)dv_to_i64(fileobj_v);
+    if (dv_poller_unregister(p, fd) != 0) {
+        dv_sockobj_throw_errno("KeyError", ENOENT, "unregister");
+    }
+}
+
+void dv_selectors_select(LightValue* result, LightPoller* p, LightValue* timeout_v) {
+    if (!result) return;
+    dv_list_new(result);
+    if (!p || p->num_registered <= 0) return;
+    int timeout_ms = -1;
+    LightValue* tv = dv_deref(timeout_v);
+    if (tv && tv->type != 0) {
+        double secs = dv_to_f64(tv);
+        if (secs >= 0.0) {
+            if (secs == 0.0) timeout_ms = 0;
+            else {
+                timeout_ms = (int)(secs * 1000.0 + 0.5);
+                if (timeout_ms < 1) timeout_ms = 1;
+            }
+        }
+    }
+    int cap = p->num_registered;
+    int* fds = (int*)calloc((size_t)cap, sizeof(int));
+    int* evs = (int*)calloc((size_t)cap, sizeof(int));
+    if (!fds || !evs) { free(fds); free(evs); return; }
+    int n = dv_poller_wait_n(p, timeout_ms, fds, evs, cap);
+    for (int i = 0; i < n; i++) {
+        int idx = dv_selector_slot_index(p, fds[i]);
+        LightValue key;
+        dv_null(&key);
+        dv_selector_build_key(&key, p, idx);
+        LightValue evv;
+        dv_int(&evv, (int64_t)evs[i]);
+        LightValue item;
+        dv_tuple_new(&item);
+        dv_tuple_append(&item, &item, &key);
+        dv_tuple_append(&item, &item, &evv);
+        dv_list_append(result, result, &item);
+        dv_free(&item);
+        dv_free(&evv);
+        dv_free(&key);
+    }
+    free(fds);
+    free(evs);
+}
+
+void dv_selectors_get_map(LightValue* result, LightPoller* p) {
+    if (!result) return;
+    dv_dict_new(result);
+    if (!p) return;
+    for (int i = 0; i < p->num_registered; i++) {
+        LightValue key;
+        dv_null(&key);
+        dv_selector_build_key(&key, p, i);
+        LightValue fd_key;
+        dv_int(&fd_key, (int64_t)p->registered_fds[i]);
+        dv_dict_set(result, result, &fd_key, &key);
+        dv_free(&key);
+        dv_free(&fd_key);
+    }
+}
+
+void dv_selectors_close(LightValue* result, LightPoller* p) {
+    if (!result) return;
+    dv_null(result);
+    dv_poller_destroy(p);
+}
+
 
 /* ================================================================
  * B3: 事件循环 — 调度器 IO 唤醒 + sleep

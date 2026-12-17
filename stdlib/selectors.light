@@ -9,13 +9,17 @@
 #     下没有 `selectors.py`，钩子 `_STDLIB_MODULES` 分支直接 return None ⇒
 #     CPython 拿到真模块，本 .light 对 Python 腿不可见。
 #   - 原生腿的「模块」只能导出**段落（可调用）**，不能导出属性；本模块把
-#     EVENT_READ/EVENT_WRITE 做成**零参取值段**，与 Python 的
-#     `selectors.EVENT_READ` 属性写法不同。
-#   - Python selectors 的 SelectorKey/事件对象模型（register 返回 key、
-#     select() 返回 [(key, events), …]）**未复刻**：原生腿 `poller_wait` 内建
-#     只返回就绪个数，拿不到 fd/事件数组（codegen_typed.py:3472-3489 的
-#     fds_arr/ev_arr 是内建内部的 alloca，不外传）。故本门面只封到
-#     「个数」这一层 —— 不伪造 select() 的元组列表语义。
+#     EVENT_READ/EVENT_WRITE 做成**零参取值段**。T-0955 起 codegen 的
+#     `_gen_typed_property_access` 对「已导入模块 + 零参段同名属性」直接调用该段，
+#     因此属性写法 `selectors.EVENT_READ` 也能真实求值（不再是空值）。
+#   - T-0955 更新：Python selectors 的 SelectorKey/事件对象模型**已复刻**——
+#     `DefaultSelector()`/`新建选择器()` 返回选择器句柄（poller），对象方法
+#     `register(fileobj, events, data=?)` / `unregister(fileobj)` /
+#     `select(超时秒)` / `get_map()` / `close()` 由 codegen `_gen_typed_builtin`
+#     分派到 `dv_selectors_*` 真实现：register 会在 poller 内深拷贝保存
+#     fileobj/data；select 返回 `[(SelectorKey(fileobj,data,events,fd), 就绪掩码), …]`
+#     （超时返回 []）；get_map 返回 {fd: SelectorKey}；close 销毁 poller。
+#     下方段落式 `select(选择器, 超时毫秒)` 旧门面仍保留（返回就绪个数）。
 #
 # 能力边界（只封 codegen 已暴露的内建）：
 #   - 可用：创建poller / 注册poller / poller_wait / 销毁poller / poller错误 /
@@ -23,11 +27,9 @@
 #   - **R147-A 更新（R131 漏登补登）**：注销（unregister）已补齐——运行时有
 #     `dv_poller_unregister`，本轮在 codegen 暴露为内建 `注销poller`/`poller_unregister`，
 #     与 `注册`/`poller_register` 对称。段名取 `注销`（非 await 关键字 `等待`，安全）。
-#   - Python selectors 的 SelectorKey/事件对象模型（register 返回 key、
-#     select() 返回 [(key, events), …]）**仍未复刻**：原生腿 `poller_wait` 内建
-#     只返回就绪个数，拿不到 fd/事件数组（codegen_typed.py 的 fds_arr/ev_arr 是
-#     内建内部的 alloca，不外传）。故本门面只封到「个数」这一层 —— 不伪造
-#     select() 的元组列表语义。
+#   - T-0955 起 Python selectors 的对象式 API（DefaultSelector().register/
+#     unregister/select/get_map/close + SelectorKey）已由原生运行时真实现，
+#     见本文件头「腿差异」第 2 条；本门面的段落式旧接口保留给既有调用方。
 #   - ⚠️ 段名**不取** `等待`：光明里 `等待 X` 是 await 关键字，实测
 #     `从 selectors 导入 等待` 后写 `等待(选择器, 50)` 会被解析成 await 语句，
 #     运行期静默取到空值。故轮询段只给 `select` / `轮询` 两个名（R128 F 线实测）。
