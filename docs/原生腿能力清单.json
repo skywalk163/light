@@ -3994,7 +3994,7 @@
       "description": "原生腿外部符号声明（_declare_typed_runtime）与 runtime_typed.c 定义",
       "evidence_method": "_declare_typed_runtime",
       "evidence_file": "src/llvm/codegen_typed.py",
-      "count": 348,
+      "count": 351,
       "entries": [
         {
           "name": "_setjmp",
@@ -4883,6 +4883,30 @@
           "evidence_define": "src/llvm/runtime_typed.c:dv_ge",
           "category": "Other",
           "evidence_define_line": 1787
+        },
+        {
+          "name": "dv_gen_bind_self",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 923,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_gen_bind_self",
+          "category": "Other",
+          "evidence_define_line": 8351
+        },
+        {
+          "name": "dv_gen_scratch",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 927,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_gen_scratch",
+          "category": "Other",
+          "evidence_define_line": 8337
+        },
+        {
+          "name": "dv_gen_self_writeback",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 924,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_gen_self_writeback",
+          "category": "Other",
+          "evidence_define_line": 8359
         },
         {
           "name": "dv_gen_create",

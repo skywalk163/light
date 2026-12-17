@@ -140,6 +140,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self._gen_slot_budget = 1024    # 单生成器槽位上限（超出即报错，不静默截断）
         self._gen_yield_index = 0       # 本函数已发射的 `生成` 点数
         self._gen_resume_labels = []    # 第 k 个生成点的恢复标签
+        self._gen_self_slot = None      # T-0954：实例生成器方法的 己 槽位（完成出口写回用）
+        self._gen_scratch_index = 0     # T-0954：生成器内持久标量槽序号（遍历计数器等）
         # entry 回插指令的符号名序号：回插行与正文行在生成时刻交错，数字
         # 寄存器会「后造的编号小、先造的编号大」，文本序 ≠ 编号序，LLVM
         # 文本解析直接报 "expected to be numbered '%N' or greater"。所以
@@ -918,8 +920,11 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_gen_finish(ptr)',
             f'declare void @dv_gen_make(ptr, ptr)',
             f'declare i32 @dv_is_generator(ptr)',
+            f'declare void @dv_gen_bind_self(ptr, ptr)',
+            f'declare void @dv_gen_self_writeback(ptr, ptr)',
             f'declare i32 @dv_gen_resume(ptr)',
             f'declare void @dv_gen_value(ptr, ptr)',
+            f'declare ptr @dv_gen_scratch(ptr, i32, i32)',
             # 网络/Socket (Task B1)
             f'declare i32 @dv_socket_create(i32, i32)',
             f'declare i32 @dv_socket_connect(i32, ptr, i32)',
@@ -6651,9 +6656,16 @@ class TypedLLVMCodeGen(LLVMCodeGen):
     def _gen_alloca(self, ir_type: str) -> str:
         """发射一条 alloca，返回寄存器名（生成器/协程内自动提到 entry 块）。"""
         if self._gen_entry_insert_idx is not None:
+            # T-0954：生成器每次 resume 都是重新调用状态机函数，entry 里的栈
+            # alloca 每次都拿新的未初始化栈内存 → 遍历的 idx/len/gen_flag 跨
+            # `生成` 丢失（第二轮 resume 读到垃圾）。改走 gen->scratch 持久堆槽，
+            # 指令回插 entry（符号名），零初始化由运行时保证。
+            idx = getattr(self, '_gen_scratch_index', 0)
+            self._gen_scratch_index = idx + 1
             reg = self._gen_entry_symbolic('a')
             self._lines.insert(
-                self._gen_entry_insert_idx, f'{reg} = alloca {ir_type}')
+                self._gen_entry_insert_idx,
+                f'{reg} = call ptr @dv_gen_scratch(ptr %gen, i32 {idx}, i32 8)')
             self._gen_entry_insert_idx += 1
             return reg
         # R159-A（L-216 连带面）：协程同样必须提到 entry —— 挂起后从 switch 直接
@@ -8056,11 +8068,25 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # 释放（方法出口/被覆盖）为无操作，避免与 %self 双重释放。
         self.emit(f'call void @dv_value_disown(ptr {self_var_slot})')
 
+    def _emit_gen_self_writeback(self) -> None:
+        """T-0954：实例生成器方法结束出口把帧内 己 写回调用方接收者槽位。
+
+        与普通方法 `_emit_self_writeback` / 协程 `_emit_coro_self_writeback` 同口径，
+        但目标槽位登记在 LightGenerator.caller_self（包装方法里 dv_gen_bind_self）。
+        只在生成器真正结束（`返回` / 体末）时发射；yield 挂起出口不发射。
+        模块级生成器段、静态方法、类方法（无独立可写回的对象槽）为无操作。
+        """
+        slot = getattr(self, '_gen_self_slot', None)
+        if not slot:
+            return
+        self.emit(f'call void @dv_gen_self_writeback(ptr %gen, ptr {slot})')
+
     def _gen_typed_return(self, stmt: ast.ReturnStatement):
         if self._gen_entry_insert_idx is not None:
             # R10-11b：生成器里的 `返回` 语义是「结束生成」（等价 StopIteration），
             # 不是往 %result 写值——生成器段没有 %result 这个形参，写到那儿
             # 就是 IR 未定义值。返回值本批丢弃（与 `生成` 序列不冲突）。
+            self._emit_gen_self_writeback()   # T-0954：实例生成器方法先写回 己
             self.emit('call void @dv_gen_finish(ptr %gen)')
             self.emit('ret void')
             return
@@ -8610,6 +8636,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self._gen_yield_index = 0
         self._gen_slot_index = 0
         self._gen_entry_name_seq = 0
+        self._gen_scratch_index = 0
 
         self.emit(f'define void @{gen_func_name}(ptr %gen) {{')
         self.emit('entry:')
@@ -9603,6 +9630,206 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             self._current_seg_param_names = prev_param_names
             self._current_module = prev_module
 
+    def _gen_generator_method(self, class_name, method_def, method_type):
+        """T-0954：类内同步 `段落` 方法内的 `生成`（YieldStmt）→ 生成器状态机。
+
+        与模块级 `_gen_generator_segment` 同构（同一套 `_gen_entry_symbolic` /
+        `_gen_new_slot` / `dv_gen_*` 状态机），只多一步接收者绑定：
+          ① `@_genf_<类>_<方法>(ptr %gen)` —— Duff's device 状态机；
+          ② `@_method_<类>_<方法>` —— 包装方法，签名与 `dv_register_method`
+             注册点**不变**（实例/类方法 (result, self, args, n)，静态 (result, args, n)），
+             建生成器并把 [己, 用户形参...] 写进 `gen->slots`，返回 type=24 生成器值。
+        槽位布局（状态机与包装方法严格一致）：实例/类方法 slot 0 = 己，随后用户
+        形参；静态方法从 slot 0 起就是用户形参；其余局部变量按收集顺序排后面。
+        实例方法把 `己` 深拷贝成独立缓冲并登记 caller_self，生成器真正结束时
+        `dv_gen_self_writeback` 搬回调用方槽位（挂起时不搬，防恢复后 己 读空）。
+        """
+        params = list(getattr(method_def, 'parameters', []) or [])
+        自身形参名 = None
+        绑定参数 = list(params)
+        if method_type != 'static' and params:
+            _p0 = params[0]
+            _p0名 = _p0.name if hasattr(_p0, 'name') else str(_p0)
+            if self._is_self_param_name(_p0名):
+                自身形参名 = _p0名
+                绑定参数 = list(params[1:])
+
+        body = list(getattr(method_def, 'body', []) or [])
+        生成点数 = self._段内生成点(body, 计数=True)
+
+        safe_cls = self._safe_func_name(class_name)
+        safe_m = self._safe_func_name(method_def.name)
+        gen_func_name = f'_genf_{safe_cls}_{safe_m}'
+        method_safe_name = f'_method_{safe_cls}_{safe_m}'
+
+        prev_method_ptr = self._method_result_ptr
+        prev_class = self._current_class
+        prev_method_type = self._current_method_type
+        prev_param_names = self._current_seg_param_names
+        prev_module = self._current_module
+        prev_func = getattr(self, '_current_func', None)
+        prev_func_params = self._current_func_params
+        try:
+            # ── ① 状态机函数 @_genf_<类>_<方法>(ptr %gen) ──────────────
+            self._current_func = f'{class_name}.{method_def.name}'
+            self._current_func_params = {}
+            self._current_class = class_name
+            self._current_method_type = method_type
+            self._method_result_ptr = '%result'   # 方法上下文哨兵（生成器内不落 %result）
+            self._current_seg_param_names = {
+                (p.name if hasattr(p, 'name') else str(p)) for p in params if p} | {'己'}
+            self._local_vars.clear()
+            self._instance_classes.clear()
+            self._pending_allocas = []
+            self._reg_counter = 0
+            self._dv_ssa_to_slot.clear()
+            self._temp_slot_index = 0
+            self._temp_slot_pool = None
+            self._temp_slot_pool_line = None
+            self._seg_result_ptr = None
+            self._gen_yield_index = 0
+            self._gen_slot_index = 0
+            self._gen_entry_name_seq = 0
+            self._gen_self_slot = None
+            self._gen_scratch_index = 0
+
+            self.emit(f'define void @{gen_func_name}(ptr %gen) {{')
+            self.emit('entry:')
+            state = self.new_register()
+            self.emit(f'{state} = call i32 @dv_gen_state(ptr %gen)')
+            self._gen_resume_labels = [
+                self.new_label(f'gen_resume_{safe_cls}_{safe_m}_{i + 1}')
+                for i in range(生成点数)]
+            init_lab = self.new_label('gen_init')
+            self._gen_entry_insert_idx = len(self._lines)
+            if 生成点数:
+                cases = ' '.join(f'i32 {i + 1}, label %{lab}'
+                                 for i, lab in enumerate(self._gen_resume_labels))
+                self.emit(f'switch i32 {state}, label %{init_lab} [ {cases} ]')
+            else:
+                self.emit(f'br label %{init_lab}')
+
+            self._collect_vars_from_stmts(body)
+            # 槽位顺序与包装方法严格一致：[己（非静态）, 用户形参..., 其余局部...]
+            if method_type != 'static':
+                self._local_vars['己'] = self._gen_new_slot()   # slot 0
+                if 自身形参名 is not None:
+                    self._local_vars[自身形参名] = self._local_vars['己']
+                if method_type == 'instance':
+                    self._gen_self_slot = self._local_vars['己']
+            for param in 绑定参数:
+                pname = param.name if hasattr(param, 'name') else str(param)
+                self._local_vars[pname] = self._gen_new_slot()
+            for vname in list(self._local_vars.keys()):
+                if self._local_vars[vname] is None:
+                    self._local_vars[vname] = self._gen_new_slot()
+
+            self.emit(f'{init_lab}:')
+            for stmt in body:
+                self._gen_statement(stmt)
+
+            done_lab = self.new_label('gen_done')
+            if not self._当前块已终止():
+                self.emit(f'br label %{done_lab}')
+            self.emit(f'{done_lab}:')
+            self._emit_gen_self_writeback()
+            self.emit('call void @dv_gen_finish(ptr %gen)')
+            self.emit('ret void')
+            self.emit('}')
+            self.emit_blank()
+
+            槽位数 = max(self._gen_slot_index, 1)
+            self._gen_entry_insert_idx = None
+            self._gen_resume_labels = []
+            self._gen_yield_index = 0
+            self._gen_self_slot = None
+
+            # ── ② 包装方法 @_method_<类>_<方法>（签名/注册点不变） ──────
+            self._current_func = f'{class_name}.{method_def.name}'
+            self._current_func_params = {}
+            self._local_vars.clear()
+            self._instance_classes.clear()
+            self._pending_allocas = []
+            self._reg_counter = 0
+            self._dv_ssa_to_slot.clear()
+            self._temp_slot_index = 0
+            self._temp_slot_pool = None
+            self._temp_slot_pool_line = None
+            self._method_result_ptr = '%result'
+            self._current_class = class_name
+            self._current_method_type = method_type
+
+            if method_type == 'static':
+                self.emit(f'define void @{method_safe_name}(ptr %result, ptr %args, i32 %num_args) {{')
+            else:
+                self.emit(f'define void @{method_safe_name}(ptr %result, ptr %self, ptr %args, i32 %num_args) {{')
+            self.emit('entry:')
+            self._begin_temp_slot_pool()
+
+            gen_ptr = self.new_register()
+            self.emit(f'{gen_ptr} = call ptr @dv_gen_create(ptr @{gen_func_name}, i32 {槽位数})')
+
+            if method_type != 'static':
+                slot0 = self.new_register()
+                self.emit(f'{slot0} = call ptr @dv_gen_slot(ptr {gen_ptr}, i32 0)')
+                self_dv = self.new_register()
+                self.emit(f'{self_dv} = load {LIGHTVALUE_STRUCT}, ptr %self')
+                self.emit(f'store {LIGHTVALUE_STRUCT} {self_dv}, ptr {slot0}')
+                if method_type == 'instance':
+                    self.emit(f'call void @dv_obj_deepcopy_self(ptr {slot0})')
+                    self.emit(f'call void @dv_gen_bind_self(ptr {gen_ptr}, ptr %self)')
+
+            if 绑定参数:
+                num_args_sext = self.new_register()
+                self.emit(f'{num_args_sext} = sext i32 %num_args to i64')
+
+            base_slot = 0 if method_type == 'static' else 1
+            for i, param in enumerate(绑定参数):
+                slot_idx = base_slot + i
+                in_bounds = self.new_register()
+                self.emit(f'{in_bounds} = icmp slt i64 {i}, {num_args_sext}')
+                then_lab = self.new_label('gen_arg_ok')
+                else_lab = self.new_label('gen_arg_default')
+                end_lab = self.new_label('gen_arg_end')
+                self.emit(f'br i1 {in_bounds}, label %{then_lab}, label %{else_lab}')
+
+                self.emit(f'{then_lab}:')
+                src = self.new_register()
+                self.emit(f'{src} = getelementptr inbounds {LIGHTVALUE_STRUCT}, ptr %args, i64 {i}')
+                val = self.new_register()
+                self.emit(f'{val} = load {LIGHTVALUE_STRUCT}, ptr {src}')
+                dst = self.new_register()
+                self.emit(f'{dst} = call ptr @dv_gen_slot(ptr {gen_ptr}, i32 {slot_idx})')
+                self.emit(f'store {LIGHTVALUE_STRUCT} {val}, ptr {dst}')
+                self.emit(f'br label %{end_lab}')
+
+                self.emit(f'{else_lab}:')
+                dst2 = self.new_register()
+                self.emit(f'{dst2} = call ptr @dv_gen_slot(ptr {gen_ptr}, i32 {slot_idx})')
+                default_val = getattr(param, 'default_value', None)
+                if default_val is not None:
+                    default_dv, _ = self._gen_expression(default_val)
+                    self.emit(f'store {LIGHTVALUE_STRUCT} {default_dv}, ptr {dst2}')
+                else:
+                    self.emit(f'call void @dv_null(ptr {dst2})')
+                self.emit(f'br label %{end_lab}')
+
+                self.emit(f'{end_lab}:')
+
+            self.emit(f'call void @dv_gen_make(ptr %result, ptr {gen_ptr})')
+            self.emit('ret void')
+            self._emit_temp_slot_pool()
+            self.emit('}')
+            self.emit_blank()
+        finally:
+            self._method_result_ptr = prev_method_ptr
+            self._current_class = prev_class
+            self._current_method_type = prev_method_type
+            self._current_seg_param_names = prev_param_names
+            self._current_module = prev_module
+            self._current_func = prev_func
+            self._current_func_params = prev_func_params
+
     def _gen_typed_method(self, class_name, method_def):
         """生成单个方法函数
         
@@ -9616,6 +9843,11 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # 普通（同步）方法路径一字不动。
         if self._is_async_method(method_def):
             self._gen_async_method(class_name, method_def, method_type)
+            return
+        # T-0954：类内同步方法体里出现 `生成`（YieldStmt）→ 复用段落生成器状态机，
+        # 编成「状态机 + 返回生成器 LightValue 的绑定方法」，签名与注册点不变。
+        if self._段是生成器(getattr(method_def, 'body', []) or []):
+            self._gen_generator_method(class_name, method_def, method_type)
             return
         self._current_func = f'{class_name}.{method_def.name}'
         self._current_func_params = {}

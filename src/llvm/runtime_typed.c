@@ -8310,6 +8310,8 @@ struct LightGenerator {
     int num_slots;       /* 槽位数（参数 + 局部 + 临时） */
     LightValue* slots;   /* 堆上槽位数组，跨 yield 存活 */
     LightValue yielded;  /* 本轮产出值 */
+    LightValue* caller_self; /* T-0954：实例生成器方法的调用方接收者槽位（结束写回用） */
+    void* scratch[32];   /* T-0954：生成器内循环计数器/标志的持久标量槽（跨 resume 存活） */
 };
 
 LightGenerator* dv_gen_create(void* func, int num_slots) {
@@ -8323,7 +8325,45 @@ LightGenerator* dv_gen_create(void* func, int num_slots) {
     if (!g->slots) { free(g); return NULL; }
     for (int i = 0; i < num_slots; i++) dv_null(&g->slots[i]);
     dv_null(&g->yielded);
+    g->caller_self = NULL;
+    memset(g->scratch, 0, sizeof(g->scratch));
     return g;
+}
+
+/* T-0954：生成器内标量持久槽（循环计数器 i64 / 标志 i1）。
+ * 生成器每次 resume 都是重新调用状态机函数，entry 块里的栈 alloca 每次都是
+ * 一段新的未初始化栈内存——`遍历` 的 idx/len/gen_flag 跨 `生成` 就丢。这里按
+ * idx 惰性分配一块零初始化堆内存（每生成器一槽，首次调用后跨 resume 恒返同一块）。 */
+void* dv_gen_scratch(LightGenerator* g, int idx, int size) {
+    if (!g || idx < 0 || idx >= 32) return NULL;
+    if (!g->scratch[idx]) {
+        size_t n = (size > 0) ? (size_t)size : 8;
+        g->scratch[idx] = calloc(1, n);
+    }
+    return g->scratch[idx];
+}
+
+/* T-0954：类内生成器方法的绑定接收者。
+ * 包装方法把 [己] 槽深拷贝进 gen->slots[0]（独立缓冲，与调用方隔离，避免
+ * dv_class_set_member free+realloc 共享缓冲导致 UAF）；这里记下调用方槽位
+ * （实例方法的 %self 指针），生成器完成时由 dv_gen_self_writeback 搬运回去，
+ * 与普通方法出口 _emit_self_writeback / 协程 dv_coro_self_writeback 同口径。 */
+void dv_gen_bind_self(LightGenerator* g, LightValue* self_slot) {
+    if (!g) return;
+    g->caller_self = self_slot;
+}
+
+/* T-0954：实例生成器方法的完成出口把帧内 己 写回调用方槽位。
+ * 只在生成器真正结束（返回/体末）时调用；挂起（yield 的 ret void）不调用，
+ * 否则会把槽位搬空、恢复后 己.X 全读空。无绑定接收者时为无操作。 */
+void dv_gen_self_writeback(LightGenerator* g, LightValue* self_frame) {
+    if (!g || !self_frame) return;
+    LightValue* target = g->caller_self;
+    if (!target) return;
+    dv_obj_release_slot(target);
+    *target = *self_frame;
+    dv_value_disown(self_frame);
+    g->caller_self = NULL;
 }
 
 void dv_gen_free(LightGenerator* g) {
