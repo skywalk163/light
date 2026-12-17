@@ -145,6 +145,43 @@ def _is_pure_light(light_file: str) -> bool:
         return False
 
 
+def _alias_fallback_dirs() -> list:
+    """`_light_<名>` 别名的编译器侧 stdlib 兜底目录（不写死仓目录名）。
+
+    与 lightharness/stdlib/_light_import_hook.py 同步：当 install() 的 search_paths
+    未包含本编译器 stdlib 时（例如宿主钩子/自定义 search_paths），按实际加载的
+    编译器模块位置与 LIGHT_MERGE 环境变量兜底定位 `<编译器仓>/stdlib`，只用于
+    `_light_<名>` 别名，不写回 LightFinder.search_paths。
+    """
+    dirs: list = []
+
+    def _add(path: str) -> None:
+        if not path:
+            return
+        ap = os.path.abspath(path)
+        if os.path.isdir(ap) and ap not in dirs:
+            dirs.append(ap)
+
+    env_root = os.environ.get('LIGHT_MERGE')
+    if env_root:
+        _add(os.path.join(env_root, 'stdlib'))
+
+    for mod_name in ('code_generator', 'light_parser_v3', 'cli.light'):
+        mod = sys.modules.get(mod_name)
+        mod_file = getattr(mod, '__file__', None) if mod is not None else None
+        if not mod_file:
+            continue
+        try:
+            mod_dir = os.path.dirname(os.path.abspath(mod_file))
+        except Exception:
+            continue
+        parent = os.path.dirname(mod_dir)
+        _add(os.path.join(parent, 'stdlib'))
+        _add(os.path.join(mod_dir, 'stdlib'))
+    _add(_THIS_DIR)
+    return dirs
+
+
 def _exists_exact(base: str, name: str) -> bool:
     """判断 base 目录下是否存在**名字大小写完全相同**的文件。
 
@@ -295,6 +332,21 @@ class LightFinder(importlib.abc.MetaPathFinder):
         except Exception:
             # 钩子出问题绝不能影响正常 import
             return None
+        # ---- 别名兜底：只对 `_light_<名>` 生效，且只在 search_paths 全落空后 ----
+        # 有些宿主（如 lightharness）自带不包含编译器侧纯光明门面的自包含 stdlib，
+        # 按动态解析出的编译器 stdlib 兜底，不把兜底目录并入 search_paths。
+        if not is_submodule and fullname != realname:
+            try:
+                for base in _alias_fallback_dirs():
+                    light_file = os.path.join(base, mod_name + '.light')
+                    if not _exists_exact(base, mod_name + '.light'):
+                        continue
+                    if _exists_exact(base, mod_name + '.py') and not _is_pure_light(light_file):
+                        continue
+                    loader = LightLoader(fullname, light_file, self._stdlib_dir)
+                    return importlib.util.spec_from_loader(fullname, loader)
+            except Exception:
+                return None
         return None
 
 
