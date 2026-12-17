@@ -661,6 +661,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare double @dv_random()',
             f'declare void @dv_random_seed(i64)',
             f'declare i64 @dv_random_bits(i64)',
+            # T-0957：闭区间随机整数（random.randint 语义，MT19937 拒绝采样）
+            f'declare i64 @dv_random_int(i64, i64)',
             f'declare void @dv_log10(ptr, ptr)',
             f'declare void @dv_exp(ptr, ptr)',
             f'declare void @dv_round(ptr, ptr)',
@@ -2943,6 +2945,21 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             self.emit(f'{dbl} = call double @dv_random()')
             return self._call_dv_func('dv_float', f'double {dbl}'), 'dv'
 
+        # T-0957：随机整数(最小, 最大值) —— 闭区间 [最小, 最大值]，对齐 random.randint。
+        # 转译腿把裸名映射到 _light_builtin.随机整数；原生腿此前无映射报「未定义的段落」。
+        if name in ('随机整数', 'randint', 'random_int'):
+            if len(args) >= 2:
+                a0 = self._deref_value(args[0])
+                a1 = self._deref_value(args[1])
+                lo = self.new_register()
+                hi = self.new_register()
+                self.emit(f'{lo} = extractvalue {LIGHTVALUE_STRUCT} {a0}, 1')
+                self.emit(f'{hi} = extractvalue {LIGHTVALUE_STRUCT} {a1}, 1')
+                res = self.new_register()
+                self.emit(f'{res} = call i64 @dv_random_int(i64 {lo}, i64 {hi})')
+                return self._create_int_dv(res), 'dv'
+            return self._create_int_dv('0'), 'dv'
+
         if name in ('播种随机种子', '设置随机种子', 'random_seed', 'dv_random_seed'):
             if args:
                 # R147-A：解引用 REF 实参（整数字段读取）。
@@ -4001,7 +4018,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return self._call_dv_func('dv_substr', args[0], f'i64 {start_i64}', f'i64 -1'), 'dv'
             return self._create_str_dv(self.gen_string_constant("")), 'dv'
 
-        if name in ('查找', 'find', 'str_find'):
+        if name in ('查找', 'find', 'str_find', '查找子串'):
             if len(args) >= 2:
                 slot0 = self._store_dv(args[0])
                 slot1 = self._store_dv(args[1])
@@ -4010,7 +4027,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return self._create_int_dv(i64_val), 'dv'
             return self._create_int_dv('-1'), 'dv'
 
-        if name in ('rfind', '右查找', 'str_rfind'):
+        if name in ('rfind', '右查找', 'str_rfind', '最后索引'):
             if len(args) >= 2:
                 slot0 = self._store_dv(args[0])
                 slot1 = self._store_dv(args[1])
@@ -4289,7 +4306,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return self._create_bool_dv(cmp), 'dv'
             return self._create_bool_dv('false'), 'dv'
 
-        if name in ('反向查找', 'rfind', 'str_rfind'):
+        if name in ('反向查找', 'rfind', 'str_rfind', '最后索引'):
             if len(args) >= 2:
                 s0 = self._store_dv(args[0])
                 s1 = self._store_dv(args[1])

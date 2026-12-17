@@ -304,7 +304,7 @@
       "description": "原生腿 _gen_typed_builtin 分派链注册的内置函数名（含中英文别名）",
       "evidence_method": "_gen_typed_builtin",
       "evidence_file": "src/llvm/codegen_typed.py",
-      "count": 621,
+      "count": 626,
       "entries": [
         {
           "name": "?.",
@@ -4113,6 +4113,41 @@
           "evidence_line": 4883,
           "category": "Poller",
           "runtime_symbol": "dv_selectors_get_map"
+        },
+        {
+          "name": "查找子串",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4021,
+          "category": "String",
+          "runtime_symbol": "dv_str_find"
+        },
+        {
+          "name": "最后索引",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4030,
+          "category": "String",
+          "runtime_symbol": "dv_str_rfind"
+        },
+        {
+          "name": "随机整数",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 2950,
+          "category": "Random",
+          "runtime_symbol": "dv_random_int"
+        },
+        {
+          "name": "randint",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 2950,
+          "category": "Random",
+          "runtime_symbol": "dv_random_int"
+        },
+        {
+          "name": "random_int",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 2950,
+          "category": "Random",
+          "runtime_symbol": "dv_random_int"
         }
       ]
     },
@@ -4120,7 +4155,7 @@
       "description": "原生腿外部符号声明（_declare_typed_runtime）与 runtime_typed.c 定义",
       "evidence_method": "_declare_typed_runtime",
       "evidence_file": "src/llvm/codegen_typed.py",
-      "count": 371,
+      "count": 372,
       "entries": [
         {
           "name": "_setjmp",
@@ -7097,6 +7132,14 @@
           "evidence_define": "src/llvm/runtime_typed.c:dv_new_class_value",
           "category": "ClassValue",
           "evidence_define_line": 13413
+        },
+        {
+          "name": "dv_random_int",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 665,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_random_int",
+          "category": "Random",
+          "evidence_define_line": 13239
         }
       ]
     }

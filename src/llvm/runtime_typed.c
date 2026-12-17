@@ -2172,10 +2172,25 @@ void dv_substr(LightValue* result, LightValue* str, int64_t start, int64_t len) 
 }
 
 int64_t dv_str_find(LightValue* str, LightValue* sub) {
+    str = dv_deref(str);
+    sub = dv_deref(sub);
     if (str->type != 3 || sub->type != 3 || !str->str || !sub->str) return -1;
     const char* found = strstr(str->str, sub->str);
     if (!found) return -1;
-    return (int64_t)(found - str->str);
+    /* T-0957：返回值按字符（UTF-8 码点）偏移，对齐转译腿 Python str.find 与
+     * dv_substr / dv_str_rfind 的字符语义（旧实现返回字节偏移，中文文本错位）。 */
+    const char* s = str->str;
+    const unsigned char* p = (const unsigned char*)s;
+    size_t off = 0;
+    size_t target = (size_t)(found - s);
+    int64_t char_off = 0;
+    while (off < target) {
+        size_t step = dv_utf8_seq_len(p + off);
+        if (step == 0) break;
+        off += step;
+        char_off++;
+    }
+    return char_off;
 }
 
 void dv_upper(LightValue* result, LightValue* str) {
@@ -5995,6 +6010,29 @@ static int __dv_num_interfaces = 0;
 /* 前置声明 */
 LightClassInfo* dv_find_class(const char* name);
 
+/* T-0957：内置异常基类（异常/Exception）的 `构造(消息)` 实现。
+ * 用户异常类通常写 `类 路径护栏错误 继承 Exception: 段落 构造(消息): 父.构造(消息)`；
+ * 此前内置异常类只注册了名/属性、没有 `构造` 方法，父.构造 静默 no-op 导致「消息」
+ * 字段为空（捕获后转字符串只得到“路径护栏错误 对象”）。现在注册该方法，按 Python
+ * BaseException(msg) 口径写入「消息」字段（空参写空串）。 */
+static void dv_builtin_exception_ctor(LightValue* result, LightValue* self,
+                                      LightValue* args, int num_args) {
+    if (result) dv_null(result);
+    if (!self) return;
+    if (args && num_args > 0) {
+        LightValue msg;
+        dv_null(&msg);
+        dv_clone(&msg, dv_deref(&args[0]));
+        dv_class_set_member(self, "消息", &msg);
+        dv_free(&msg);
+    } else {
+        LightValue empty_msg;
+        dv_str(&empty_msg, "");
+        dv_class_set_member(self, "消息", &empty_msg);
+        dv_free(&empty_msg);
+    }
+}
+
 /* 注册类，返回类索引，失败返回 -1 */
 int dv_register_class(const char* name, const char* super_name) {
     if (!name || !name[0]) return -1;
@@ -6016,6 +6054,15 @@ int dv_register_class(const char* name, const char* super_name) {
     }
     cls->num_methods = 0;
     cls->num_attrs = 0;
+
+    /* T-0957：异常根系内置类自动挂 `构造`（继承链 dv_find_method 可查）。 */
+    if (strcmp(name, "异常") == 0 || strcmp(name, "Exception") == 0) {
+        strncpy(cls->method_names[cls->num_methods], "构造", MAX_CLASS_NAME_LEN - 1);
+        cls->method_names[cls->num_methods][MAX_CLASS_NAME_LEN - 1] = '\0';
+        cls->method_ptrs[cls->num_methods] = (void*)dv_builtin_exception_ctor;
+        cls->method_flags[cls->num_methods] = 0;
+        cls->num_methods++;
+    }
     
     __dv_num_classes++;
     return __dv_num_classes - 1;
@@ -13185,6 +13232,28 @@ int64_t dv_random_bits(int64_t k) {
         w1 >>= (32 - (int)(kk % 32)) % 32;
     }
     return (int64_t)w0 | ((int64_t)w1 << 32);
+}
+
+/* T-0957：`随机整数(最小, 最大值)` —— 闭区间 [lo, hi]，对齐 Python random.randint。
+ * 基于既有 MT19937 dv_random_bits 做拒绝采样（无偏）；参数区间非法抛 ValueError。 */
+int64_t dv_random_int(int64_t lo, int64_t hi) {
+    if (hi < lo) {
+        LightValue exc;
+        dv_create_exception_with_cause(&exc, "ValueError", "随机整数: 最小值不能大于最大值", NULL);
+        dv_throw_exception(&exc);
+        return 0;
+    }
+    uint64_t span = (uint64_t)hi - (uint64_t)lo + 1ULL;
+    if (span == 1ULL) return lo;
+    int bits = 0;
+    uint64_t tmp = span - 1ULL;
+    while (tmp > 0) { bits++; tmp >>= 1; }
+    if (bits > 63) bits = 63;
+    uint64_t r;
+    do {
+        r = (uint64_t)dv_random_bits(bits);
+    } while (r >= span);
+    return (int64_t)((uint64_t)lo + r);
 }
 
 /* ════════════════════════════════════════════════════════════════════
