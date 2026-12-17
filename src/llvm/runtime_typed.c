@@ -140,6 +140,9 @@ struct LightValue {
  * dv_free / dv_clone 都按「字符串类」对待，只有 dv_owned_dup 需要按长度复制。
  * list_* 字段恒清零（本类型不用容器字段）。 */
 #define LV_TYPE_BYTES 27
+/* T-0956：一等类值（可调用对象）。str 指向内部驻留的类名字符串（不参与所有权
+ * 释放/复制，等同标量）；变量/参数/容器可携带，dv_call_value 见 28 则执行类构造。 */
+#define LV_TYPE_CLASS 28
 
 /* R129-E：DvClosure 闭包地基（不改 LightValue 布局）。
  * LV_TYPE_FUNCTION 的 str 字段语义扩展为指向 DvClosure*：
@@ -1124,6 +1127,7 @@ const char* dv_to_str(LightValue* v) {
     v = dv_deref(v);
     switch (v->type) {
         case 3: return v->str ? v->str : "";
+        case LV_TYPE_CLASS: return v->str ? v->str : "";
         default: return "";
     }
 }
@@ -1138,6 +1142,7 @@ int dv_to_bool(LightValue* v) {
         case 5: return v->boolean;
         case 4: return 1;  /* 非空列表为真 */
         case 7: return 1;  /* 非空字典为真 */
+        case LV_TYPE_CLASS: return 1;  /* 类值恒为真（可调用对象非空） */
         default: return 0;
     }
 }
@@ -1336,6 +1341,9 @@ char* dv_to_string_depth(LightValue* v, int depth) {
         }
         /* R161-D(E-7)：十进制类型 repr = 归一化文本 */
         case LV_TYPE_DECIMAL:
+            return dv_strdup(v->str ? v->str : "");
+        /* T-0956：类值文本形态 = 类名（与既有字符串类值兼容；便于打印/调试）。 */
+        case LV_TYPE_CLASS:
             return dv_strdup(v->str ? v->str : "");
         /* R152-E2（R159-D 实施）：标量中文 / 容器内对齐 src（true/false）。
          * dv_to_string 顶层 depth=0（标量），dv_elem_to_string /
@@ -1869,6 +1877,15 @@ int dv_eq(LightValue* a, LightValue* b) {
     if (a->type == 3 && b->type == 3) {
         return (a->str && b->str && strcmp(a->str, b->str) == 0) ||
                (!a->str && !b->str);
+    }
+    /* T-0956：类值 vs 类名文本/类值互比。既有光明代码写 `类型(e) == 某类`
+     * （类型() 返回字符串类名，某类是类值）或 `类型(e) == "ValueError"`，
+     * 两种形态都应相等；其余类型仍不等。 */
+    if (a->type == LV_TYPE_CLASS || b->type == LV_TYPE_CLASS) {
+        int a_ok = (a->type == LV_TYPE_CLASS || a->type == 3);
+        int b_ok = (b->type == LV_TYPE_CLASS || b->type == 3);
+        if (!a_ok || !b_ok) return 0;
+        return strcmp(a->str ? a->str : "", b->str ? b->str : "") == 0;
     }
     /* T-0609：bytes 按长度 + memcmp 比较；bytes 与 str 恒不等（对齐 Python）。 */
     if (a->type == LV_TYPE_BYTES && b->type == LV_TYPE_BYTES) {
@@ -6713,7 +6730,7 @@ int dv_isinstance_value(LightValue* obj, LightValue* class_value) {
     if (!obj || !class_value) return 0;
     class_value = dv_deref(class_value);
 
-    if (class_value->type == 3 && class_value->str) {
+    if ((class_value->type == 3 || class_value->type == LV_TYPE_CLASS) && class_value->str) {
         return dv_isinstance(obj, class_value->str);
     }
 
@@ -6722,7 +6739,7 @@ int dv_isinstance_value(LightValue* obj, LightValue* class_value) {
             LightValue* elem = class_value->list_data[i];
             if (!elem) continue;
             elem = dv_deref(elem);
-            if (elem->type != 3 || !elem->str) continue;
+            if ((elem->type != 3 && elem->type != LV_TYPE_CLASS) || !elem->str) continue;
             if (dv_isinstance(obj, elem->str)) return 1;
         }
         return 0;
@@ -6789,6 +6806,10 @@ void dv_get_type_name(LightValue* obj, char* buf, int buf_size) {
         }
         case 25:
             strncpy(buf, "function", buf_size - 1);
+            buf[buf_size - 1] = '\0';
+            break;
+        case LV_TYPE_CLASS:
+            strncpy(buf, "type", buf_size - 1);
             buf[buf_size - 1] = '\0';
             break;
         default:
@@ -13372,10 +13393,67 @@ void dv_throw_not_callable(LightValue* fv) {
     dv_throw_exception(&exc);
 }
 
+/* T-0956：一等类值（LV_TYPE_CLASS）。类名字符串驻留：一次分配、永不释放，
+ * 值拷贝/容器存放/跨帧传递都只复制指针，无析构/双 free 风险。 */
+static char* g_class_value_intern[512];
+static int g_class_value_intern_n = 0;
+
+static const char* dv_intern_class_name(const char* name) {
+    if (!name) name = "";
+    for (int i = 0; i < g_class_value_intern_n; i++) {
+        if (strcmp(g_class_value_intern[i], name) == 0) return g_class_value_intern[i];
+    }
+    if (g_class_value_intern_n >= 512) return name;  /* 极端超出：只读常量兜底 */
+    char* dup = dv_strdup(name);
+    if (!dup) return name;
+    g_class_value_intern[g_class_value_intern_n++] = dup;
+    return dup;
+}
+
+void dv_new_class_value(LightValue* result, const char* class_name) {
+    if (!result) return;
+    dv_null(result);
+    result->type = LV_TYPE_CLASS;
+    result->str = (char*)dv_intern_class_name(class_name ? class_name : "");
+}
+
+/* 动态类构造：与 codegen `_gen_typed_class_instantiation` 同口径——
+ * dv_class_new_named 建实例 → 探测构造方法（构造/初始化/构/类名）→
+ * dv_call_method 调构造并回写实例（构造可能改写/回填字段）。 */
+static void dv_instantiate_class_dynamic(LightValue* result, const char* class_name,
+                                         LightValue* args, int num_args) {
+    if (!result) return;
+    if (!class_name || !class_name[0]) { dv_null(result); return; }
+    dv_class_new_named(result, class_name);
+
+    const char* ctor = NULL;
+    static const char* kCtorNames[] = { "构造", "初始化", "构" };
+    for (int i = 0; i < 3; i++) {
+        if (dv_find_method(class_name, kCtorNames[i])) { ctor = kCtorNames[i]; break; }
+    }
+    if (!ctor && dv_find_method(class_name, class_name)) ctor = class_name;
+    if (!ctor) return;
+
+    LightValue obj_slot;
+    dv_null(&obj_slot);
+    dv_clone(&obj_slot, result);
+    LightValue ctor_res;
+    dv_null(&ctor_res);
+    dv_call_method(&ctor_res, &obj_slot, ctor, args, num_args);
+    dv_free(result);
+    dv_clone(result, &obj_slot);
+    dv_free(&obj_slot);
+    dv_free(&ctor_res);
+}
+
 void dv_call_value(LightValue* result, LightValue* fv, LightValue* args, int num_args) {
     if (!result) return;
     dv_null(result);
     fv = dv_deref(fv);   /* REF 解引用（codegen 已解引用，这里兜底） */
+    if (fv && fv->type == LV_TYPE_CLASS && fv->str) {
+        dv_instantiate_class_dynamic(result, fv->str, args, num_args);
+        return;
+    }
     if (!fv || fv->type != LV_TYPE_FUNCTION) {
         /* 防御：理论上 codegen 已在类型检查分支拦截，这里兜底抛错 */
         dv_throw_not_callable(fv);

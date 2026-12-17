@@ -67,6 +67,9 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         super().__init__()
         self._dv_struct_slots = {}  # 栈上分配的结构体槽位
         self._classes = {}  # 类定义收集：class_name -> ClassDefinition
+        # T-0956：类名 → 所属模块名（多模块编译时由 _collecting_module 记录），
+        # 用于 `模块名.类名` 属性/调用解析与 `从 模块 导入 类` 判定。
+        self._class_modules = {}
         self._interfaces = {}  # 接口定义收集：interface_name -> InterfaceDefinition
         self._method_result_ptr = None  # 当前方法的 result 指针（None 表示不在方法中）
         self._seg_result_ptr = None  # 当前段落函数的 result 指针（None 表示不在段落函数中）
@@ -78,6 +81,10 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # R125-A2：类实例追踪 var_name -> class_name（`设 c 为 新建 X()` 时记录，
         # 函数/段入口随 _local_vars 一并清空，防跨段泄漏误判）。
         self._instance_classes = {}
+        # T-0956：可调用值静态追踪——变量持有类值 / 持有“返回类值”的函数值，
+        # 供动态构造后的方法分派（避免 decode 等内置同名方法截胡类方法）。
+        self._var_class_values = {}
+        self._var_func_return_class = {}
         self._enable_type_opt = True  # 启用类型优化
         # 模块系统支持（Level 9）
         self._imports = {}
@@ -807,6 +814,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_dict_values(ptr, ptr)',
             # R118-A：函数值一等类型运行时支撑
             f'declare void @dv_make_function_value(ptr, ptr, ptr)',
+            # T-0956：一等类值（LV_TYPE_CLASS=28），可存变量/返回/调用构造
+            f'declare void @dv_new_class_value(ptr, ptr)',
             f'declare void @dv_call_value(ptr, ptr, ptr, i32)',
             f'declare void @dv_throw_not_callable(ptr)',
             # 文件系统扩展
@@ -1906,6 +1915,15 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             if (self._seg_reg_key(_imp_orig, _imp_mod) in self._segments
                     or self._resolve_import_chain(_imp_mod, _imp_orig) is not None):
                 return self._gen_segment_function_value(name), 'dv'
+            # T-0956：从模块导入的类 → 可调用类值（不是字符串占位）
+            if self._class_in_module(_imp_orig, _imp_mod):
+                return self._gen_class_value(_imp_orig), 'dv'
+
+        # T-0956：本模块/多模块联合编译收集到的类名出现在值位 → 一等类值（可调用）。
+        # 必须放在函数值段名判定之后（段名优先，类与段通常不同名）；局部变量/形参
+        # 已在方法开头 get_var 优先遮蔽。
+        if name in self._classes:
+            return self._gen_class_value(name), 'dv'
 
         # 解析器将 真/假/空 转为 Identifier('True'/'False'/'None')，需映射回布尔/空值
         if name == 'True':
@@ -2018,6 +2036,43 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             self.emit(f'store {LIGHTVALUE_STRUCT} {val}, ptr {ep}')
         return env_ptr
 
+    def _class_in_module(self, class_name: str, module_name: str) -> bool:
+        """T-0956：类 class_name 是否属于 module_name（或归属未知的单模块场景）。"""
+        if class_name not in self._classes:
+            return False
+        mod = self._class_modules.get(class_name)
+        return mod is None or module_name is None or mod == module_name
+
+    def _gen_class_value(self, class_name: str) -> str:
+        """T-0956：把类名封成一等类值（LV_TYPE_CLASS=28，str 指向驻留类名）。
+
+        与 R118-A 的函数值（LV_TYPE_FUNCTION）并列：类值可存变量/形参/容器、
+        作为返回值跨段传递；调用时由 `_gen_function_value_call` 分派到
+        `dv_call_value`，运行时见 type==28 执行类构造（dv_class_new_named +
+        探测构造方法调用）。类值 vs 类名字符串比较由 dv_eq 兼容，
+        保持既有 `类型(e) == 某类` 语义不变。
+        """
+        name_reg = self.gen_string_constant(class_name)
+        result_slot = self._new_dv_slot()
+        self.emit(f'call void @dv_null(ptr {result_slot})')
+        self.emit(f'call void @dv_new_class_value(ptr {result_slot}, ptr {name_reg})')
+        return self._load_dv(result_slot)
+
+    def _gen_qualified_segment_function_value(self, module_name: str, raw_name: str) -> str:
+        """T-0956：模块名.段落名 的属性读取（非零参段）→ LV_TYPE_FUNCTION 函数值。"""
+        resolved = self._resolve_import_chain(module_name, raw_name)
+        if resolved is not None:
+            _mod, _raw = resolved
+        else:
+            _mod, _raw = module_name, raw_name
+        safe = self._safe_func_name(_raw, _mod)
+        result_slot = self._new_dv_slot()
+        self.emit(f'call void @dv_null(ptr {result_slot})')
+        segptr = self.new_register()
+        self.emit(f'{segptr} = bitcast void (ptr, ptr, i32, ptr)* @_seg_{safe} to ptr')
+        self.emit(f'call void @dv_make_function_value(ptr {result_slot}, ptr {segptr}, ptr null)')
+        return self._load_dv(result_slot)
+
     def _gen_segment_function_value(self, name: str) -> str:
         """把段名封成 LV_TYPE_FUNCTION 函数值：bitcast @_seg_<safe> 入口指针 →
         dv_make_function_value。被 _gen_typed_identifier（值位）与 设 X 为 段 的 RHS 调用。
@@ -2068,12 +2123,16 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self.emit(f'{type_reg} = load i32, ptr {deref_slot}')
         is_fn = self.new_register()
         self.emit(f'{is_fn} = icmp eq i32 {type_reg}, 25')   # LV_TYPE_FUNCTION
+        is_cls = self.new_register()
+        self.emit(f'{is_cls} = icmp eq i32 {type_reg}, 28')  # T-0956 LV_TYPE_CLASS
+        is_callable = self.new_register()
+        self.emit(f'{is_callable} = or i1 {is_fn}, {is_cls}')
         fn_lab = self.new_label('fncall_fn')
         err_lab = self.new_label('fncall_err')
         end_lab = self.new_label('fncall_end')
         result_slot = self._new_dv_slot()
         self.emit(f'call void @dv_null(ptr {result_slot})')
-        self.emit(f'br i1 {is_fn}, label %{fn_lab}, label %{err_lab}')
+        self.emit(f'br i1 {is_callable}, label %{fn_lab}, label %{err_lab}')
         self.emit(f'{fn_lab}:')
         num_args = len(args)
         if num_args == 0:
@@ -2493,6 +2552,20 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                     or self._resolve_import_chain(_imp_mod, _imp_orig)):
                 return self._gen_imported_segment_call(func_name, args, arg_asts)
 
+        # T-0956：直接调用类名（`增量解码器("utf-8")` / 导入类 `类名(...)`）→
+        # 把类名封成类值再走函数值调用（运行时 type==28 执行类构造）。
+        if isinstance(expr.name, (ast.Identifier, ast.SegmentName)):
+            _cls_target = None
+            if func_name in self._classes:
+                _cls_target = func_name
+            elif func_name in self._imports:
+                _imp_mod, _imp_orig = self._imports[func_name]
+                if self._class_in_module(_imp_orig, _imp_mod):
+                    _cls_target = _imp_orig
+            if _cls_target is not None:
+                _callee_cls = self._gen_class_value(_cls_target)
+                return self._gen_function_value_call(_callee_cls, args, arg_asts, expr)
+
         # 内置函数（arg_asts：与 args 对齐的参数 AST，供类型推断快路径用；
         # kwargs 重排后为 None）
         builtin = self._gen_typed_builtin(func_name, args, arg_asts)
@@ -2547,8 +2620,11 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # 计算型调用目标（索引/属性结果，如 己.处理器集[标识]()）走同一分派。
         _is_var_callee = (func_name in self._local_vars
                           or func_name in self._current_func_params)
-        if _is_var_callee or isinstance(expr.name, ast.IndexAccess):
-            if isinstance(expr.name, ast.IndexAccess):
+        # T-0956：调用目标本身是计算型调用（链式 `f()()` / `codecs.getincrementaldecoder("utf-8")()`）
+        # 或索引取值 → 先求值 callee（返回函数值/类值），再走可调用值分派。
+        if (_is_var_callee or isinstance(expr.name, ast.IndexAccess)
+                or isinstance(expr.name, ast.FunctionCall)):
+            if isinstance(expr.name, (ast.IndexAccess, ast.FunctionCall)):
                 callee_value, _ = self._gen_expression(expr.name)
             else:
                 callee_value = self.get_var(func_name)
@@ -5278,12 +5354,29 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             _member_name = expr.property_name
             if (_mod_name in self._imported_modules
                     and _mod_name not in self._local_vars
-                    and _mod_name not in self._current_func_params
-                    and self._seg_reg_key(_member_name, _mod_name) in self._segments):
+                    and _mod_name not in self._current_func_params):
+                # T-0956：模块属性指向类 → 返回可调用类值（如 codecs.增量解码器）
+                if self._class_in_module(_member_name, _mod_name):
+                    return self._gen_class_value(_member_name), 'dv'
+                if self._seg_reg_key(_member_name, _mod_name) in self._segments:
+                    _seg_params = self._segments[self._seg_reg_key(_member_name, _mod_name)] or []
+                    if len(_seg_params) == 0:
+                        _prev_mod = self._current_module
+                        self._current_module = _mod_name
+                        try:
+                            return self._gen_typed_segment_call(_member_name, [], None)
+                        finally:
+                            self._current_module = _prev_mod
+                    # 非零参段作为属性读取 → 函数值（可存变量再调用：f = 模块.段; f(...)）
+                    return self._gen_qualified_segment_function_value(_mod_name, _member_name), 'dv'
+                # 兼容：仍按模块作用域解析零参段（如别名再导出链）
                 _prev_mod = self._current_module
                 self._current_module = _mod_name
                 try:
-                    return self._gen_typed_segment_call(_member_name, [], None)
+                    if self._local_seg_key(_member_name) in self._segments:
+                        _seg_params2 = self._segments[self._local_seg_key(_member_name)] or []
+                        if len(_seg_params2) == 0:
+                            return self._gen_typed_segment_call(_member_name, [], None)
                 finally:
                     self._current_module = _prev_mod
         obj_dv, _ = self._gen_expression(expr.obj)
@@ -5300,18 +5393,177 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self.emit(f'call void @dv_property_get(ptr {result_slot}, ptr {obj_slot}, ptr {member_reg})')
         return self._load_dv(result_slot), 'dv'
 
+    def _segment_return_class(self, module_name, raw_name, _depth=0):
+        """T-0956：段函数若直接 `返回 <类名>`（如 Gate0 codecs 工厂返回增量解码器类），
+        静态推断其返回的类名，用于链式调用结果的方法分派。"""
+        if _depth > 8:
+            return None
+        resolved = self._resolve_import_chain(module_name, raw_name) if module_name else None
+        if resolved is not None:
+            module_name, raw_name = resolved
+        key = self._seg_reg_key(raw_name, module_name)
+        if key not in self._segment_bodies:
+            key = self._seg_reg_key(raw_name, None)
+        body = self._segment_bodies.get(key)
+        if body is None:
+            return None
+        return self._scan_body_return_class(body, _depth)
+
+    def _scan_body_return_class(self, stmts, _depth=0):
+        if not stmts or _depth > 8:
+            return None
+        for st in stmts:
+            if isinstance(st, ast.ReturnStatement) and st.value is not None:
+                c = self._infer_class_value_expr(st.value, _depth + 1)
+                if c:
+                    return c
+            for attr in ('body', 'then_body', 'else_body', 'try_body',
+                         'catch_body', 'finally_body'):
+                sub = getattr(st, attr, None)
+                if isinstance(sub, list):
+                    c = self._scan_body_return_class(sub, _depth + 1)
+                    if c:
+                        return c
+        return None
+
+    def _infer_class_value_expr(self, expr, _depth=0):
+        """静态推断表达式结果是否为“类值”（返回类名，否则 None）。"""
+        if expr is None or _depth > 12:
+            return None
+        if isinstance(expr, (ast.Identifier, ast.SegmentName)):
+            name = expr.name
+            if name in self._local_vars or name in self._current_func_params:
+                return self._var_class_values.get(name)
+            if name in self._classes:
+                return name
+            if name in self._imports:
+                _m, _o = self._imports[name]
+                if self._class_in_module(_o, _m):
+                    return _o
+            return None
+        if isinstance(expr, ast.PropertyAccess):
+            if isinstance(expr.obj, ast.Identifier):
+                mod = expr.obj.name
+                member = expr.property_name
+                if (mod in self._imported_modules
+                        and mod not in self._local_vars
+                        and mod not in self._current_func_params
+                        and self._class_in_module(member, mod)):
+                    return member
+            return None
+        if isinstance(expr, ast.FunctionCall):
+            return self._infer_call_returns_class(expr, _depth + 1)
+        return None
+
+    def _segment_return_class_from_callee(self, expr, _depth=0):
+        """静态推断“调用 expr 这个函数值”所返回的类名（函数返回类值）。"""
+        if expr is None or _depth > 12:
+            return None
+        if isinstance(expr, (ast.Identifier, ast.SegmentName)):
+            name = expr.name
+            if name in self._local_vars or name in self._current_func_params:
+                return self._var_func_return_class.get(name)
+            if name in self._imports:
+                _m, _o = self._imports[name]
+                if self._resolve_import_chain(_m, _o) is not None or \
+                        self._seg_reg_key(_o, _m) in self._segments:
+                    return self._segment_return_class(_m, _o, _depth + 1)
+            if self._lookup_nested_seg(name) is not None or \
+                    self._local_seg_key(name) in self._segments:
+                return self._segment_return_class(self._current_module, name, _depth + 1)
+            return None
+        if isinstance(expr, ast.PropertyAccess):
+            if isinstance(expr.obj, ast.Identifier):
+                mod = expr.obj.name
+                member = expr.property_name
+                if (mod in self._imported_modules
+                        and mod not in self._local_vars
+                        and mod not in self._current_func_params
+                        and self._seg_reg_key(member, mod) in self._segments):
+                    return self._segment_return_class(mod, member, _depth + 1)
+            return None
+        return None
+
+    def _infer_call_returns_class(self, call_expr, _depth=0):
+        """静态推断 call_expr 的返回值是否为类值（返回类名，否则 None）。
+
+        - `f(...)`（f 为返回类的段/变量）→ 类名；
+        - `工厂(...)(...)`：内层返回类值，外层是类构造 → 结果为实例，不是类值（None）。
+        """
+        if not isinstance(call_expr, ast.FunctionCall) or _depth > 12:
+            return None
+        callee = call_expr.name
+        if isinstance(callee, (ast.Identifier, ast.SegmentName, ast.PropertyAccess)):
+            return self._segment_return_class_from_callee(callee, _depth + 1)
+        return None
+
+    def _infer_expr_instance_class(self, expr, _depth=0):
+        """静态推断构造表达式产出的实例类名。"""
+        if expr is None or _depth > 12:
+            return None
+        if isinstance(expr, ast.NewExpression) or (
+                hasattr(ast, 'ClassInstantiation') and isinstance(expr, ast.ClassInstantiation)):
+            cn = getattr(expr, 'class_name', None) or getattr(expr, 'name', None)
+            if cn in self._var_class_values:
+                return self._var_class_values.get(cn)
+            if cn in self._classes:
+                return cn
+            if cn in self._imports:
+                _m, _o = self._imports[cn]
+                if self._class_in_module(_o, _m):
+                    return _o
+            return None
+        if isinstance(expr, ast.FunctionCall):
+            callee = expr.name
+            # 直接类名/类值变量/返回类值的调用作为 callee → 构造该类的实例
+            if isinstance(callee, (ast.Identifier, ast.SegmentName, ast.PropertyAccess)):
+                c = self._infer_class_value_expr(callee, _depth + 1)
+                if c:
+                    return c
+            # 链式：callee 本身是返回类值的调用（工厂(...)()）
+            if isinstance(callee, ast.FunctionCall):
+                c = self._infer_call_returns_class(callee, _depth + 1)
+                if c:
+                    return c
+        return None
+
+    def _infer_func_return_class_from_value(self, expr, _depth=0):
+        """静态推断赋值 RHS 是否是“返回类值的函数值”（用于变量 f 后调用）。"""
+        if expr is None or _depth > 12:
+            return None
+        if isinstance(expr, (ast.Identifier, ast.SegmentName, ast.PropertyAccess)):
+            return self._segment_return_class_from_callee(expr, _depth + 1)
+        return None
+
     def _note_instance_class(self, name: str, value_expr) -> None:
         """R125-A2：记录/清除局部变量的类实例来源。
 
         `设 c 为 新建 X()` → 记 c -> X；其它赋值（容器/标量/列表字面量）→ 清除，
         防止旧跟踪把后续容器变量误判成类实例。内置容器构造（新建 列表/字典/list/dict）
-        不算类实例。
+        不算类实例。T-0956：扩展动态构造（类值变量/工厂返回类链式构造）与
+        可调用值变量（类值/返回类的函数值）的静态追踪。
         """
         cls = getattr(value_expr, 'class_name', None) if value_expr is not None else None
         if cls and cls not in ('列表', 'list', '字典', 'dict'):
+            if cls in self._var_class_values:
+                cls = self._var_class_values.get(cls)
             self._instance_classes[name] = cls
         else:
-            self._instance_classes.pop(name, None)
+            inferred_cls = self._infer_expr_instance_class(value_expr)
+            if inferred_cls and inferred_cls not in ('列表', 'list', '字典', 'dict'):
+                self._instance_classes[name] = inferred_cls
+            else:
+                self._instance_classes.pop(name, None)
+        cls_val = self._infer_class_value_expr(value_expr)
+        if cls_val:
+            self._var_class_values[name] = cls_val
+        else:
+            self._var_class_values.pop(name, None)
+        fn_ret_cls = self._infer_func_return_class_from_value(value_expr)
+        if fn_ret_cls:
+            self._var_func_return_class[name] = fn_ret_cls
+        else:
+            self._var_func_return_class.pop(name, None)
 
     def _class_defines_method(self, class_name: str, method_name: str,
                               _seen=None) -> bool:
@@ -5611,6 +5863,18 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # (R10-11a 打回修复 f598a7b2，此处分派未合入 main，一并补回)
         if isinstance(prop.obj, ast.Identifier):
             obj_name = prop.obj.name
+            # T-0956：模块名.类名(...) → 类值构造实例（module 属性类调用）
+            if obj_name in self._imported_modules and self._class_in_module(method_name, obj_name):
+                _mc_args = []
+                _mc_plain = []
+                for _a in expr.arguments:
+                    if isinstance(_a, ast.KeywordArg):
+                        _mc_args.append(self._gen_expression(_a.value)[0])
+                    else:
+                        _mc_args.append(self._gen_expression(_a)[0])
+                        _mc_plain.append(_a)
+                _callee_cls = self._gen_class_value(method_name)
+                return self._gen_function_value_call(_callee_cls, _mc_args, _mc_plain, expr)
             # T9A：模块名.段落名 调用时，按 obj_name 作为模块名查找段定义
             if obj_name in self._imported_modules and self._seg_reg_key(method_name, obj_name) in self._segments:
                 # 临时切换当前模块以解析到目标模块的段
@@ -5793,6 +6057,25 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             return self._call_dv_func('dv_list_new'), 'dv'
         if class_name == '字典' or class_name == 'dict':
             return self._call_dv_func('dv_dict_new'), 'dv'
+        # T-0956：`新建 k(...)` 的 k 是变量/形参（持有类值）→ 运行时可调用值分派，
+        # 不再把变量名 k 当成真实类名建对象。
+        if class_name in self._local_vars or class_name in self._current_func_params:
+            _callee_val = self.get_var(class_name)
+            if _callee_val is not None:
+                _dyn_args = []
+                _dyn_plain = []
+                for _a in (getattr(expr, 'arguments', None) or []):
+                    if isinstance(_a, ast.KeywordArg):
+                        _dyn_args.append(self._gen_expression(_a.value)[0])
+                    else:
+                        _dyn_args.append(self._gen_expression(_a)[0])
+                        _dyn_plain.append(_a)
+                return self._gen_function_value_call(_callee_val, _dyn_args, _dyn_plain, expr)
+        # T-0956：导入类的别名（新建 局部名(...)）→ 解析回真实类名
+        if class_name not in self._classes and class_name in self._imports:
+            _imp_mod, _imp_orig = self._imports[class_name]
+            if self._class_in_module(_imp_orig, _imp_mod):
+                class_name = _imp_orig
         
         name_reg = self.gen_string_constant(class_name)
         result_slot = self._new_dv_slot()
@@ -6468,6 +6751,9 @@ class TypedLLVMCodeGen(LLVMCodeGen):
     def _collect_class(self, cls_def):
         """收集类定义"""
         self._classes[cls_def.name] = cls_def
+        # T-0956：记录类所属模块（多模块收集阶段 compiler 会设置 _collecting_module；
+        # 单模块 generate() 路径没有该标记，保持 None）。
+        self._class_modules[cls_def.name] = getattr(self, '_collecting_module', None)
 
     def _collect_interface(self, iface_def):
         """收集接口定义（Level 7）"""
@@ -8441,6 +8727,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self._current_seg_param_names = set()
         # R125-A2：类实例跟踪随函数/段重置，防跨段同名变量误判
         self._instance_classes.clear()
+        self._var_class_values.clear()
+        self._var_func_return_class.clear()
         self._pending_allocas = []
         self._reg_counter = 0
         self._dv_ssa_to_slot.clear()
@@ -8677,6 +8965,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self._local_vars.clear()
         # R125-A2：类实例跟踪随函数/段重置，防跨段同名变量误判
         self._instance_classes.clear()
+        self._var_class_values.clear()
+        self._var_func_return_class.clear()
         self._pending_allocas = []
         self._reg_counter = 0
         self._dv_ssa_to_slot.clear()
@@ -8833,6 +9123,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self._local_vars.clear()
         # R125-A2：类实例跟踪随函数/段重置，防跨段同名变量误判
         self._instance_classes.clear()
+        self._var_class_values.clear()
+        self._var_func_return_class.clear()
         self._pending_allocas = []
         self._reg_counter = 0
         self._dv_ssa_to_slot.clear()
@@ -8905,6 +9197,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self._local_vars.clear()
         # R125-A2：类实例跟踪随函数/段重置，防跨段同名变量误判
         self._instance_classes.clear()
+        self._var_class_values.clear()
+        self._var_func_return_class.clear()
         self._pending_allocas = []
         self._reg_counter = 0
         self._dv_ssa_to_slot.clear()
@@ -9021,6 +9315,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self._local_vars.clear()
         # R125-A2：类实例跟踪随函数/段重置，防跨段同名变量误判
         self._instance_classes.clear()
+        self._var_class_values.clear()
+        self._var_func_return_class.clear()
         self._pending_allocas = []
         self._reg_counter = 0
         self._seg_result_ptr = '%result'
@@ -9100,6 +9396,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self._local_vars.clear()
         # R125-A2：类实例跟踪随函数/段重置，防跨段同名变量误判
         self._instance_classes.clear()
+        self._var_class_values.clear()
+        self._var_func_return_class.clear()
         self._pending_allocas = []
         self._reg_counter = 0
         self._in_coroutine = True
@@ -9783,6 +10081,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             self._current_func_params = {}
             self._local_vars.clear()
             self._instance_classes.clear()
+            self._var_class_values.clear()
+            self._var_func_return_class.clear()
             self._pending_allocas = []
             self._reg_counter = 0
             self._dv_ssa_to_slot.clear()
@@ -9889,6 +10189,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 (p.name if hasattr(p, 'name') else str(p)) for p in params if p} | {'己'}
             self._local_vars.clear()
             self._instance_classes.clear()
+            self._var_class_values.clear()
+            self._var_func_return_class.clear()
             self._pending_allocas = []
             self._reg_counter = 0
             self._dv_ssa_to_slot.clear()
@@ -9958,6 +10260,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             self._current_func_params = {}
             self._local_vars.clear()
             self._instance_classes.clear()
+            self._var_class_values.clear()
+            self._var_func_return_class.clear()
             self._pending_allocas = []
             self._reg_counter = 0
             self._dv_ssa_to_slot.clear()
@@ -10063,6 +10367,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self._local_vars.clear()
         # R125-A2：类实例跟踪随函数/段重置，防跨段同名变量误判
         self._instance_classes.clear()
+        self._var_class_values.clear()
+        self._var_func_return_class.clear()
         self._pending_allocas = []
         self._reg_counter = 0
         self._dv_ssa_to_slot.clear()
@@ -10236,6 +10542,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self._current_seg_param_names = set()
         # R125-A2：main 顶层是新作用域，类实例跟踪一并重置
         self._instance_classes.clear()
+        self._var_class_values.clear()
+        self._var_func_return_class.clear()
         self._pending_allocas = []
         self.emit(f'define i32 @main(i32 %argc, ptr %argv) {{')
         self.emit('entry:')
