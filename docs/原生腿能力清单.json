@@ -4155,7 +4155,7 @@
       "description": "原生腿外部符号声明（_declare_typed_runtime）与 runtime_typed.c 定义",
       "evidence_method": "_declare_typed_runtime",
       "evidence_file": "src/llvm/codegen_typed.py",
-      "count": 372,
+      "count": 378,
       "entries": [
         {
           "name": "_setjmp",
@@ -7140,6 +7140,54 @@
           "evidence_define": "src/llvm/runtime_typed.c:dv_random_int",
           "category": "Random",
           "evidence_define_line": 13239
+        },
+        {
+          "name": "dv_agen_make",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 984,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_agen_make",
+          "category": "Coroutine",
+          "evidence_define_line": 7203
+        },
+        {
+          "name": "dv_agen_yield",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 985,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_agen_yield",
+          "category": "Coroutine",
+          "evidence_define_line": 7219
+        },
+        {
+          "name": "dv_agen_await_next",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 986,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_agen_await_next",
+          "category": "Coroutine",
+          "evidence_define_line": 7231
+        },
+        {
+          "name": "dv_agen_take",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 987,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_agen_take",
+          "category": "Coroutine",
+          "evidence_define_line": 7250
+        },
+        {
+          "name": "dv_agen_sync_next",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 988,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_agen_sync_next",
+          "category": "Coroutine",
+          "evidence_define_line": 7267
+        },
+        {
+          "name": "dv_is_async_gen",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 989,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_is_async_gen",
+          "category": "Coroutine",
+          "evidence_define_line": 7198
         }
       ]
     }

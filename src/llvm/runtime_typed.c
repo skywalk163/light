@@ -61,6 +61,12 @@
 #pragma comment(linker, "/STACK:8388608")
 #define F_OK 0
 #define access _access
+/* MSVC 头文件不提供 POSIX 的 ssize_t（socket 段落用 send/recv 返回值）。
+   用 intptr_t 定义，与 64 位 POSIX 的 ssize_t 同宽。 */
+#ifndef _SSIZE_T_DEFINED
+typedef intptr_t ssize_t;
+#define _SSIZE_T_DEFINED
+#endif
 #else
 #include <unistd.h>
 /* R149-A：磁盘用量原语 dv_fs_statvfs 需要 statvfs()（Linux/glibc 与 FreeBSD/clang 均在此头）；
@@ -6927,6 +6933,15 @@ typedef struct LightCoroutine {
      * 存活（不得栈上借用），否则外层 DvClosure 释放后 env 悬垂。元素堆负载与外层
      * 共享（值捕获语义）；本数组本身在 dv_coro_free 里 free。无捕获时为 NULL。 */
     LightValue* env;
+    /* T-0971：异步生成器（协程状态机 + `生成`）。
+     * is_async_gen=1 表示本协程由 `dv_agen_make` 包装成 type=105 的异步生成器；
+     * 每次 `生成` 把值放进 agen_value 并挂起，等待消费者（agen_waiter）下一次请求；
+     * 协程完成（DONE/ERROR）时置 agen_done 并唤醒消费者。放在末尾，既有偏移不动。 */
+    int is_async_gen;
+    int agen_done;
+    int agen_has_value;
+    LightValue agen_value;
+    struct LightCoroutine* agen_waiter;
 } LightCoroutine;
 
 /* Future/Promise 结构体 */
@@ -7045,6 +7060,12 @@ LightCoroutine* dv_coro_create(LightCoroFunc func, LightValue* args, int num_arg
     coro->try_depth_saved = -1;  /* R161-C（L-234）：初始无 try 帧 */
     dv_null(&coro->pending_exc);  /* R161-C（L-235）：无待重抛异常 */
     coro->has_pending_exc = 0;
+    /* T-0971：异步生成器字段初始化 */
+    coro->is_async_gen = 0;
+    coro->agen_done = 0;
+    coro->agen_has_value = 0;
+    dv_null(&coro->agen_value);
+    coro->agen_waiter = NULL;
     
     /* 添加到调度器的可运行队列 */
     if (g_scheduler.run_queue == NULL) {
@@ -7116,6 +7137,146 @@ void dv_coro_self_writeback(LightCoroutine* coro, LightValue* self_frame) {
     *target = *self_frame;
     dv_value_disown(self_frame);
     coro->caller_self = NULL;   /* 只写回一次 */
+}
+
+/* ================================================================
+ * T-0971：异步生成器（协程状态机 + `生成`）运行时
+ *
+ * 生命周期：dv_agen_make 把新建协程登记为 type=105 并摘下就绪队列（等消费者
+ * 第一次请求才启动）。消费者 `异步 遍历` 每次调用 dv_agen_await_next：登记
+ * agen_waiter、把生成器放回就绪队列、消费者置 SUSPENDED；生成器在 `生成` 处调
+ * dv_agen_yield 存值并唤醒消费者；生成器正常结束/异常时由 dv_coro_resume 置
+ * agen_done 并唤醒消费者。消费者恢复后 dv_agen_take 取值，取不到即结束循环。
+ * ================================================================ */
+#define LV_TYPE_ASYNC_GEN 105
+
+static int dv_coro_queue_contains(LightCoroutine* target) {
+    if (!target) return 0;
+    for (LightCoroutine* c = g_scheduler.run_queue; c; c = c->next) {
+        if (c == target) return 1;
+    }
+    return 0;
+}
+
+static void dv_coro_queue_enqueue(LightCoroutine* target) {
+    if (!target) return;
+    target->next = NULL;
+    if (!g_scheduler.run_queue) {
+        g_scheduler.run_queue = target;
+        return;
+    }
+    LightCoroutine* tail = g_scheduler.run_queue;
+    while (tail->next) tail = tail->next;
+    tail->next = target;
+}
+
+static void dv_coro_queue_remove(LightCoroutine* target) {
+    if (!target) return;
+    if (g_scheduler.run_queue == target) {
+        g_scheduler.run_queue = target->next;
+        target->next = NULL;
+        return;
+    }
+    for (LightCoroutine* c = g_scheduler.run_queue; c && c->next; c = c->next) {
+        if (c->next == target) {
+            c->next = target->next;
+            target->next = NULL;
+            return;
+        }
+    }
+}
+
+static void dv_agen_wake_waiter(LightCoroutine* g) {
+    if (!g) return;
+    LightCoroutine* w = g->agen_waiter;
+    if (!w) return;
+    if (w->state == DV_CORO_DONE || w->state == DV_CORO_ERROR) return;
+    w->state = DV_CORO_READY;
+    if (!dv_coro_queue_contains(w)) dv_coro_queue_enqueue(w);
+}
+
+int dv_is_async_gen(LightValue* v) {
+    return (v && v->type == LV_TYPE_ASYNC_GEN && v->str) ? 1 : 0;
+}
+
+/* 把已创建的协程包装成异步生成器（type=105，初始挂起等消费者请求） */
+void dv_agen_make(LightValue* result, LightCoroutine* coro) {
+    if (!result) return;
+    dv_null(result);
+    if (!coro) return;
+    coro->is_async_gen = 1;
+    coro->agen_done = 0;
+    coro->agen_has_value = 0;
+    dv_null(&coro->agen_value);
+    coro->agen_waiter = NULL;
+    dv_coro_queue_remove(coro);
+    coro->state = DV_CORO_SUSPENDED;
+    result->type = LV_TYPE_ASYNC_GEN;
+    result->str = (char*)coro;
+}
+
+/* 生成器 `生成` 点：保存产出值、挂起、唤醒等待的消费者 */
+void dv_agen_yield(LightCoroutine* coro, LightValue* val) {
+    if (!coro) return;
+    dv_free(&coro->agen_value);
+    if (val) dv_clone(&coro->agen_value, val);
+    else dv_null(&coro->agen_value);
+    coro->agen_has_value = 1;
+    coro->state = DV_CORO_SUSPENDED;
+    coro->waiting_for = NULL;
+    dv_agen_wake_waiter(coro);
+}
+
+/* 消费者请求下一个值：已就绪/已结束返回 0（不挂起），否则挂起并返回 1 */
+int dv_agen_await_next(LightCoroutine* consumer, LightValue* agenval) {
+    if (!consumer || !dv_is_async_gen(agenval)) return 0;
+    LightCoroutine* g = (LightCoroutine*)agenval->str;
+    if (g->agen_has_value || g->agen_done) return 0;
+    if (g->state == DV_CORO_DONE || g->state == DV_CORO_ERROR) {
+        g->agen_done = 1;
+        return 0;
+    }
+    g->agen_waiter = consumer;
+    consumer->state = DV_CORO_SUSPENDED;
+    consumer->waiting_for = NULL;
+    if (g->state != DV_CORO_RUNNING) {
+        g->state = DV_CORO_READY;
+        if (!dv_coro_queue_contains(g)) dv_coro_queue_enqueue(g);
+    }
+    return 1;
+}
+
+/* 消费者恢复后取产出值：有值拷贝到 out 并返回 1，否则返回 0（迭代结束） */
+int dv_agen_take(LightValue* agenval, LightValue* out) {
+    if (out) dv_null(out);
+    if (!out || !dv_is_async_gen(agenval)) return 0;
+    LightCoroutine* g = (LightCoroutine*)agenval->str;
+    if (g->agen_has_value) {
+        dv_clone(out, &g->agen_value);
+        dv_free(&g->agen_value);
+        dv_null(&g->agen_value);
+        g->agen_has_value = 0;
+        g->agen_waiter = NULL;
+        return 1;
+    }
+    g->agen_waiter = NULL;
+    return 0;
+}
+
+/* 非协程上下文（如顶层 `遍历`）同步泵异步生成器到下一个产出 */
+int dv_agen_sync_next(LightValue* agenval, LightValue* out) {
+    if (out) dv_null(out);
+    if (!dv_is_async_gen(agenval)) return 0;
+    LightCoroutine* g = (LightCoroutine*)agenval->str;
+    if (!g->agen_has_value && !g->agen_done) {
+        g->agen_waiter = NULL;
+        if (g->state != DV_CORO_DONE && g->state != DV_CORO_ERROR) {
+            g->state = DV_CORO_READY;
+            if (!dv_coro_queue_contains(g)) dv_coro_queue_enqueue(g);
+            dv_scheduler_run_event_loop();
+        }
+    }
+    return dv_agen_take(agenval, out);
 }
 
 /* 内部：恢复协程（执行一步） */
@@ -7194,6 +7355,14 @@ static int dv_coro_resume(LightCoroutine* coro) {
     if (coro->state == DV_CORO_RUNNING) {
         /* 函数返回了但没挂起，说明执行完毕 */
         coro->state = DV_CORO_DONE;
+    }
+
+    /* T-0971：异步生成器真正结束（正常/异常）时唤醒等待下一个值的消费者，
+     * 由 dv_agen_take 返回 0 结束 `异步 遍历`。yield 挂起时 state=SUSPENDED，不进此分支。 */
+    if (coro->is_async_gen &&
+        (coro->state == DV_CORO_DONE || coro->state == DV_CORO_ERROR)) {
+        coro->agen_done = 1;
+        dv_agen_wake_waiter(coro);
     }
 
     /* R160-A 修复：协程已完成但 future 未完成时，补完成 future（唤醒等待者）。
@@ -7603,6 +7772,8 @@ void dv_coro_free(LightCoroutine* coro) {
     }
     dv_coro_detach_future_aliases(coro);
     dv_free(&coro->result);
+    /* T-0971：异步生成器未消费完的产出值 */
+    dv_free(&coro->agen_value);
     if (coro->has_pending_exc) {
         dv_free(&coro->pending_exc);   /* R161-C（L-235）：待重抛异常对象 */
         coro->has_pending_exc = 0;

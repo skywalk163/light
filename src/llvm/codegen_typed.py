@@ -980,6 +980,13 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             # 事件循环 (Task B3)
             f'declare void @dv_coro_await_io(ptr, i32, i32)',
             f'declare void @dv_coro_sleep(ptr, i32)',
+            # T-0971：异步生成器（协程状态机 + `生成`）运行时桥
+            f'declare void @dv_agen_make(ptr, ptr)',
+            f'declare void @dv_agen_yield(ptr, ptr)',
+            f'declare i32 @dv_agen_await_next(ptr, ptr)',
+            f'declare i32 @dv_agen_take(ptr, ptr)',
+            f'declare i32 @dv_agen_sync_next(ptr, ptr)',
+            f'declare i32 @dv_is_async_gen(ptr)',
             # ---- 原生 TLS (Task B2-4) ----
             f'declare ptr @dv_tls_wrap(i32, ptr)',
             f'declare i32 @dv_tls_handshake(ptr)',
@@ -7259,12 +7266,17 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 v = getattr(node, f.name)
             except Exception:
                 continue
-            if isinstance(v, list):
-                for x in v:
-                    if is_dataclass(x):
-                        yield x
-            elif is_dataclass(v):
-                yield v
+            # T-0971：IfStatement.elseif_bodies 等字段是**嵌套列表**（List[List[ASTNode]]）。
+            # 旧实现只展开一层，`elif` 体里的 `生成` 点预扫漏计 → 状态机 entry 的
+            # switch 少 case-range ⇒ 挂起后恢复落到 switch_end，后续语句静默跳过。
+            # 统一递归展开任意深度的 list/tuple 容器，只产出 AST 节点。
+            待展开 = [v]
+            while 待展开:
+                项 = 待展开.pop()
+                if isinstance(项, (list, tuple)):
+                    待展开.extend(项)
+                elif is_dataclass(项):
+                    yield 项
 
     def _段内生成点(self, body, 计数: bool) -> int:
         """统计段落体里的 `生成` 点数（不深入嵌套段落/类定义——它们各自成函数）。
@@ -8321,6 +8333,17 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         gen_flag_slot = self._gen_alloca('i1')
         self.emit(f'store i1 {is_gen_i1}, ptr {gen_flag_slot}')
 
+        # T-0971：第三类迭代对象——异步生成器（type=105，协程状态机 + `生成`）。
+        # `异步 遍历` 经 AST 适配器后与普通 `遍历` 同为 ForeachStatement，故在
+        # 运行时按值的类型分派；协程内的每个 `遍历` 都保留一个恢复点（预扫同口径），
+        # 仅当运行时进入本路径才真正挂起等待下一个产出。
+        is_agen = self.new_register()
+        self.emit(f'{is_agen} = call i32 @dv_is_async_gen(ptr {slot})')
+        is_agen_i1 = self.new_register()
+        self.emit(f'{is_agen_i1} = icmp ne i32 {is_agen}, 0')
+        agen_flag_slot = self._gen_alloca('i1')
+        self.emit(f'store i1 {is_agen_i1}, ptr {agen_flag_slot}')
+
         idx_slot = self._gen_alloca('i64')
         # len_val 不能用 SSA 值跨块传：list_loop 有一条回边来自 foreach_cont
         # （生成器路径也能绕到 cont，静态上 list_init 不支配 list_loop）。
@@ -8331,16 +8354,26 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         gen_init_lab = self.new_label('foreach_gen_init')
         gen_loop_lab = self.new_label('foreach_gen_loop')
         gen_take_lab = self.new_label('foreach_gen_take')
+        agen_check_lab = self.new_label('foreach_agen_check')
+        agen_init_lab = self.new_label('foreach_agen_init')
+        agen_loop_lab = self.new_label('foreach_agen_loop')
+        agen_merge_lab = self.new_label('foreach_agen_merge')
+        agen_take_lab = self.new_label('foreach_agen_take')
         list_init_lab = self.new_label('foreach_list_init')
         list_loop_lab = self.new_label('foreach_loop')
         list_take_lab = self.new_label('foreach_list_take')
         body_lab = self.new_label('foreach_body')
         cont_lab = self.new_label('foreach_cont')
+        cont_non_agen_lab = self.new_label('foreach_cont_non_agen')
         end_lab = self.new_label('foreach_end')
         self._loop_break_labels.append(end_lab)
         self._loop_continue_labels.append(cont_lab)
 
-        self.emit(f'br i1 {is_gen_i1}, label %{gen_init_lab}, label %{list_init_lab}')
+        self.emit(f'br i1 {is_gen_i1}, label %{gen_init_lab}, label %{agen_check_lab}')
+        self.emit(f'{agen_check_lab}:')
+        agen_flag_chk = self.new_register()
+        self.emit(f'{agen_flag_chk} = load i1, ptr {agen_flag_slot}')
+        self.emit(f'br i1 {agen_flag_chk}, label %{agen_init_lab}, label %{list_init_lab}')
 
         # ── 生成器路径 ──
         self.emit(f'{gen_init_lab}:')
@@ -8358,6 +8391,58 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self.emit(f'{elem_dv} = load {LIGHTVALUE_STRUCT}, ptr {elem_slot}')
         self.set_var(var_name, elem_dv)
         self.emit(f'br label %{body_lab}')
+
+        # ── 异步生成器路径 ──
+        self.emit(f'{agen_init_lab}:')
+        self.emit(f'br label %{agen_loop_lab}')
+        self.emit(f'{agen_loop_lab}:')
+        if self._in_coroutine:
+            # 消费者挂起，等异步生成器产出下一个值或结束（协程恢复点由预扫计入）
+            point_num = self._coro_resume_point
+            self._coro_resume_point += 1
+            resume_label = (self._coro_resume_labels or {}).get(point_num + 1)
+            rp_ptr = self.new_register()
+            self.emit(f'{rp_ptr} = getelementptr inbounds i8, ptr %coro, i32 4')
+            self.emit(f'store i32 {point_num + 1}, ptr {rp_ptr}')
+            hung = self.new_register()
+            self.emit(f'{hung} = call i32 @dv_agen_await_next(ptr %coro, ptr {slot})')
+            hung_i1 = self.new_register()
+            self.emit(f'{hung_i1} = icmp ne i32 {hung}, 0')
+            suspend_lab = self.new_label('foreach_agen_suspend')
+            self.emit(f'br i1 {hung_i1}, label %{suspend_lab}, label %{agen_merge_lab}')
+            self.emit(f'{suspend_lab}:')
+            self.emit('ret void')
+            if resume_label:
+                self.emit(f'{resume_label}:')
+            else:
+                fallback = self.new_label(f'foreach_agen_fallback_{point_num}')
+                self.emit(f'{fallback}:')
+            self.emit(f'br label %{agen_merge_lab}')
+            self.emit(f'{agen_merge_lab}:')
+            elem_slot_a = self._new_dv_slot()
+            produced_a = self.new_register()
+            self.emit(f'{produced_a} = call i32 @dv_agen_take(ptr {slot}, ptr {elem_slot_a})')
+            produced_a_i1 = self.new_register()
+            self.emit(f'{produced_a_i1} = icmp ne i32 {produced_a}, 0')
+            self.emit(f'br i1 {produced_a_i1}, label %{agen_take_lab}, label %{end_lab}')
+            self.emit(f'{agen_take_lab}:')
+            elem_dv_a = self.new_register()
+            self.emit(f'{elem_dv_a} = load {LIGHTVALUE_STRUCT}, ptr {elem_slot_a}')
+            self.set_var(var_name, elem_dv_a)
+            self.emit(f'br label %{body_lab}')
+        else:
+            # 非协程上下文（如模块顶层遍历异步生成器）：同步泵到下一个产出
+            elem_slot_s = self._new_dv_slot()
+            produced_s = self.new_register()
+            self.emit(f'{produced_s} = call i32 @dv_agen_sync_next(ptr {slot}, ptr {elem_slot_s})')
+            produced_s_i1 = self.new_register()
+            self.emit(f'{produced_s_i1} = icmp ne i32 {produced_s}, 0')
+            self.emit(f'br i1 {produced_s_i1}, label %{agen_take_lab}, label %{end_lab}')
+            self.emit(f'{agen_take_lab}:')
+            elem_dv_s = self.new_register()
+            self.emit(f'{elem_dv_s} = load {LIGHTVALUE_STRUCT}, ptr {elem_slot_s}')
+            self.set_var(var_name, elem_dv_s)
+            self.emit(f'br label %{body_lab}')
 
         # ── 列表 / 字符串 / 字典路径 ──
         self.emit(f'{list_init_lab}:')
@@ -8398,6 +8483,10 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self.emit(f'{next_i} = add i64 {cur_i}, 1')
         self.emit(f'store i64 {next_i}, ptr {idx_slot}')
         # R159-A：回边读内存槽里的 is_gen（resume 路径下 SSA 值不支配此处）
+        cont_is_agen = self.new_register()
+        self.emit(f'{cont_is_agen} = load i1, ptr {agen_flag_slot}')
+        self.emit(f'br i1 {cont_is_agen}, label %{agen_loop_lab}, label %{cont_non_agen_lab}')
+        self.emit(f'{cont_non_agen_lab}:')
         cont_is_gen = self.new_register()
         self.emit(f'{cont_is_gen} = load i1, ptr {gen_flag_slot}')
         self.emit(f'br i1 {cont_is_gen}, label %{gen_loop_lab}, label %{list_loop_lab}')
@@ -9282,17 +9371,41 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         造好，两者一一对应：漏行 / 乱序 / 复用同一恢复点都会让 IR 自相矛盾
         （switch 落点缺失或重复），编译期就炸，不会静默跑出漏行。
         """
-        if self._gen_entry_insert_idx is None:
-            raise NotImplementedError(
-                f"原生后端暂不支持语句类型「YieldStmt」（源码行 "
-                f"{self._stmt_source_line(stmt)}）：`生成` 只能用在段落体内，"
-                f"该段落会被编译为生成器；此处没有消费者。"
-                f"{self._FALLBACK_HINT}")
         if getattr(stmt, 'is_from', False):
             raise NotImplementedError(
                 f"原生后端暂不支持语句类型「YieldFromStmt」（源码行 "
                 f"{self._stmt_source_line(stmt)}）：`生成 全部 X`（生成器委托）"
                 f"未实现，请改写为 `遍历 项 之 X：` + `生成 项。`。"
+                f"{self._FALLBACK_HINT}")
+        # T-0971：异步生成器方法（`异步 段落 … 生成`）——协程状态机与 `生成` 共用
+        # 同一套恢复点编号：`生成` 也是一个挂起点，产出值交给消费者后挂起，
+        # 由 `异步 遍历` 逐次请求恢复。
+        if self._in_coroutine and getattr(self, '_coro_async_gen', False):
+            if stmt.value is not None:
+                dv_val, _ = self._gen_expression(stmt.value)
+                val_slot = self._store_dv(dv_val)
+            else:
+                val_slot = self._new_dv_slot()
+                self.emit(f'call void @dv_null(ptr {val_slot})')
+            point_num = self._coro_resume_point
+            self._coro_resume_point += 1
+            resume_label = (self._coro_resume_labels or {}).get(point_num + 1)
+            rp_ptr = self.new_register()
+            self.emit(f'{rp_ptr} = getelementptr inbounds i8, ptr %coro, i32 4')
+            self.emit(f'store i32 {point_num + 1}, ptr {rp_ptr}')
+            self.emit(f'call void @dv_agen_yield(ptr %coro, ptr {val_slot})')
+            self.emit('ret void')
+            if resume_label:
+                self.emit(f'{resume_label}:')
+            else:
+                fallback = self.new_label(f'agen_resume_fallback_{point_num}')
+                self.emit(f'{fallback}:')
+            return
+        if self._gen_entry_insert_idx is None:
+            raise NotImplementedError(
+                f"原生后端暂不支持语句类型「YieldStmt」（源码行 "
+                f"{self._stmt_source_line(stmt)}）：`生成` 只能用在段落体内，"
+                f"该段落会被编译为生成器；此处没有消费者。"
                 f"{self._FALLBACK_HINT}")
         self._gen_yield_index += 1
         k = self._gen_yield_index
@@ -9323,8 +9436,11 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         safe = self._safe_func_name(name, module_name)
         coro_func_name = f'_coro_{safe}'
         
+        # T-0971：`异步 段落 … 生成` = 异步生成器（协程状态机兼做生成器）。
+        as_async_gen = self._段是生成器(body)
         # 第一步：生成协程状态机函数
-        self._gen_coroutine_function(name, params, body, coro_func_name)
+        self._gen_coroutine_function(name, params, body, coro_func_name,
+                                     as_async_gen=as_async_gen)
         
         # 第二步：生成包装段函数（创建协程并返回）
         self._current_func = name
@@ -9369,8 +9485,12 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self.emit(f'{coro_handle} = call ptr @dv_coro_create(ptr @{coro_func_name}, ptr %args, i32 %num_args, i32 {num_locals + num_params}, ptr %env)')
         
         # 将协程句柄存储到 result 中（作为指针值存储在 LightValue 中）
-        # 我们用 LightValue 的 type=DV_COROUTINE, value.ptr_val = coro_handle
-        self._store_coro_to_result(coro_handle, '%result')
+        # 我们用 LightValue 的 type=DV_COROUTINE(100), value.ptr_val = coro_handle；
+        # 异步生成器改走 dv_agen_make：type=105 且初始挂起等待消费者第一次请求。
+        if as_async_gen:
+            self.emit(f'call void @dv_agen_make(ptr %result, ptr {coro_handle})')
+        else:
+            self._store_coro_to_result(coro_handle, '%result')
         
         self.emit('call void @dv_stack_pop()')
         self.emit('ret void')
@@ -9390,7 +9510,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self.emit(f'{ptr_val_ptr} = getelementptr inbounds {LIGHTVALUE_STRUCT}, ptr {result_ptr}, i32 0, i32 3')
         self.emit(f'store ptr {coro_ptr}, ptr {ptr_val_ptr}')
     
-    def _gen_coroutine_function(self, name, params, body, coro_func_name, self_param_name=None):
+    def _gen_coroutine_function(self, name, params, body, coro_func_name,
+                                self_param_name=None, as_async_gen=False):
         """生成协程状态机函数（Duff's device 模式）
         
         函数签名: void @_coro_xxx(ptr %coro)
@@ -9405,8 +9526,12 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         args[0] 传入协程；`己` 与 `自` 共用同一 locals 槽（与 `_gen_typed_method`
         的 L-195 同口径），用户形参紧随其后 args[1..]。
         """
-        # 第一阶段：预扫描统计 await 点
+        # 第一阶段：预扫描统计挂起点（await + 异步生成器的 生成 + 协程内 遍历）
         num_await = self._count_await_points(body)
+        # T-0971：是否为异步生成器（body 含 `生成`）。`_gen_typed_yield` 据此把
+        # 产出改成协程挂起（共用恢复点编号），而不是走同步生成器的 `%gen` 状态机。
+        self._coro_async_gen = bool(as_async_gen)
+        self._coro_async_gen_emitted = 0
         
         self._current_func = name + '$coro'
         self._current_func_params = {}
@@ -9620,6 +9745,14 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # 协程结束：设置 state = DONE
         if not self._ends_with_terminator(body):
             self._gen_coro_return()
+
+        # T-0971：异步生成器预扫与发射必须一一对应（否则 switch 引用未发射标签）。
+        if as_async_gen:
+            已发射 = self._coro_resume_point
+            if 已发射 != num_await:
+                raise RuntimeError(
+                    f"异步生成器「{name}」恢复点预扫 {num_await} 个，实际发射 "
+                    f"{已发射} 个——预扫与发射分支不一致")
         
         # switch_end: 无效 resume_point
         self.emit(f'{switch_end_label}:')
@@ -9632,6 +9765,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         
         self._in_coroutine = False
         self._current_module = prev_module
+        self._coro_async_gen = False
         self._coro_handle_ptr = None
         self._coro_resume_point = 0
         self._coro_resume_labels = None
@@ -9714,6 +9848,20 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         if node is None or not isinstance(node, ast.ASTNode):
             return 0
 
+        # T-0971：异步生成器（协程 + `生成` 共用同一状态机）里，每个 `生成` 也是
+        # 一个恢复点；其值表达式里若还有 `等待`，按 await 继续计入。
+        if isinstance(node, ast.YieldStatement):
+            return 1 + self._count_await_in_node(getattr(node, 'value', None))
+
+        # T-0971：协程内每个 `遍历` 都可能消费异步生成器（`异步 遍历` 经 AST 适配器
+        # 后与普通 `遍历` 同为 ForeachStatement），发射侧为该循环固定保留一个恢复点，
+        # 预扫必须同口径计数，否则 switch 与发射标签错位。
+        if isinstance(node, ast.ForeachStatement):
+            return (1
+                    + self._count_await_in_node(getattr(node, 'iterable', None))
+                    + sum(self._count_await_in_node(s)
+                          for s in (getattr(node, 'body', None) or [])))
+
         # ① `等待 表达式` 本身就是一个挂起点
         if isinstance(node, ast.AwaitExpression):
             # R139-A：内联 yield builtin（睡眠/异步睡眠/await_io）自身就是 yield 点，
@@ -9759,9 +9907,15 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             if isinstance(值, ast.ASTNode):
                 count += self._count_await_in_node(值)
             elif isinstance(值, (list, tuple)):
-                for 项 in 值:
+                # T-0971：递归展开嵌套列表（如 IfStatement.elseif_bodies）——旧实现
+                # 只看一层，elif 体里的挂起点会欠计。
+                待展开 = list(值)
+                while 待展开:
+                    项 = 待展开.pop()
                     if isinstance(项, ast.ASTNode):
                         count += self._count_await_in_node(项)
+                    elif isinstance(项, (list, tuple)):
+                        待展开.extend(项)
         return count
 
     
@@ -10090,8 +10244,10 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             param_names = {(p.name if hasattr(p, 'name') else str(p)) for p in params if p}
             param_names.add('己')
             self._current_seg_param_names = param_names
+            as_async_gen = self._段是生成器(body)
             self._gen_coroutine_function(method_def.name, coro_params, body,
-                                         coro_func_name, self_param_name)
+                                         coro_func_name, self_param_name,
+                                         as_async_gen=as_async_gen)
 
             # ② 方法签名包装器（`@_method_*` 名字与签名不变 ⇒ 注册点零改动）
             self._current_func = f'{class_name}.{method_def.name}'
@@ -10143,7 +10299,10 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             coro_handle = self.new_register()
             self.emit(f'{coro_handle} = call ptr @dv_coro_create_bound(ptr @{coro_func_name}, '
                       f'ptr {self_recv}, ptr %args, i32 %num_args, i32 {num_locals})')
-            self._store_coro_to_result(coro_handle, '%result')
+            if as_async_gen:
+                self.emit(f'call void @dv_agen_make(ptr %result, ptr {coro_handle})')
+            else:
+                self._store_coro_to_result(coro_handle, '%result')
 
             self.emit('call void @dv_stack_pop()')
             self.emit('ret void')
