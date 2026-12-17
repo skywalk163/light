@@ -917,6 +917,10 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_future_complete(ptr, ptr)',
             f'declare ptr @dv_future_from_value(ptr)',
             f'declare void @dv_coro_get_await_result(ptr, ptr)',
+            f'declare void @dv_coro_fail_from_value(ptr, ptr)',
+            # T-0973：并发等待辅助协程创建 + 同步入口等待协程驱动
+            f'declare void @dv_coro_gather_create(ptr, ptr)',
+            f'declare void @dv_coro_await_sync(ptr, ptr)',
             f'declare void @dv_coro_set_result(ptr, ptr)',
             f'declare ptr @dv_coro_get_local(ptr, i32)',
             f'declare ptr @dv_coro_get_arg(ptr, i32)',
@@ -973,6 +977,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_selectors_close(ptr, ptr)',
             # IO 多路复用 (Task B2)
             f'declare ptr @dv_poller_create()',
+            f'declare ptr @dv_poller_resolve_ptr(ptr)',
             f'declare i32 @dv_poller_register(ptr, i32, i32)',
             f'declare i32 @dv_poller_unregister(ptr, i32)',
             f'declare i32 @dv_poller_wait(ptr, i32, ptr, ptr)',
@@ -4951,7 +4956,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # ---- T-0955：selectors 对象式 API（接收者为 poller 句柄 type=8）----
         if name in ('register',):
             if len(args) >= 3:
-                p_ptr = self._extract_ptr_from_dv(args[0])
+                p_ptr = self._extract_poller_ptr_from_dv(args[0])
                 s1 = self._store_dv(args[1])
                 s2 = self._store_dv(args[2])
                 data_dv = args[3] if len(args) >= 4 else self._create_null_dv()
@@ -4963,7 +4968,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
         if name in ('unregister',):
             if len(args) >= 2:
-                p_ptr = self._extract_ptr_from_dv(args[0])
+                p_ptr = self._extract_poller_ptr_from_dv(args[0])
                 s1 = self._store_dv(args[1])
                 res = self._new_dv_slot()
                 self.emit(f'call void @dv_selectors_unregister(ptr {res}, ptr {p_ptr}, ptr {s1})')
@@ -4972,7 +4977,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
         if name in ('select',):
             if args:
-                p_ptr = self._extract_ptr_from_dv(args[0])
+                p_ptr = self._extract_poller_ptr_from_dv(args[0])
                 to_dv = args[1] if len(args) >= 2 else self._create_null_dv()
                 s1 = self._store_dv(to_dv)
                 res = self._new_dv_slot()
@@ -4982,7 +4987,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
         if name in ('get_map',):
             if args:
-                p_ptr = self._extract_ptr_from_dv(args[0])
+                p_ptr = self._extract_poller_ptr_from_dv(args[0])
                 res = self._new_dv_slot()
                 self.emit(f'call void @dv_selectors_get_map(ptr {res}, ptr {p_ptr})')
                 return self._load_dv(res), 'dv'
@@ -5007,13 +5012,13 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
         if name in ('销毁poller', 'poller_destroy'):
             if args:
-                p_ptr = self._extract_ptr_from_dv(args[0])
+                p_ptr = self._extract_poller_ptr_from_dv(args[0])
                 self.emit(f'call void @dv_poller_destroy(ptr {p_ptr})')
             return self._create_int_dv('0'), 'dv'
 
         if name in ('注册poller', 'poller_register'):
             if len(args) >= 3:
-                p_ptr = self._extract_ptr_from_dv(args[0])
+                p_ptr = self._extract_poller_ptr_from_dv(args[0])
                 fd_i64 = self.new_register()
                 self.emit(f'{fd_i64} = extractvalue {LIGHTVALUE_STRUCT} {args[1]}, 1')
                 fd_i32 = self.new_register()
@@ -5033,7 +5038,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # 早已就位，selectors.light 头注已登记为缺口；与 注册poller 对称）。
         if name in ('注销poller', 'poller_unregister'):
             if len(args) >= 2:
-                p_ptr = self._extract_ptr_from_dv(args[0])
+                p_ptr = self._extract_poller_ptr_from_dv(args[0])
                 fd_i64 = self.new_register()
                 self.emit(f'{fd_i64} = extractvalue {LIGHTVALUE_STRUCT} {args[1]}, 1')
                 fd_i32 = self.new_register()
@@ -5047,7 +5052,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
         if name in ('poller_wait',):
             if len(args) >= 2:
-                p_ptr = self._extract_ptr_from_dv(args[0])
+                p_ptr = self._extract_poller_ptr_from_dv(args[0])
                 to_i64 = self.new_register()
                 self.emit(f'{to_i64} = extractvalue {LIGHTVALUE_STRUCT} {args[1]}, 1')
                 to_i32 = self.new_register()
@@ -5256,7 +5261,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
         if name in ('poller计数', 'poller_count'):
             if args:
-                p_ptr = self._extract_ptr_from_dv(args[0])
+                p_ptr = self._extract_poller_ptr_from_dv(args[0])
                 ret = self.new_register()
                 self.emit(f'{ret} = call i32 @dv_poller_count(ptr {p_ptr})')
                 ret_i64 = self.new_register()
@@ -6074,6 +6079,25 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
         return self._load_dv(result_slot), 'dv'
 
+    def _collect_default_fields(self, class_name, _seen=None):
+        """T-0973：收集类（含父类）声明的字段节点，用于实例创建时写默认值。"""
+        if _seen is None:
+            _seen = set()
+        if class_name in _seen:
+            return []
+        _seen.add(class_name)
+        cls_def = self._classes.get(class_name)
+        if cls_def is None:
+            return []
+        result = []
+        for sup in (getattr(cls_def, 'superclasses', None) or []):
+            sup_name = sup if isinstance(sup, str) else getattr(sup, 'name', None)
+            if sup_name:
+                result.extend(self._collect_default_fields(sup_name, _seen))
+        for fld in (getattr(cls_def, 'fields', None) or []):
+            result.append(fld)
+        return result
+
     def _gen_typed_class_instantiation(self, expr) -> Tuple[str, str]:
         """生成类实例化 new ClassName(args)"""
         class_name = expr.class_name if hasattr(expr, 'class_name') else str(getattr(expr, 'name', 'object'))
@@ -6081,9 +6105,18 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             return self._call_dv_func('dv_list_new'), 'dv'
         if class_name == '字典' or class_name == 'dict':
             return self._call_dv_func('dv_dict_new'), 'dv'
+        # T-0956：导入类的别名（新建 局部名(...)）→ 先解析回真实类名；
+        # 已知类名优先走类实例化，避免同名局部变量（如 `设 流发送器 为 新建 流发送器(连接)`）
+        # 在赋值右值阶段读到未初始化槽而被误当成变量类值分派。
+        _is_known_class = class_name in self._classes
+        if not _is_known_class and class_name in self._imports:
+            _imp_mod, _imp_orig = self._imports[class_name]
+            if self._class_in_module(_imp_orig, _imp_mod):
+                class_name = _imp_orig
+                _is_known_class = True
         # T-0956：`新建 k(...)` 的 k 是变量/形参（持有类值）→ 运行时可调用值分派，
         # 不再把变量名 k 当成真实类名建对象。
-        if class_name in self._local_vars or class_name in self._current_func_params:
+        if not _is_known_class and (class_name in self._local_vars or class_name in self._current_func_params):
             _callee_val = self.get_var(class_name)
             if _callee_val is not None:
                 _dyn_args = []
@@ -6095,15 +6128,31 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                         _dyn_args.append(self._gen_expression(_a)[0])
                         _dyn_plain.append(_a)
                 return self._gen_function_value_call(_callee_val, _dyn_args, _dyn_plain, expr)
-        # T-0956：导入类的别名（新建 局部名(...)）→ 解析回真实类名
-        if class_name not in self._classes and class_name in self._imports:
-            _imp_mod, _imp_orig = self._imports[class_name]
-            if self._class_in_module(_imp_orig, _imp_mod):
-                class_name = _imp_orig
         
         name_reg = self.gen_string_constant(class_name)
         result_slot = self._new_dv_slot()
         self.emit(f'call void @dv_class_new_named(ptr {result_slot}, ptr {name_reg})')
+
+        # T-0973：初始化类字段默认值（`设 超时连接 等于 10.0` 等）。
+        # 旧实现只 dv_register_attr 注册字段名，dv_class_new_named 把所有属性
+        # 初始值写成空串；实例化后未在「构造」里显式赋值的字段读到的是 "" 而不是
+        # 声明默认值，导致 流式.HTTP客户端.超时连接 读到 "" → settimeout(0) →
+        # 套接字非阻塞 → connect 返回 WSAEWOULDBLOCK/10035，最小驱动回环连接失败。
+        # 先按「父类字段→本类字段」写入默认值，再调用构造覆盖。
+        if class_name in self._classes:
+            for field_decl in self._collect_default_fields(class_name):
+                field_name = getattr(field_decl, 'name', None)
+                default_expr = getattr(field_decl, 'default_value', None)
+                if default_expr is None:
+                    default_expr = getattr(field_decl, 'value', None)
+                if not field_name or default_expr is None:
+                    continue
+                field_reg = self.gen_string_constant(field_name)
+                default_dv, default_kind = self._gen_expression(default_expr)
+                if default_kind != 'dv':
+                    continue
+                default_slot = self._store_dv(default_dv)
+                self.emit(f'call void @dv_class_set_member(ptr {result_slot}, ptr {field_reg}, ptr {default_slot})')
 
         # 检测构造函数：原生 AST 的 cls_def.constructor 未被解析器填充，
         # 故回退到「构造函数命名约定」(构造/初始化/构) 扫描方法名——与 src 后端
@@ -6191,8 +6240,11 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 self._gen_statement(s)
             return
 
+        has_else = bool(getattr(stmt, 'else_body', None) and len(stmt.else_body) > 0)
         end_lab = self.new_label('try_end')
         try_lab = self.new_label('try_body')
+        if has_else:
+            else_lab = self.new_label('try_else')
 
         if has_catch:
             dispatch_catch_lab = self.new_label('catch_dispatch')
@@ -6202,6 +6254,12 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         if has_finally:
             finally_lab = self.new_label('finally_body')
             finally_from_try_lab = self.new_label('finally_from_try')
+            # T-0974：无 catch 的 try/finally 必须区分「正常结束」与「异常路径」：
+            # 此前两条路径汇入同一个 finally 后在末尾无条件重抛当前异常，
+            # 正常关闭资源时会把上一轮已捕获的陈旧异常重新抛出 → 跳到失效 jmp_buf
+            # ⇒ 0xC0000028。用 LightValue 槽存一个布尔标记。
+            if not has_catch:
+                finally_exc_flag_slot = self._new_dv_slot()
 
         # 获取 jmp_buf 指针
         jmp_buf_ptr = self.new_register()
@@ -6236,10 +6294,23 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             self._coro_active_catch_label = _prev_catch
         if not self._ends_with_terminator(stmt.try_body):
             self.emit(f'call void @dv_try_pop()')
-            if has_finally:
+            if has_else:
+                self.emit(f'br label %{else_lab}')
+            elif has_finally:
                 self.emit(f'br label %{finally_from_try_lab}')
             else:
                 self.emit(f'br label %{end_lab}')
+
+        # T-0973：try-else（否则）——仅当 try 块正常完成（未抛异常、未 return）执行。
+        if has_else:
+            self.emit(f'{else_lab}:')
+            for s in stmt.else_body:
+                self._gen_statement(s)
+            if not self._ends_with_terminator(stmt.else_body):
+                if has_finally:
+                    self.emit(f'br label %{finally_from_try_lab}')
+                else:
+                    self.emit(f'br label %{end_lab}')
 
         # ---- catch 分发 ----
         if has_catch:
@@ -6311,12 +6382,15 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             # 无 catch 但有 finally：异常先执行 finally，然后重新抛出
             self.emit(f'{dispatch_catch_lab}:')
             self.emit(f'call void @dv_try_pop()')
+            self.emit(f'call void @dv_bool(ptr {finally_exc_flag_slot}, i32 1)')
             self.emit(f'br label %{finally_lab}')
 
         # ---- finally 块 ----
         if has_finally:
             # 从 try 块正常进入 finally
             self.emit(f'{finally_from_try_lab}:')
+            if not has_catch:
+                self.emit(f'call void @dv_bool(ptr {finally_exc_flag_slot}, i32 0)')
             self.emit(f'br label %{finally_lab}')
 
             self.emit(f'{finally_lab}:')
@@ -6328,7 +6402,16 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                     # 有 catch 时，finally 后直接结束
                     self.emit(f'br label %{end_lab}')
                 else:
-                    # 无 catch 时，finally 执行完重新抛出异常（向外层传播）
+                    # 无 catch 时：仅异常路径才重抛（正常路径直接结束）
+                    rethrow_lab = self.new_label('finally_rethrow')
+                    flag_val = self.new_register()
+                    flag_i = self.new_register()
+                    flag_cmp = self.new_register()
+                    self.emit(f'{flag_val} = load {{ i32, i64, double, ptr, i32, i32, i32, ptr }}, ptr {finally_exc_flag_slot}')
+                    self.emit(f'{flag_i} = extractvalue {{ i32, i64, double, ptr, i32, i32, i32, ptr }} {flag_val}, 4')
+                    self.emit(f'{flag_cmp} = trunc i32 {flag_i} to i1')
+                    self.emit(f'br i1 {flag_cmp}, label %{rethrow_lab}, label %{end_lab}')
+                    self.emit(f'{rethrow_lab}:')
                     exc_slot = self._new_dv_slot()
                     self.emit(f'call void @dv_get_current_exception(ptr {exc_slot})')
                     self.emit(f'call void @dv_throw_exception(ptr {exc_slot})')
@@ -6744,6 +6827,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                         self._collect_vars_from_stmts(body)
                 for sub in (getattr(stmt, 'try_body', None) or []):
                     self._collect_vars_from_stmts([sub])
+                for sub in (getattr(stmt, 'else_body', None) or []):
+                    self._collect_vars_from_stmts([sub])
                 for sub in (getattr(stmt, 'finally_body', None) or []):
                     self._collect_vars_from_stmts([sub])
             elif hasattr(ast, 'DestructuringAssignment') and isinstance(stmt, ast.DestructuringAssignment):
@@ -6970,11 +7055,15 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 f"（源码行 {self._stmt_source_line(obj_ast)}）。"
             )
 
-        # 获取对象类型（3=字符串, 6=列表）
+        # 获取对象类型（3=字符串, 27=bytes, 6=列表）——bytes 切片同样走 dv_substr
         type_reg = self.new_register()
         self.emit(f'{type_reg} = load i32, ptr {obj_slot}')
+        is_str3 = self.new_register()
+        self.emit(f'{is_str3} = icmp eq i32 {type_reg}, 3')
+        is_bytes = self.new_register()
+        self.emit(f'{is_bytes} = icmp eq i32 {type_reg}, 27')
         is_str = self.new_register()
-        self.emit(f'{is_str} = icmp eq i32 {type_reg}, 3')
+        self.emit(f'{is_str} = or i1 {is_str3}, {is_bytes}')
 
         str_lab = self.new_label('slice_str')
         list_lab = self.new_label('slice_list')
@@ -9933,8 +10022,18 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         不在协程中：直接返回子表达式结果（退化情况）
         """
         if not self._in_coroutine:
-            # 不在协程中，直接求值子表达式
-            return self._gen_expression(expr.expression)
+            # T-0973：同步入口（如 `段落 主(): 等待 主异步()`）等待协程句柄时，
+            # 必须真正驱动事件循环跑到该协程结束，而不是把 type=100 句柄原样透传
+            # （旧实现直接透传，导致 主异步 从未执行、stdout 为空）。
+            # 非协程值（同步段落返回值等）由 dv_coro_await_sync 原样克隆透传。
+            sub_dv, sub_kind = self._gen_expression(expr.expression)
+            if sub_kind != 'dv':
+                return sub_dv, sub_kind
+            in_slot = self._new_dv_slot()
+            out_slot = self._new_dv_slot()
+            self.emit(f'store {LIGHTVALUE_STRUCT} {sub_dv}, ptr {in_slot}')
+            self.emit(f'call void @dv_coro_await_sync(ptr {out_slot}, ptr {in_slot})')
+            return self._load_dv(out_slot), 'dv'
 
         # R139-A：内联 yield builtin（睡眠 / 异步睡眠 / await_io）在协程内已由
         # builtin 分支自己 emit 挂起 + `ret void` + resume 标签，返回值在其恢复点
@@ -9946,7 +10045,27 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
         # 在协程中，生成挂起/恢复代码
         # 第一步：计算子表达式（future/协程）
-        future_dv, _ = self._gen_expression(expr.expression)
+        # T-0973：`等待 并发等待(任务表)` —— 原生腿用运行时辅助协程顺序等待
+        # 列表里的每个协程句柄并收集结果列表；这里只把任务表交给
+        # dv_coro_gather_create 生成一个 type=100 的辅助协程句柄，后面复用
+        # 通用 await 挂起/恢复路径。任务表若只含已同步完成的句柄，也能正常返回。
+        if self._is_gather_call(expr.expression):
+            gather_args = getattr(expr.expression, 'arguments', None) or []
+            # 持久槽：协程挂起后栈上临时值不可用，必须落 coro->locals
+            tasks_slot = self._new_dv_slot()
+            if gather_args:
+                tasks_dv, tasks_kind = self._gen_expression(gather_args[0])
+                if tasks_kind == 'dv':
+                    self.emit(f'store {LIGHTVALUE_STRUCT} {tasks_dv}, ptr {tasks_slot}')
+                else:
+                    self.emit(f'call void @dv_null(ptr {tasks_slot})')
+            else:
+                self.emit(f'call void @dv_list_new(ptr {tasks_slot})')
+            gather_slot = self._new_dv_slot()
+            self.emit(f'call void @dv_coro_gather_create(ptr {gather_slot}, ptr {tasks_slot})')
+            future_dv = self._load_dv(gather_slot)
+        else:
+            future_dv, _ = self._gen_expression(expr.expression)
         
         # 获取当前 await 点编号
         point_num = self._coro_resume_point
@@ -10048,6 +10167,17 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             self.emit(f'call void @dv_set_current_exception(ptr {result_slot})')
             self.emit(f'br label %{self._coro_active_catch_label}')
             self.emit(f'{no_exc_lab}:')
+        else:
+            # 当前协程没有本地 try/catch：异常必须继续向父协程传播，不能当普通结果。
+            exc_raised = self.new_register()
+            self.emit(f'{exc_raised} = icmp ne i32 {await_res}, 0')
+            fail_lab = self.new_label('await_fail')
+            no_exc_lab = self.new_label('await_noexc')
+            self.emit(f'br i1 {exc_raised}, label %{fail_lab}, label %{no_exc_lab}')
+            self.emit(f'{fail_lab}:')
+            self.emit(f'call void @dv_coro_fail_from_value(ptr %coro, ptr {result_slot})')
+            self.emit(f'ret void')
+            self.emit(f'{no_exc_lab}:')
         self.emit(f'br label %{await_merge_label}')
 
         # 协程路径与透传路径汇合：两条路径都把结果写进同一个槽
@@ -10057,6 +10187,18 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         result_val = self._load_dv(result_slot)
         return result_val, 'dv'
     
+    def _is_gather_call(self, node) -> bool:
+        """T-0973：识别 `并发等待(任务表)` / asyncio.gather 等价调用。"""
+        if not isinstance(node, ast.FunctionCall):
+            return False
+        name = None
+        if hasattr(node, 'name'):
+            if hasattr(node.name, 'name'):
+                name = node.name.name
+            elif isinstance(node.name, str):
+                name = node.name
+        return name in ('并发等待', 'gather')
+
     def _is_inline_yield_call(self, node) -> bool:
         """R139-A：判断表达式是否为「内联 yield builtin 调用」。
 
@@ -10083,6 +10225,13 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self.emit(f'{ptr_val_ptr} = getelementptr inbounds {LIGHTVALUE_STRUCT}, ptr {slot}, i32 0, i32 3')
         ptr_val = self.new_register()
         self.emit(f'{ptr_val} = load ptr, ptr {ptr_val_ptr}')
+        return ptr_val
+
+    def _extract_poller_ptr_from_dv(self, dv_val: str) -> str:
+        """经运行时 dv_deref 解析 poller 句柄（兼容字典取值返回的 REF 包装）。"""
+        slot = self._store_dv(dv_val)
+        ptr_val = self.new_register()
+        self.emit(f'{ptr_val} = call ptr @dv_poller_resolve_ptr(ptr {slot})')
         return ptr_val
     
     def _gen_typed_run_async(self, stmt):

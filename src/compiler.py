@@ -941,6 +941,7 @@ class AstAdapter:
             catch_var=getattr(node, 'catch_var', None) or "",
             catch_type=getattr(node, 'catch_type', None) or "",
             catch_body=self._to_list_stmts(getattr(node, 'catch_body', [])),
+            else_body=self._to_list_stmts(getattr(node, 'else_body', [])),
             finally_body=self._to_list_stmts(getattr(node, 'finally_body', [])),
         )
 

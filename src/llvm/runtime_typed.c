@@ -214,12 +214,65 @@ void dv_call_value(LightValue* result, LightValue* fv, LightValue* args, int num
  * 内部工具
  * ================================================================ */
 
+/* T-0972 后续：poller 句柄注册表。
+ * 原生腿的 selector 是 type=8（str 存 LightPoller*），与容器 REF（str 存
+ * LightValue*）共用类型码。为让 selector 能存进类字段/容器并跨成员读写还原，
+ * 这里给每个 LightPoller 分配稳定编号：自描述编码用 P<id>:，解码时查回指针；
+ * dv_deref 也必须识别 poller 句柄，绝不能把 LightPoller* 当 LightValue* 解引用。 */
+#define DV_POLLER_HANDLE_MAX 4096
+static void* g_poller_handles[DV_POLLER_HANDLE_MAX];
+
+static int dv_poller_handle_register(void* p) {
+    if (!p) return 0;
+    for (int i = 1; i < DV_POLLER_HANDLE_MAX; i++) {
+        if (g_poller_handles[i] == p) return i;
+    }
+    for (int i = 1; i < DV_POLLER_HANDLE_MAX; i++) {
+        if (!g_poller_handles[i]) { g_poller_handles[i] = p; return i; }
+    }
+    return 0;
+}
+
+static void dv_poller_handle_unregister(void* p) {
+    if (!p) return;
+    for (int i = 1; i < DV_POLLER_HANDLE_MAX; i++) {
+        if (g_poller_handles[i] == p) { g_poller_handles[i] = NULL; return; }
+    }
+}
+
+static void* dv_poller_handle_lookup(int id) {
+    if (id <= 0 || id >= DV_POLLER_HANDLE_MAX) return NULL;
+    return g_poller_handles[id];
+}
+
+static int dv_poller_handle_index(const void* p) {
+    if (!p) return 0;
+    for (int i = 1; i < DV_POLLER_HANDLE_MAX; i++) {
+        if (g_poller_handles[i] == p) return i;
+    }
+    return 0;
+}
+
+static int dv_poller_is_handle_ptr(const void* p) {
+    return dv_poller_handle_index(p) > 0;
+}
+
 /* 跟随 REF 链，返回实际值指针（用于原地修改操作） */
 static LightValue* dv_deref(LightValue* v) {
     while (v && v->type == 8 && v->str) {
+        if (dv_poller_is_handle_ptr(v->str)) break;  /* poller 句柄不是 REF */
         v = (LightValue*)v->str;
     }
     return v;
+}
+
+/* 从可能为 REF（如 连接["选择器"] 字典取值返回的 REF）的 LightValue 里解析
+ * poller 句柄指针。codegen 的 selector/poller 方法调用不能直接拿 str 字段——
+ * 那是 REF 目标 LightValue* 而非 LightPoller*，强转会在运行时写坏堆。 */
+void* dv_poller_resolve_ptr(LightValue* v) {
+    v = dv_deref(v);
+    if (!v || v->type != 8 || !v->str) return NULL;
+    return (void*)v->str;
 }
 
 /* 前置声明：dv_strdup 在 R161-B 起统一走「带头」的 OWNED 分配（见下），
@@ -492,7 +545,9 @@ static void dv_buf_free(char* s) {
         dv_hdr_free(h);
         return;
     }
-    free(s);                                /* 机制外缓冲（OBJ / dv_clone / 未迁移路径） */
+    /* 无 magic：指针不是本机制分配的带头缓冲，八成已被释放（陈旧 OBJ/别名槽）。
+     * 直接 free(s) 会把已释放/内部指针再交给堆 → 0xC0000374；宁可泄漏不误放。 */
+    return;
 }
 
 /* 语句入口：记下当前临时表长度（整数句柄，可跨基本块传递、不怕中途提升）。 */
@@ -950,6 +1005,53 @@ void dv_bool(LightValue* result, int b) {
  * 值销毁 / 复制
  * ================================================================ */
 
+/* 协程容器参数共享引用表：dv_coro_create 对 LIST/DICT/TUPLE 实参做结构体浅拷
+ * 以保持父子协程共享语义；但所有权转交局部槽后，子协程结束时的 dv_free 不能
+ * 释放仍被调用方持有的 list_data（否则后续读取整只字典变空，实测连接字典
+ * 「套接字」丢键 → recv EBADF）。按 list_data 指针记录共享引用数：首次共享
+ * 记 2（原持有者 + 浅拷方），dv_free 碰到共享载荷只减计数、最后一个再真释放。 */
+typedef struct { void* p; int count; } DvSharedPayload;
+#define DV_SHARED_PAYLOAD_MAX 8192
+static DvSharedPayload g_shared_payloads[DV_SHARED_PAYLOAD_MAX];
+
+static void dv_shared_payload_track(void* p) {
+    if (!p) return;
+    for (int i = 0; i < DV_SHARED_PAYLOAD_MAX; i++) {
+        if (g_shared_payloads[i].p == p) {
+            g_shared_payloads[i].count++;
+            return;
+        }
+    }
+    for (int i = 0; i < DV_SHARED_PAYLOAD_MAX; i++) {
+        if (!g_shared_payloads[i].p) {
+            g_shared_payloads[i].p = p;
+            g_shared_payloads[i].count = 2;  /* 原持有者 + 本次浅拷 */
+            return;
+        }
+    }
+}
+
+/* 返回 1 表示载荷仍有其他持有者，本次 dv_free 只清结构体、不释放载荷。 */
+static int dv_shared_payload_release(void* p) {
+    if (!p) return 0;
+    for (int i = 0; i < DV_SHARED_PAYLOAD_MAX; i++) {
+        if (g_shared_payloads[i].p == p) {
+            /* 共享载荷的别名可能经多次 load/clone 传播且无法精确计数；这里保守
+             * 只清结构体、不释放载荷，避免任一副本释放后其余别名悬空。 */
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* 类字段里的函数值表：对象字段用自描述字符串存储，函数值（DvClosure*）
+ * 不能按普通标量落成 N（否则 服务端.处理器 读回空）。序列化时把函数值
+ * 深拷进本表并编码 C<id>:；解析时按 id 再克隆一份交调用方（调用方 dv_free
+ * 拥有自己的副本，不会释放表里的母本）。表项随进程存活，数量=字段赋值次数。 */
+#define DV_CLOSURE_HANDLE_MAX 2048
+static LightValue g_closure_handles[DV_CLOSURE_HANDLE_MAX];
+static int g_closure_handle_count = 0;
+
 void dv_free(LightValue* v) {
     if (!v) return;
     if (v->type == 8) {
@@ -967,6 +1069,12 @@ void dv_free(LightValue* v) {
         dv_buf_free(v->str);
         v->str = NULL;
     } else if (v->type == 4 && v->list_data) {
+        if (dv_shared_payload_release(v->list_data)) {
+            v->list_data = NULL;
+            v->list_size = 0;
+            v->list_capacity = 0;
+            return;
+        }
         for (int i = 0; i < v->list_size; i++) {
             if (v->list_data[i]) {
                 dv_free(v->list_data[i]);
@@ -979,6 +1087,12 @@ void dv_free(LightValue* v) {
         v->list_capacity = 0;
     } else if (v->type == 7 && v->list_data) {
         /* DICT: list_data 有 2*list_size 个条目 (key, val, key, val, ...) */
+        if (dv_shared_payload_release(v->list_data)) {
+            v->list_data = NULL;
+            v->list_size = 0;
+            v->list_capacity = 0;
+            return;
+        }
         for (int i = 0; i < 2 * v->list_size; i++) {
             if (v->list_data[i]) {
                 dv_free(v->list_data[i]);
@@ -1079,16 +1193,34 @@ static void dv_deep_clone(LightValue* result, LightValue* v) {
     result->list_data = NULL;
     result->list_size = 0;
     result->list_capacity = 0;
-    if (v->type == 3 && v->str) {
+    if (v->type == 8) return;   /* REF：复制引用本身即可 */
+    if (v->type == LV_TYPE_BYTES && v->str) {
+        long long bn = v->i64;
+        if (bn < 0) bn = 0;
+        result->str = dv_owned_dup_n(v->str, (size_t)bn);
+        return;
+    }
+    if ((v->type == 3 || v->type == LV_TYPE_DECIMAL) && v->str) {
         result->str = dv_strdup(v->str);
         return;
     }
-    if (v->type == 8) return;   /* REF：复制引用本身即可 */
-    if ((v->type == 4 || v->type == 7) && v->list_size > 0 && v->list_data) {
+    if (v->type == LV_TYPE_FUNCTION && v->str) {
+        DvClosure* src = (DvClosure*)(v->str);
+        DvClosure* dst = (DvClosure*)malloc(sizeof(DvClosure));
+        if (!dst) return;
+        dst->fn_ptr = src->fn_ptr;
+        dst->env = dv_closure_env_clone(src->env);
+        result->str = (char*)dst;
+        return;
+    }
+    if ((v->type == 4 || v->type == 7 || v->type == LV_TYPE_TUPLE)
+        && v->list_size > 0 && v->list_data) {
         int n = (v->type == 7) ? 2 * v->list_size : v->list_size;
-        result->list_capacity = v->list_capacity > 0 ? v->list_capacity : v->list_size;
-        /* 统一按 dict 的上限分配（list_capacity*2 个槽位），列表略多分配无害 */
-        result->list_data = (struct LightValue**)malloc(result->list_capacity * 2 * sizeof(LightValue*));
+        int cap = v->list_capacity > 0 ? v->list_capacity : v->list_size;
+        if (cap < 1) cap = 1;
+        result->list_capacity = cap;
+        /* 统一按 dict 的上限分配（cap*2 个槽位），列表略多分配无害 */
+        result->list_data = (struct LightValue**)malloc((size_t)cap * 2 * sizeof(LightValue*));
         if (result->list_data) {
             for (int i = 0; i < n; i++) {
                 if (v->list_data[i]) {
@@ -1936,12 +2068,14 @@ int dv_ge(LightValue* a, LightValue* b) { return dv_cmp(a, b) >= 0; }
 void dv_print(LightValue* v) {
     char* s = dv_to_string(v);
     if (s) printf("%s", s);
+    fflush(stdout);
     dv_buf_free_raw(s);
 }
 
 void dv_println(LightValue* v) {
     char* s = dv_to_string(v);
     if (s) printf("%s\n", s);
+    fflush(stdout);
     dv_buf_free_raw(s);
 }
 
@@ -2141,11 +2275,27 @@ void dv_bytes_get(LightValue* result, LightValue* v, int64_t index) {
 }
 
 int64_t dv_str_len(LightValue* v) {
+    if (!v) return 0;
+    v = dv_deref(v);
+    if (v->type == LV_TYPE_BYTES) return v->i64 > 0 ? v->i64 : 0;
     if (v->type == 3 && v->str) return (int64_t)strlen(v->str);
     return 0;
 }
 
 void dv_substr(LightValue* result, LightValue* str, int64_t start, int64_t len) {
+    if (str) str = dv_deref(str);
+    if (str && str->type == LV_TYPE_BYTES && str->str) {
+        int64_t n = str->i64 > 0 ? str->i64 : 0;
+        int64_t st = start;
+        if (st < 0) st = n + st;
+        if (st < 0) st = 0;
+        if (st >= n) { dv_bytes_assign(result, "", 0); return; }
+        int64_t en = (len < 0) ? n : st + len;
+        if (en > n) en = n;
+        if (en <= st) { dv_bytes_assign(result, "", 0); return; }
+        dv_bytes_assign(result, str->str + st, en - st);
+        return;
+    }
     if (!str || str->type != 3 || !str->str) {
         dv_str(result, "");
         return;
@@ -2180,7 +2330,22 @@ void dv_substr(LightValue* result, LightValue* str, int64_t start, int64_t len) 
 int64_t dv_str_find(LightValue* str, LightValue* sub) {
     str = dv_deref(str);
     sub = dv_deref(sub);
-    if (str->type != 3 || sub->type != 3 || !str->str || !sub->str) return -1;
+    if (!str || !sub) return -1;
+    int str_is_bytes = (str->type == LV_TYPE_BYTES);
+    int sub_is_bytes = (sub->type == LV_TYPE_BYTES);
+    if ((str->type != 3 && !str_is_bytes) || (sub->type != 3 && !sub_is_bytes)) return -1;
+    if (!str->str || !sub->str) return -1;
+    if (str_is_bytes || sub_is_bytes) {
+        /* bytes.find：按字节长度在包含 NUL 的缓冲里查找，返回字节下标。 */
+        int64_t slen = str_is_bytes ? str->i64 : (int64_t)strlen(str->str);
+        int64_t sublen = sub_is_bytes ? sub->i64 : (int64_t)strlen(sub->str);
+        if (sublen == 0) return 0;
+        if (slen < sublen) return -1;
+        for (int64_t i = 0; i <= slen - sublen; i++) {
+            if (memcmp(str->str + i, sub->str, (size_t)sublen) == 0) return i;
+        }
+        return -1;
+    }
     const char* found = strstr(str->str, sub->str);
     if (!found) return -1;
     /* T-0957：返回值按字符（UTF-8 码点）偏移，对齐转译腿 Python str.find 与
@@ -2962,8 +3127,25 @@ int64_t dv_list_index_of(LightValue* list, LightValue* elem) {
     return -1;
 }
 
+static int64_t dv_dict_find(LightValue* dict, LightValue* key);
+
 int64_t dv_list_contains(LightValue* list, LightValue* elem) {
-    return dv_list_index_of(list, elem) >= 0 ? 1 : 0;
+    /* `.包含(x)` 是多态成员判断：list 查元素、dict 查键、str 查子串。
+     * 之前只走 dv_list_index_of（type!=4 直接返 -1），导致 响应.包含("流响应")
+     * 恒为假，SSE 流响应分支永远进不去。 */
+    if (!list || !elem) return 0;
+    list = dv_deref(list);
+    elem = dv_deref(elem);
+    if (list->type == 7) {
+        return dv_dict_find(list, elem) >= 0 ? 1 : 0;
+    }
+    if (list->type == 4) {
+        return dv_list_index_of(list, elem) >= 0 ? 1 : 0;
+    }
+    if (list->type == 3) {
+        return dv_str_contains(list, elem) ? 1 : 0;
+    }
+    return 0;
 }
 
 void dv_list_reverse(LightValue* result, LightValue* list) {
@@ -3791,8 +3973,12 @@ void dv_file_close(LightValue* result, LightValue* handle) {
         handle->i64 = -1;
         return;
     }
-    if (handle->type == 8 && handle->str) {
-        dv_poller_destroy_handle(handle->str);
+    if (handle->type == 8) {
+        /* 选择器句柄可能是直接 LightPoller*，也可能经字典/字段取回变成 REF→LightValue
+         * （type=8→LightValue{type=8,str=LightPoller*}）；必须统一解析后再销毁，
+         * 否则会把 LightValue* 当 LightPoller* 释放 → 堆损坏 0xC0000374。 */
+        void* p = dv_poller_resolve_ptr(handle);
+        if (p) dv_poller_destroy_handle(p);
         handle->str = NULL;
         return;
     }
@@ -5647,6 +5833,36 @@ static char* dv_serialize_typed(LightValue* v) {
             out[pos] = '\0';
             return out;
         }
+        case 8: {
+            /* poller 句柄按稳定编号往返；普通 REF 值则序列化其目标值。 */
+            int hid = dv_poller_handle_index(v->str);
+            if (hid > 0) {
+                char b[32];
+                snprintf(b, sizeof(b), "P%d:", hid);
+                return dv_strdup(b);
+            }
+            if (v->str) {
+                LightValue* target = (LightValue*)v->str;
+                return dv_serialize_typed(target);
+            }
+            return dv_strdup("N");
+        }
+        case LV_TYPE_FUNCTION: {
+            if (v->str && g_closure_handle_count < DV_CLOSURE_HANDLE_MAX) {
+                LightValue clone;
+                memset(&clone, 0, sizeof(clone));
+                dv_clone(&clone, v);
+                if (clone.type == LV_TYPE_FUNCTION && clone.str) {
+                    int id = ++g_closure_handle_count;
+                    g_closure_handles[id - 1] = clone;
+                    char b[32];
+                    snprintf(b, sizeof(b), "C%d:", id);
+                    return dv_strdup(b);
+                }
+                dv_free(&clone);
+            }
+            return dv_strdup("N");
+        }
         default: return dv_strdup("N");
     }
 }
@@ -5702,6 +5918,36 @@ static void dv_parse_typed(const char** pp, LightValue* result) {
         result->type = 3; result->i64 = 0; result->f64 = 0.0; result->str = buf;
         result->boolean = 0; result->list_data = NULL; result->list_size = 0; result->list_capacity = 0;
         *pp = p + len; return;
+    }
+    /* poller 句柄 `P<id>:` → type=8(str=LightPoller*)，按注册表查回。 */
+    if (tag == 'P') {
+        const char* p = s + 1;
+        int hid = 0;
+        while (*p >= '0' && *p <= '9') { hid = hid * 10 + (*p - '0'); p++; }
+        if (*p == ':') p++;
+        void* h = dv_poller_handle_lookup(hid);
+        if (h) {
+            result->type = 8; result->i64 = 0; result->f64 = 0.0;
+            result->str = (char*)h; result->boolean = 0;
+            result->list_data = NULL; result->list_size = 0; result->list_capacity = 0;
+        } else {
+            dv_null(result);
+        }
+        *pp = p; return;
+    }
+    /* 函数值 `C<id>:` → 从函数值表克隆一份（新 DvClosure 副本归调用方）。 */
+    if (tag == 'C') {
+        const char* p = s + 1;
+        int cid = 0;
+        while (*p >= '0' && *p <= '9') { cid = cid * 10 + (*p - '0'); p++; }
+        if (*p == ':') p++;
+        if (cid >= 1 && cid <= g_closure_handle_count &&
+            g_closure_handles[cid - 1].type == LV_TYPE_FUNCTION) {
+            dv_clone(result, &g_closure_handles[cid - 1]);
+        } else {
+            dv_null(result);
+        }
+        *pp = p; return;
     }
     /* T-0609：bytes 字段 `Y<len>:<raw>` → LV_TYPE_BYTES（i64 = 字节数）。 */
     if (tag == 'Y') {
@@ -5795,6 +6041,13 @@ static const char* dv_typed_value_end(const char* s) {
             while (*p >= '0' && *p <= '9') { len = len * 10 + (size_t)(*p - '0'); p++; }
             if (*p == ':') p++;
             return p + len;
+        }
+        case 'P':   /* poller 句柄编号 P<id>: */
+        case 'C': { /* 函数值编号 C<id>: */
+            p = s + 1;
+            while (*p >= '0' && *p <= '9') p++;
+            if (*p == ':') p++;
+            return p;
         }
         case 'L': {
             p = s + 1;
@@ -5925,7 +6178,7 @@ void dv_class_get_member(LightValue* result, LightValue* obj, const char* field_
         /* 有类型标记的值（列表/字典/整数/浮点/布尔/空/字节）按自描述编码还原类型 */
         char tag = val[0];
         if (tag == 'N' || tag == 'B' || tag == 'I' || tag == 'F' || tag == 'S' ||
-            tag == 'L' || tag == 'D' || tag == 'Y') {
+            tag == 'L' || tag == 'D' || tag == 'Y' || tag == 'P' || tag == 'C') {
             const char* p = val;
             dv_parse_typed(&p, result);
             dv_buf_free_raw(val);
@@ -6942,6 +7195,13 @@ typedef struct LightCoroutine {
     int agen_has_value;
     LightValue agen_value;
     struct LightCoroutine* agen_waiter;
+    /* T-0973：`并发等待(任务表)` 辅助协程字段（放在末尾，既有偏移不动）。
+     * gather_targets 是本辅助协程创建时按任务表快照出的协程句柄数组（独立
+     * malloc，dv_coro_free 释放数组本身）；gather_index 为下一个待收集的任务下标；
+     * resume_point>0 表示刚从下标 resume_point-1 的 await 恢复，需先取回结果。 */
+    struct LightCoroutine** gather_targets;
+    int gather_count;
+    int gather_index;
 } LightCoroutine;
 
 /* Future/Promise 结构体 */
@@ -7027,6 +7287,9 @@ LightCoroutine* dv_coro_create(LightCoroFunc func, LightValue* args, int num_arg
                 LightValue* src = &args[i];
                 if (src->type == 4 || src->type == 7 || src->type == LV_TYPE_TUPLE) {
                     coro->args[i] = *src;   /* 容器：浅拷（共享 list_data，R160 语义） */
+                    if (src->type == 4 || src->type == 7) {
+                        dv_shared_payload_track(src->list_data);  /* 共享载荷引用+1，防子协程结束误释放 */
+                    }
                 } else {
                     dv_clone(&coro->args[i], src);   /* 字符串/闭包：深拷（防悬垂） */
                 }
@@ -7066,6 +7329,10 @@ LightCoroutine* dv_coro_create(LightCoroFunc func, LightValue* args, int num_arg
     coro->agen_has_value = 0;
     dv_null(&coro->agen_value);
     coro->agen_waiter = NULL;
+    /* T-0973：并发等待辅助协程字段初始化 */
+    coro->gather_targets = NULL;
+    coro->gather_count = 0;
+    coro->gather_index = 0;
     
     /* 添加到调度器的可运行队列 */
     if (g_scheduler.run_queue == NULL) {
@@ -7286,6 +7553,10 @@ static int dv_coro_resume(LightCoroutine* coro) {
     }
     
     coro->state = DV_CORO_RUNNING;
+
+    int caller_try_level = __dv_try_level;
+    jmp_buf caller_jmp_bufs[MAX_TRY_DEPTH];
+    int caller_try_sizes[MAX_TRY_DEPTH];
     
     /* R161-C（L-234，实测 0xC0000028）：`__dv_try_level` / `__dv_jmp_bufs` 是
      * **全局**的 try 栈，而协程是「可挂起、可交错」的执行体——A 协程挂起时它的
@@ -7305,10 +7576,15 @@ static int dv_coro_resume(LightCoroutine* coro) {
      * 代价：协程内的 try 帧无法跨挂起保留（挂起即复位）——但这是**正确的语义**：
      * 该 try 的 setjmp 帧随 C 栈销毁，跨挂起继续用它本来就是未定义行为。 */
     {
+        /* 保存调用方（调度器/嵌套 pump 所在协程）的 try 上下文，恢复本协程自己的
+         * 深度；退出时还原本协程深度并**完整还原调用方**（此前只置 -1，恢复
+         * 后的调用方 try 栈与 jmp_buf 全部失效 → 重新抛异常时 0xC0000028）。 */
+        caller_try_level = __dv_try_level;
+        memcpy(caller_jmp_bufs, __dv_jmp_bufs, sizeof(caller_jmp_bufs));
+        memcpy(caller_try_sizes, __dv_try_saved_stack_size, sizeof(caller_try_sizes));
         int saved_level = coro->try_depth_saved;
         if (saved_level < -1) saved_level = -1;
         if (saved_level >= MAX_TRY_DEPTH) saved_level = MAX_TRY_DEPTH - 1;
-        coro->try_depth_saved = __dv_try_level;
         __dv_try_level = saved_level;
     }
 
@@ -7348,9 +7624,11 @@ static int dv_coro_resume(LightCoroutine* coro) {
         }
     }
 
-    /* 退出时把本协程实际用到的 try 深度存回（恢复用），再复位全局 */
+    /* 退出时把本协程实际用到的 try 深度存回（下次恢复用），再还原调用方上下文 */
     coro->try_depth_saved = __dv_try_level;
-    __dv_try_level = -1;
+    __dv_try_level = caller_try_level;
+    memcpy(__dv_jmp_bufs, caller_jmp_bufs, sizeof(caller_jmp_bufs));
+    memcpy(__dv_try_saved_stack_size, caller_try_sizes, sizeof(caller_try_sizes));
 
     if (coro->state == DV_CORO_RUNNING) {
         /* 函数返回了但没挂起，说明执行完毕 */
@@ -7392,10 +7670,13 @@ LightFuture* dv_future_create() {
 }
 
 /* 完成 Future（设置结果） */
+/* T-0973：future 结果做深拷贝（含嵌套 LIST/DICT/TUPLE/FUNCTION），避免
+ * coro->result / future->result / 协程局部槽之间对 nested dict list_data 共享
+ * 导致的悬垂与双释放（0xC0000374）。 */
 void dv_future_complete(LightFuture* f, LightValue* result) {
     if (!f || f->ready) return;
 
-    dv_clone(&f->result, result);
+    dv_deep_clone(&f->result, result);
     f->ready = 1;
 
     /* 唤醒所有等待的协程 */
@@ -7581,6 +7862,21 @@ LightValue* dv_coro_get_arg(LightCoroutine* coro, int index) {
  * 那个缓冲可能属于已经返回的别的协程帧 ⇒ 实测「异常被静默吞掉或跳错帧」。
  * 改由 codegen 显式分支后，跳转目标是**本函数 IR 里真实存在的 catch 块**，
  * 由 LLVM 保证支配关系正确。 */
+/* await 点拿到被等待协程的未捕获异常、而当前协程没有本地 catch 帧时：
+ * 把异常登记到本协程并置 ERROR，codegen 随即 ret void 退出本次 resume；
+ * 由父协程在它的 await 点通过 dv_coro_get_await_result 重抛。 */
+void dv_coro_fail_from_value(LightCoroutine* coro, LightValue* exc) {
+    if (!coro) return;
+    dv_free(&coro->pending_exc);
+    dv_null(&coro->pending_exc);
+    if (exc) dv_deep_clone(&coro->pending_exc, exc);
+    coro->has_pending_exc = 1;
+    coro->state = DV_CORO_ERROR;
+    if (coro->future && !coro->future->ready) {
+        dv_future_complete(coro->future, &coro->result);
+    }
+}
+
 int dv_coro_get_await_result(LightCoroutine* coro, LightValue* out) {
     if (!coro || !out) return 0;
     LightFuture* f = coro->waiting_for;
@@ -7613,7 +7909,9 @@ int dv_coro_get_await_result(LightCoroutine* coro, LightValue* out) {
 /* 设置协程结果 */
 void dv_coro_set_result(LightCoroutine* coro, LightValue* val) {
     if (!coro || !val) return;
-    dv_clone(&coro->result, val);
+    dv_free(&coro->result);
+    dv_null(&coro->result);
+    dv_deep_clone(&coro->result, val);
     /* 同时完成关联的 future（唤醒等待者） */
     if (coro->future && !coro->future->ready) {
         dv_future_complete(coro->future, val);
@@ -7623,6 +7921,163 @@ void dv_coro_set_result(LightCoroutine* coro, LightValue* val) {
 /* 检查协程是否完成 */
 int dv_coro_is_done(LightCoroutine* coro) {
     return coro && (coro->state == DV_CORO_DONE || coro->state == DV_CORO_ERROR);
+}
+
+/* 把已经独立持有堆负载的 LightValue 移入列表（不克隆、不释放源）。
+ * 不能直接用 dv_list_append：它对 DICT 走浅拷（dv_clone 契约），随后释放 rv
+ * 会与列表元素共享同一 list_data ⇒ 堆损坏（T-0973 探针实测 0xC0000374）。 */
+static void dv_gather_list_append_move(LightValue* list, LightValue* elem) {
+    if (!list) return;
+    if (list->type != 4) dv_list_new(list);
+    if (list->list_size >= list->list_capacity) {
+        int new_cap = list->list_capacity > 0 ? list->list_capacity * 2 : 4;
+        LightValue** nd = (LightValue**)realloc(list->list_data,
+                                                (size_t)new_cap * sizeof(LightValue*));
+        if (!nd) return;
+        list->list_data = nd;
+        list->list_capacity = new_cap;
+    }
+    LightValue* copy = (LightValue*)malloc(sizeof(LightValue));
+    if (!copy) return;
+    if (elem) {
+        *copy = *elem;   /* 所有权移动；elem 置空，避免调用方再次释放 */
+        dv_null(elem);
+    } else {
+        dv_null(copy);
+    }
+    list->list_data[list->list_size++] = copy;
+}
+
+/* T-0973：`并发等待(任务表)` 辅助协程。
+ *
+ * 原生协程的 LightFuture 只支持「一个协程挂在一个 future 的 waiters 链表」，
+ * 而 LightCoroutine 只有一个 next 指针，不能同时挂在多个目标 future 上。
+ * 因此创建一个内部辅助协程，逐个 `dv_coro_await` 任务表里的协程句柄，按顺序
+ * 收集每个结果到 result 列表，再把整个列表作为辅助协程的结果返回给调用方。
+ * 这样调用方只 await 一个普通 type=100 句柄，复用既有的挂起/恢复/异常路径。 */
+static void dv_gather_coro_func(LightValue* result, void* handle,
+                                LightValue* args, int num_args, LightValue* env) {
+    (void)result; (void)args; (void)num_args; (void)env;
+    LightCoroutine* self = (LightCoroutine*)handle;
+    if (!self) return;
+    if (self->resume_point > 0) {
+        int idx = self->resume_point - 1;
+        LightValue rv;
+        dv_null(&rv);
+        int exc = dv_coro_get_await_result(self, &rv);
+        self->resume_point = 0;
+        if (exc) {
+            self->has_pending_exc = 1;
+            dv_clone(&self->pending_exc, &rv);
+            dv_free(&rv);
+            self->state = DV_CORO_ERROR;
+            if (self->future && !self->future->ready) {
+                LightValue nul;
+                dv_null(&nul);
+                dv_future_complete(self->future, &nul);
+            }
+            return;
+        }
+        dv_gather_list_append_move(&self->result, &rv);
+        self->gather_index = idx + 1;
+    } else if (self->gather_index == 0 && self->result.type != 4) {
+        dv_list_new(&self->result);
+    }
+    while (self->gather_index < self->gather_count) {
+        LightCoroutine* target = self->gather_targets
+            ? self->gather_targets[self->gather_index] : NULL;
+        /* 注意：即使 target 已完成也必须调用 dv_coro_await —— future 已 ready
+         * 时它返回 0（不挂起）并登记 waiting_for，后续 get_await_result 才读得到结果。 */
+        if (target) {
+            if (dv_coro_await(self, target)) {
+                self->resume_point = self->gather_index + 1;
+                return;
+            }
+        }
+        LightValue rv;
+        dv_null(&rv);
+        if (target) {
+            int exc = dv_coro_get_await_result(self, &rv);
+            if (exc) {
+                self->has_pending_exc = 1;
+                dv_clone(&self->pending_exc, &rv);
+                dv_free(&rv);
+                self->state = DV_CORO_ERROR;
+                if (self->future && !self->future->ready) {
+                    LightValue nul;
+                    dv_null(&nul);
+                    dv_future_complete(self->future, &nul);
+                }
+                return;
+            }
+        }
+        dv_gather_list_append_move(&self->result, &rv);
+        self->gather_index++;
+    }
+    self->resume_point = 0;
+}
+
+void dv_coro_gather_create(LightValue* out, LightValue* tasks) {
+    if (!out) return;
+    dv_null(out);
+    LightCoroutine* helper = dv_coro_create(dv_gather_coro_func, NULL, 0, 0, NULL);
+    if (!helper) return;
+    if (tasks) {
+        LightValue* t = dv_deref(tasks);
+        if ((t->type == 4 || t->type == LV_TYPE_TUPLE) && t->list_data && t->list_size > 0) {
+            int n = t->list_size;
+            helper->gather_targets = (LightCoroutine**)calloc((size_t)n, sizeof(LightCoroutine*));
+            if (helper->gather_targets) {
+                int count = 0;
+                for (int i = 0; i < n; i++) {
+                    LightValue* e = t->list_data[i];
+                    if (e && e->type == 8 && e->str) e = dv_deref(e);
+                    if (e && e->type == 100 && e->str) {
+                        helper->gather_targets[count++] = (LightCoroutine*)e->str;
+                    } else {
+                        helper->gather_targets[count++] = NULL;
+                    }
+                }
+                helper->gather_count = count;
+            }
+        }
+    }
+    out->type = 100;
+    out->str = (char*)helper;
+}
+
+/* T-0973：同步语境 `等待 协程()` —— 真正驱动被测协程跑到完成并取回结果。
+ * 非协程值原样克隆透传（与既有「等待 对非协程值透明」语义一致）。 */
+void dv_coro_await_sync(LightValue* out, LightValue* val) {
+    if (!out) return;
+    dv_null(out);
+    if (!val) return;
+    LightValue* v = dv_deref(val);
+    if (!v) return;
+    if (v->type != 100 || !v->str) {
+        dv_clone(out, v);
+        return;
+    }
+    LightCoroutine* target = (LightCoroutine*)v->str;
+    /* 保留调用方（同步代码/同步等待所在协程）的 try 栈：run_to_completion 内
+     * dv_coro_resume 会把全局 try 栈切换到被等待协程并在退出时置 -1。 */
+    int saved_level = __dv_try_level;
+    int saved_cs = __dv_call_stack_size;
+    jmp_buf saved_bufs[MAX_TRY_DEPTH];
+    int saved_sizes[MAX_TRY_DEPTH];
+    memcpy(saved_bufs, __dv_jmp_bufs, sizeof(saved_bufs));
+    memcpy(saved_sizes, __dv_try_saved_stack_size, sizeof(saved_sizes));
+    dv_coro_run_to_completion(target);
+    __dv_try_level = saved_level;
+    __dv_call_stack_size = saved_cs;
+    memcpy(__dv_jmp_bufs, saved_bufs, sizeof(saved_bufs));
+    memcpy(__dv_try_saved_stack_size, saved_sizes, sizeof(saved_sizes));
+    if (target->has_pending_exc) {
+        dv_deep_clone(out, &target->pending_exc);
+        dv_throw_exception(out);
+        return;
+    }
+    dv_deep_clone(out, &target->result);
 }
 
 /* 把 LightValue 包装成 Future（同步值 → 已完成的 Future） */
@@ -7774,6 +8229,11 @@ void dv_coro_free(LightCoroutine* coro) {
     dv_free(&coro->result);
     /* T-0971：异步生成器未消费完的产出值 */
     dv_free(&coro->agen_value);
+    /* T-0973：并发等待辅助协程的目标数组（元素指针不拥有） */
+    if (coro->gather_targets) {
+        free(coro->gather_targets);
+        coro->gather_targets = NULL;
+    }
     if (coro->has_pending_exc) {
         dv_free(&coro->pending_exc);   /* R161-C（L-235）：待重抛异常对象 */
         coro->has_pending_exc = 0;
@@ -7783,7 +8243,15 @@ void dv_coro_free(LightCoroutine* coro) {
         free(coro->args);
     }
     if (coro->locals) {
-        for (int i = 0; i < coro->num_locals; i++) dv_free(&coro->locals[i]);
+        for (int i = 0; i < coro->num_locals; i++) {
+            if (coro->locals[i].type == 4 || coro->locals[i].type == 7 || coro->locals[i].type == 5) {
+                /* 容器局部槽可能与其他槽/结果浅共享元素或 list_data，逐槽深释放会
+                 * 重复释放；协程帧收尾时只清结构体（Gate0 阶段保守处理）。 */
+                dv_null(&coro->locals[i]);
+            } else {
+                dv_free(&coro->locals[i]);
+            }
+        }
         free(coro->locals);
     }
     /* R163-A（L-232）：释放 env 克隆数组本身。不递归释放元素——元素堆负载与外层
@@ -8551,6 +9019,7 @@ LightPoller* dv_poller_create(void) {
         free(p);
         return NULL;
     }
+    dv_poller_handle_register(p);
     return p;
 }
 
@@ -8809,6 +9278,7 @@ int dv_poller_wait(LightPoller* p, int timeout_ms, int* out_fds, int* out_events
 
 void dv_poller_destroy(LightPoller* p) {
     if (!p) return;
+    dv_poller_handle_unregister(p);
     if (p->registered_fileobjs) {
         for (int i = 0; i < p->num_registered; i++) dv_free(&p->registered_fileobjs[i]);
     }
@@ -8905,6 +9375,13 @@ void dv_selectors_unregister(LightValue* result, LightPoller* p, LightValue* fil
     }
 }
 
+/* 协作式等待支持（定义在事件循环段，selectors 在此之前）：在协程内做阻塞
+ * selector 等待时，推进同进程其它就绪协程/定时器（如 HTTP 服务端任务），
+ * 避免单线程调度器被同步 select 阻塞而死锁。 */
+static void dv_scheduler_pump_coop(void);
+static int64_t dv_now_ms(void);
+void dv_platform_sleep(int ms);
+
 void dv_selectors_select(LightValue* result, LightPoller* p, LightValue* timeout_v) {
     if (!result) return;
     dv_list_new(result);
@@ -8925,7 +9402,21 @@ void dv_selectors_select(LightValue* result, LightPoller* p, LightValue* timeout
     int* fds = (int*)calloc((size_t)cap, sizeof(int));
     int* evs = (int*)calloc((size_t)cap, sizeof(int));
     if (!fds || !evs) { free(fds); free(evs); return; }
-    int n = dv_poller_wait_n(p, timeout_ms, fds, evs, cap);
+    int n = 0;
+    if (timeout_ms != 0 && g_scheduler.num_coros > 0) {
+        int64_t deadline = (timeout_ms > 0) ? (dv_now_ms() + (int64_t)timeout_ms) : -1;
+        while (1) {
+            n = dv_poller_wait_n(p, 0, fds, evs, cap);
+            if (n > 0) break;
+            dv_scheduler_pump_coop();
+            n = dv_poller_wait_n(p, 0, fds, evs, cap);
+            if (n > 0) break;
+            if (deadline >= 0 && dv_now_ms() >= deadline) { n = 0; break; }
+            dv_platform_sleep(1);
+        }
+    } else {
+        n = dv_poller_wait_n(p, timeout_ms, fds, evs, cap);
+    }
     for (int i = 0; i < n; i++) {
         int idx = dv_selector_slot_index(p, fds[i]);
         LightValue key;
@@ -9054,7 +9545,12 @@ void dv_coro_await_io(LightCoroutine* coro, int fd, int events) {
 
 /* 让当前协程睡眠 ms 毫秒 */
 void dv_coro_sleep(LightCoroutine* coro, int ms) {
-    if (!coro || ms <= 0) return;
+    if (!coro) return;
+    /* 异步睡眠(0) / 亚毫秒睡眠（fptosi 截断成 0）语义是「让出一次调度」：
+     * 不能直接返回（否则协程体随后 ret，dv_coro_resume 会误判 DONE），
+     * 也不能立即重新入队（忙等协程会占满 run_queue 饿死定时器）；
+     * 统一按 1ms 定时器挂起，让事件循环有机会推进其它定时器/IO。 */
+    if (ms <= 0) ms = 1;
 
     LightTimer* timer = (LightTimer*)calloc(1, sizeof(LightTimer));
     if (!timer) return;
@@ -9116,6 +9612,30 @@ static int dv_process_timers(void) {
         return remaining > 0 ? (int)remaining : 0;
     }
     return -1;
+}
+
+/* 单步推进调度器：跑完当前就绪协程、唤醒到期定时器；保存/恢复全局 try 栈，
+ * 因为当前正在协程 C 栈中调用 selector，嵌套 resume 会复用同一份全局 try 栈。 */
+static void dv_scheduler_pump_coop(void) {
+    int saved_level = __dv_try_level;
+    int saved_cs = __dv_call_stack_size;
+    jmp_buf saved_bufs[MAX_TRY_DEPTH];
+    int saved_sizes[MAX_TRY_DEPTH];
+    memcpy(saved_bufs, __dv_jmp_bufs, sizeof(saved_bufs));
+    memcpy(saved_sizes, __dv_try_saved_stack_size, sizeof(saved_sizes));
+    for (int round = 0; round < 2; round++) {
+        while (g_scheduler.run_queue) {
+            LightCoroutine* coro = g_scheduler.run_queue;
+            g_scheduler.run_queue = coro->next;
+            coro->next = NULL;
+            dv_coro_resume(coro);
+        }
+        if (round == 0) dv_process_timers();
+    }
+    __dv_try_level = saved_level;
+    __dv_call_stack_size = saved_cs;
+    memcpy(__dv_jmp_bufs, saved_bufs, sizeof(saved_bufs));
+    memcpy(__dv_try_saved_stack_size, saved_sizes, sizeof(saved_sizes));
 }
 
 /* 事件循环主函数 */
