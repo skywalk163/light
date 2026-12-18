@@ -2521,14 +2521,21 @@ void dv_str_repeat(LightValue* result, LightValue* str, LightValue* times) {
 }
 
 int dv_str_contains(LightValue* str, LightValue* sub) {
-    if (str->type != 3 || sub->type != 3 || !str->str || !sub->str) {
+    /* T-1036：解引用 REF——字典/列表取出的字符串是 REF(type=8)，
+     * 不解引用会导致 `.开头/.包含` 等字符串成员对子项恒假（模式校验
+     * 的 $ref 前缀判断走 .开头，ref 来自 schema["$ref"] 即 REF）。 */
+    str = dv_deref(str);
+    sub = dv_deref(sub);
+    if (!str || !sub || str->type != 3 || sub->type != 3 || !str->str || !sub->str) {
         return 0;
     }
     return strstr(str->str, sub->str) != NULL;
 }
 
 int dv_str_starts_with(LightValue* str, LightValue* prefix) {
-    if (str->type != 3 || prefix->type != 3 || !str->str || !prefix->str) {
+    str = dv_deref(str);
+    prefix = dv_deref(prefix);
+    if (!str || !prefix || str->type != 3 || prefix->type != 3 || !str->str || !prefix->str) {
         return 0;
     }
     size_t plen = strlen(prefix->str);
@@ -2596,7 +2603,9 @@ void dv_path_join(LightValue* result, LightValue* a, LightValue* b) {
 }
 
 int dv_str_ends_with(LightValue* str, LightValue* suffix) {
-    if (str->type != 3 || suffix->type != 3 || !str->str || !suffix->str) {
+    str = dv_deref(str);
+    suffix = dv_deref(suffix);
+    if (!str || !suffix || str->type != 3 || suffix->type != 3 || !str->str || !suffix->str) {
         return 0;
     }
     size_t slen = strlen(str->str);
@@ -2607,7 +2616,9 @@ int dv_str_ends_with(LightValue* str, LightValue* suffix) {
 }
 
 int64_t dv_str_count(LightValue* str, LightValue* sub) {
-    if (str->type != 3 || sub->type != 3 || !str->str || !sub->str) {
+    str = dv_deref(str);
+    sub = dv_deref(sub);
+    if (!str || !sub || str->type != 3 || sub->type != 3 || !str->str || !sub->str) {
         return 0;
     }
     size_t sub_len = strlen(sub->str);
@@ -3410,7 +3421,9 @@ int64_t dv_dict_len(LightValue* v) {
 
 /* 内部：查找键的位置，返回键值对索引，-1 表示未找到 */
 static int64_t dv_dict_find(LightValue* dict, LightValue* key) {
-    if (dict->type != 7 || !dict->list_data) return -1;
+    dict = dv_deref(dict);
+    key = dv_deref(key);
+    if (!dict || dict->type != 7 || !dict->list_data) return -1;
     LightValue key_str;
     dv_value_to_string(&key_str, key);
     const char* key_cstr = key_str.str ? key_str.str : "";
@@ -3546,7 +3559,9 @@ void dv_dict_get(LightValue* result, LightValue* dict, LightValue* key) {
 /* 3 参 字典获取（T7D 新增）：键缺失时返回默认值（dv_dict_get 仅 2 参、缺失给空）。
    Python dict.get(key, default) 语义；默认值经 dv_clone 拷贝避免与调用侧槽位共享。 */
 void dv_dict_get_def(LightValue* result, LightValue* dict, LightValue* key, LightValue* def) {
-    if (dict->type != 7 || dv_dict_find(dict, key) < 0) {
+    dict = dv_deref(dict);
+    key = dv_deref(key);
+    if (!dict || dict->type != 7 || dv_dict_find(dict, key) < 0) {
         if (def && def->type != 0) {
             dv_clone(result, def);
         } else {
@@ -3588,7 +3603,12 @@ void dv_property_get(LightValue* result, LightValue* obj, const char* field_name
 }
 
 void dv_dict_has(LightValue* result, LightValue* dict, LightValue* key) {
-    if (dict->type != 7) {
+    /* T-1036：解引用 REF——嵌套字典经 字典[key] 取出是 REF(type=8)，
+     * 不解引用会让 `己.有键(schema, "type")` 对子 schema 恒为假，
+     * 模式校验器的 properties/items/$defs 递归校验整段被跳过。 */
+    dict = dv_deref(dict);
+    key = dv_deref(key);
+    if (!dict || dict->type != 7) {
         result->type = 5;
         result->i64 = 0;
         result->f64 = 0.0;
@@ -3604,7 +3624,8 @@ void dv_dict_has(LightValue* result, LightValue* dict, LightValue* key) {
 
 void dv_dict_keys(LightValue* result, LightValue* dict) {
     dv_list_new(result);
-    if (dict->type != 7 || !dict->list_data) return;
+    dict = dv_deref(dict);
+    if (!dict || dict->type != 7 || !dict->list_data) return;
     for (int64_t i = 0; i < dict->list_size; i++) {
         LightValue* stored_key = dict->list_data[2 * i];
         if (!stored_key) continue;

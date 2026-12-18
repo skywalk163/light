@@ -2550,7 +2550,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             if self_method_name:
                 self_dv = self.get_var('己')
                 if self_dv is not None:
-                    return self._gen_self_method_call(self_method_name, args)
+                    return self._gen_self_method_call(self_method_name, args, arg_asts)
 
         # 当前模块的段函数：优先于同名 builtin（转译腿 Python 语义：用户定义段
         # 覆盖内置。stdlib JSON核心 定义 `段落 连接`，若先查 builtin 会被
@@ -4606,7 +4606,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return self._load_dv(slot0), 'dv'
             return self._create_int_dv('0'), 'dv'
 
-        if name in ('字典键列表', '字典键'):
+        if name in ('字典键列表', '字典键', 'keys', '键'):
             if args:
                 return self._call_dv_func('dv_dict_keys', args[0]), 'dv'
             return self._call_dv_func('dv_list_new'), 'dv'
@@ -5913,8 +5913,10 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                     args_array = self.new_register()
                     self.emit(f'{args_array} = alloca {LIGHTVALUE_STRUCT}, i32 {num_args}')
                     
+                    _cls_arg_asts = []
                     for i, arg in enumerate(expr.arguments):
                         arg_dv, _ = self._gen_expression(arg)
+                        _cls_arg_asts.append(arg)
                         arg_elem_ptr = self.new_register()
                         self.emit(f'{arg_elem_ptr} = getelementptr inbounds {LIGHTVALUE_STRUCT}, ptr {args_array}, i32 {i}')
                         self.emit(f'store {LIGHTVALUE_STRUCT} {arg_dv}, ptr {arg_elem_ptr}')
@@ -5923,7 +5925,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                         self.emit(f'call void @dv_call_static_method(ptr {result_slot}, ptr {class_name_reg}, ptr {method_name_reg}, ptr {args_array}, i32 {num_args_i32})')
                     else:
                         self.emit(f'call void @dv_call_class_method(ptr {result_slot}, ptr {class_name_reg}, ptr {method_name_reg}, ptr {args_array}, i32 {num_args_i32})')
-                    
+                    # T-1036：类方法/静态方法形参写回调用侧（须在 stackrestore 前）
+                    self._emit_args_writeback(args_array, _cls_arg_asts, num_args)
                     self.emit(f'call void @llvm.stackrestore(ptr {stack_save})')
                 
                 return self._load_dv(result_slot), 'dv'
@@ -5947,7 +5950,24 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 _callee_cls = self._gen_class_value(method_name)
                 return self._gen_function_value_call(_callee_cls, _mc_args, _mc_plain, expr)
             # T9A：模块名.段落名 调用时，按 obj_name 作为模块名查找段定义
-            if obj_name in self._imported_modules and self._seg_reg_key(method_name, obj_name) in self._segments:
+            _module_seg_name = method_name
+            if obj_name in self._imported_modules and self._seg_reg_key(_module_seg_name, obj_name) not in self._segments:
+                # T-1036：Python 风格模块函数名（如 stdlib/模式校验.light 的
+                # `导入 re` + `re.search(...)`）映射到 light 门面导出的中文段名；
+                # 此前直接落 dv_call_method 对非类对象返回 null，pattern 校验恒误报。
+                _py_alias = {
+                    'search': 're_搜索',
+                    'match': 're_匹配',
+                    'fullmatch': 're_完全匹配',
+                    'findall': 're_查找所有',
+                    'split': 're_分割',
+                    'escape': 're_转义',
+                    'compile': 're_编译',
+                }.get(method_name) if obj_name == 're' else None
+                if _py_alias and self._seg_reg_key(_py_alias, obj_name) in self._segments:
+                    _module_seg_name = _py_alias
+
+            if obj_name in self._imported_modules and self._seg_reg_key(_module_seg_name, obj_name) in self._segments:
                 # 临时切换当前模块以解析到目标模块的段
                 _prev = self._current_module
                 self._current_module = obj_name
@@ -5966,9 +5986,9 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                             _m_args.append(self._gen_expression(_a)[0])
                             _m_plain.append(_a)
                     if _m_kw:
-                        _m_args = self._merge_kwargs(method_name, _m_args, _m_kw)
+                        _m_args = self._merge_kwargs(_module_seg_name, _m_args, _m_kw)
                         _m_plain = None
-                    return self._gen_typed_segment_call(method_name, _m_args, _m_plain)
+                    return self._gen_typed_segment_call(_module_seg_name, _m_args, _m_plain)
                 finally:
                     self._current_module = _prev
 
@@ -5976,13 +5996,17 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # 内置方法调用：把对象作为第一个参数传给内置函数
         args_dv = [obj_dv]
         kw_values = {}
+        method_arg_asts = []
         for arg in expr.arguments:
             if isinstance(arg, ast.KeywordArg):
                 kw_values[arg.name] = self._gen_expression(arg.value)[0]
             else:
                 args_dv.append(self._gen_expression(arg)[0])
+                method_arg_asts.append(arg)
         if kw_values:
             args_dv = self._merge_kwargs(method_name, args_dv, kw_values)
+            # 关键字参数重排后位置不再与 AST 对齐 → 放弃方法实参写回（同段落口径）
+            method_arg_asts = None
 
         # 内置 mutating 方法名单（R125-A2 自下方 builtin 分派处上移复用）
         # L-186（R131-C）：补 `排序`/`反转`（同源理由见 5694 处注释）。此处名单决定
@@ -6076,6 +6100,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 self.emit(f'store {LIGHTVALUE_STRUCT} {arg_dv}, ptr {arg_elem_ptr}')
 
             self.emit(f'call void @dv_call_method(ptr {result_slot}, ptr {obj_slot}, ptr {method_name_reg}, ptr {args_array}, i32 {num_args_i32})')
+            # T-1036：类方法形参写回调用侧（须在 stackrestore 前，同段落调用）
+            self._emit_args_writeback(args_array, method_arg_asts, num_args)
             self.emit(f'call void @llvm.stackrestore(ptr {stack_save})')
         
         # dv_call_method 会就地重分配接收者缓冲，obj_slot 即更新后的接收者。
@@ -6084,11 +6110,13 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
         return self._load_dv(result_slot), 'dv'
 
-    def _gen_self_method_call(self, method_name: str, args: List[str]) -> Tuple[str, str]:
+    def _gen_self_method_call(self, method_name: str, args: List[str], arg_asts=None) -> Tuple[str, str]:
         """方法内部己.方法名(...) —— 对己对象调方法（dv_call_method）。
 
         与 _gen_typed_method_call 的通用分支共用同一套发射逻辑；调用方保证
         self._method_result_ptr 非空且 己 槽位存在。args 已经是求值后的 dv 寄存器。
+        arg_asts：与 args 对齐的实参 AST，用于返回后把被调方写回 %args[i] 的
+        容器/值搬回调用方变量槽（T-1036：类方法形参写回，与段落调用同口径）。
         """
         self_dv = self.get_var('己')
         obj_slot = self._self_lvalue_slot()
@@ -6113,6 +6141,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 self.emit(f'store {LIGHTVALUE_STRUCT} {arg_dv}, ptr {arg_elem_ptr}')
 
             self.emit(f'call void @dv_call_method(ptr {result_slot}, ptr {obj_slot}, ptr {method_name_reg}, ptr {args_array}, i32 {num_args_i32})')
+            # T-1036：方法形参写回调用侧（须在 stackrestore 前，同段落调用）
+            self._emit_args_writeback(args_array, arg_asts, num_args)
             self.emit(f'call void @llvm.stackrestore(ptr {stack_save})')
 
         # dv_call_method 会重分配对象缓冲，写回己槽位
@@ -7076,6 +7106,12 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         """
         obj_dv, _ = self._gen_expression(obj_ast)
         obj_slot = self._store_dv(obj_dv)
+        # T-1036：与索引访问同口径先解引用 REF——字典取值返回 REF(type=8)，
+        # 不解引用会被下方 type==3 判定误判为非字符串而走列表切片分支返回空串，
+        # 导致模式校验 `ref[长(前缀):]` 取不到 $defs 名、$ref 解析恒失败。
+        deref_slot = self._new_dv_slot()
+        self.emit(f'call void @dv_deref_value(ptr {deref_slot}, ptr {obj_slot})')
+        obj_slot = deref_slot
 
         # 解析 start/stop（默认 start=0, stop=len）
         start_i64 = '0'
@@ -10732,6 +10768,9 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self._current_func = f'{class_name}.{method_def.name}'
         self._current_func_params = {}
         self._local_vars.clear()
+        # T-1036：方法形参写回元数据按方法重置，避免沿用上一个函数/段的状态
+        self._seg_param_writeback = []
+        self._seg_num_args_reg = None
         # R125-A2：类实例跟踪随函数/段重置，防跨段同名变量误判
         self._instance_classes.clear()
         self._var_class_values.clear()
@@ -10862,6 +10901,22 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 self.emit(f'br label %{end_lab}')
                 self.emit(f'{end_lab}:')
 
+        # T-1036：与普通段落 T7B 同口径，登记方法形参出口写回 %args[i]——
+        # 方法形参此前没有写回，导致 `errs.追加(...)` 这类经形参的容器原地修改
+        # 只改到形参壳（list_size/list_data 副本），调用方变量始终看不到，
+        # 模式校验器的错误列表恒为空 → 校验全部误判通过。
+        rebound = self._collect_rebound_names(getattr(method_def, 'body', []) or [])
+        self._seg_param_writeback = []
+        if 绑定参数:
+            self._seg_num_args_reg = num_args_sext
+            for i, param in enumerate(绑定参数):
+                pname = param.name if hasattr(param, 'name') else str(param)
+                if pname in rebound:
+                    continue
+                slot = self._local_vars.get(pname)
+                if slot is not None:
+                    self._seg_param_writeback.append((i, slot))
+
         for stmt in (getattr(method_def, 'body', []) or []):
             self._gen_statement(stmt)
 
@@ -10875,6 +10930,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                     self_dv = self.new_register()
                     self.emit(f'{self_dv} = load {LIGHTVALUE_STRUCT}, ptr {self_var_slot}')
                     self.emit(f'store {LIGHTVALUE_STRUCT} {self_dv}, ptr %self')
+            # T-1036：隐式结尾同样把形参写回 %args[i]（与普通段落同口径）
+            self._emit_param_writeback()
             self.emit(f'call void @dv_null(ptr %result)')
             self._emit_epilogue_release()   # R161-B（L-217，V2 epilogue）
             self.emit('ret void')
@@ -10886,6 +10943,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self._current_class = None
         self._current_method_type = None
         self._current_seg_param_names = prev_param_names
+        self._seg_param_writeback = []
+        self._seg_num_args_reg = None
         # 结束函数调试作用域
         self._end_debug_function()
 
