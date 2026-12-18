@@ -295,9 +295,19 @@ def test_structure_codegen_and_runtime_contract():
     assert "abort" not in fn
     finder = rt.split("static int64_t dv_take_optional_dict_find", 1)[1].split("\n}\n", 1)[0]
     assert "sk->type != 3" in finder and "sk->type == 1 && sk->i64 == key->i64" in finder
-    # 新增测试文件本身保持 LF（仓库 core.autocrlf 在 Windows 检出时会把已跟踪
-    # 的 .py/.c 转成 CRLF，提交进 git 索引仍为 LF，故不校验工作区两文件行尾）。
-    assert b"\r\n" not in Path(__file__).read_bytes()
+    # 新增测试文件在仓库内保持 LF。仓库 core.autocrlf=true 会把已跟踪 .py/.c
+    # 在 Windows 工作区检出成 CRLF（git 索引 blob 仍为 LF），故工作区带 CRLF 时
+    # 改按 HEAD blob 判定，避免把平台检出行为判红。
+    raw = Path(__file__).read_bytes()
+    if b"\r\n" in raw:
+        import subprocess
+        root = Path(__file__).resolve().parents[2]
+        rel = Path(__file__).resolve().relative_to(root).as_posix()
+        blob = subprocess.run(["git", "-C", str(root), "show", "HEAD:" + rel],
+                              capture_output=True).stdout
+        assert blob and b"\r\n" not in blob, "仓库 blob 应为 LF 行尾"
+    else:
+        assert b"\r\n" not in raw
 
 
 def test_take_optional_native_dual_track_and_python_builtins(ascii_tmp):
