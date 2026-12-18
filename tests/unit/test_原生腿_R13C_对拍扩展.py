@@ -197,8 +197,8 @@ def test_填充四件套():
                 _S.居中填充("7", 4, "*"), _S.零填充("42", 5)])
 
 
-@pytest.mark.xfail(reason="R13C 发现：重复字符串 的 `文本 乘以 次数` 在类型未知侧失效"
-                          "（dv_mul 对 str 返 0），T5C-01 同族，登记不修", strict=True)
+@pytest.mark.xfail(reason="L-264（原 R13C 发现）：重复字符串 的 `文本 乘以 次数` 在类型未知侧"
+                          "失效（dv_mul 对 str 返 0），T5C-01 同族；到期 2027-03-31", strict=True)
 def test_重复字符串():
     code = (
         '从 字符串工具 导入 重复字符串\n'
@@ -273,8 +273,8 @@ def test_字符串对齐():
                 _S.字符串对齐("hi", 5, "right")])
 
 
-@pytest.mark.xfail(reason="R13C 发现：字符串对齐 center 分支返回截断（右侧缺失），登记不修",
-                   strict=True)
+@pytest.mark.xfail(reason="L-265（原 R13C 发现）：字符串对齐 center 分支返回截断（右侧缺失）"
+                          "；到期 2027-03-31", strict=True)
 def test_字符串对齐_center():
     code = (
         '从 字符串工具 导入 字符串对齐\n'

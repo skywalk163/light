@@ -594,6 +594,138 @@ def _type_findings(tokens, source, starts, tables: _Tables,
 
 
 # --------------------------------------------------------------------------- #
+# T-0853：`印` 主形式的「静态可判、运行期必炸」诊断（L4004–L4006）
+# --------------------------------------------------------------------------- #
+# 为什么单开一段而不并进 StrictFinding：
+#   * StrictFinding 的 kind 受 KINDS 白名单约束，且 D2xx 段位是 **warning**
+#     （「非规范写法，不影响退出码」）；下面三种写法不是风格问题，是编译期
+#     就该拦住的真错误，必须 error 级、必须让 `ai check` 的 ok 变 false。
+#   * 判据只用 token 流，不做语法分析：`印` 后面紧跟什么符号就是什么形态，
+#     误报面小（全仓 *.light 里 `印 [` / 裸 `印` 均 0 命中）。
+# 背景：T-0850 把 `印` 登记成 print 的 L0 规范主形式后，`印 值[0]` 这类
+# 「单字 + 空格 + 表达式」写法才跑通；但 `印 [..]` 走的是另一条分支（词法把
+# `[` 当成对 `印` 的下标），运行期报 `name '印' is not defined`，而 `ai check`
+# 当时全绿——本段就是补这个洞。
+
+#: 主形式与其别名。别名 `打印` 与 `印` 是同一语义（1067 处存量用法），
+#: 三种错形态一样跑不通，因此一并诊断，不单列。
+_PRINT_FORM_NAMES = ("印", "打印")
+
+#: 三种形态 → (码, 一句话消息, 修复建议)。消息与 registry.py 的 DiagnosticSpec
+#: 保持同一句话（两处都是人读的「为什么错」，改一处必须改另一处）。
+_PRINT_FORM_CODES = {
+    "LBRACKET": (
+        "L4004",
+        "印 后面紧跟 [：被解析成下标/列表字面量，运行期报 name '印' 未定义",
+        "要打印列表/字典字面量请把整体放进调用括号：`印([1, 2])`；"
+        "要打印某一项请先取值再印：`设 首项 为 列表获取(值, 0)` + `印(首项)`",
+    ),
+    "CALL_LBRACKET": (
+        "L4005",
+        "印(...) 的返回值再取下标：印 没有返回值，运行期报 NoneType 不可下标",
+        "把下标挪进括号里（`印(值[0])`），或先 `设 首项 为 值[0]` 再 `印(首项)`",
+    ),
+    "BARE": (
+        "L4006",
+        "印 缺参数：单独一个 印 不是表达式，运行期报 name '印' 未定义",
+        "印 是调用形式的内置：写 `印(值)`；要空行留白请直接空行",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class PrintFormFinding:
+    """一条 `印` 形态的 error 级诊断（比 StrictFinding 多一个真码）。"""
+
+    code: str
+    line: int
+    column: int
+    end_column: int
+    message: str
+    hint: str
+
+    def __post_init__(self) -> None:
+        if self.line < 1 or self.column < 1:
+            raise ValueError("位置从 1 起：line / column 必须 >= 1")
+        if self.end_column < self.column:
+            raise ValueError("end_column 是开区间右端，必须 >= column")
+
+    def to_dict(self) -> dict:
+        return {
+            "code": self.code,
+            "line": self.line,
+            "column": self.column,
+            "end_column": self.end_column,
+            "message": self.message,
+            "hint": self.hint,
+        }
+
+
+def _skip_parens(tokens: Sequence, open_index: int) -> int:
+    """`tokens[open_index]` 是 ``(``：返回配对的 ``)`` 下标；不配对返回 -1。"""
+    depth = 0
+    for index in range(open_index, len(tokens)):
+        name = _type_name(tokens[index])
+        if name in ("LPAREN", "LBRACKET"):
+            depth += 1
+        elif name in ("RPAREN", "RBRACKET"):
+            depth -= 1
+            if depth == 0:
+                return index if name == "RPAREN" else -1
+    return -1
+
+
+def _print_form_findings(tokens, source, starts) -> List[PrintFormFinding]:
+    """扫 ``印`` / ``打印`` 的三种错形态；合法形态一概不报。"""
+    out: List[PrintFormFinding] = []
+    total = len(tokens)
+    for index, token in enumerate(tokens):
+        if _type_name(token) != "KEYWORD" or _token_text(token) not in _PRINT_FORM_NAMES:
+            continue
+        actual = _text_at(source, starts, token.line, token.col, len(_token_text(token)))
+        if not actual:
+            continue  # 词法层重映射过，位置不可信：宁可漏报也不误报
+        nxt = tokens[index + 1] if index + 1 < total else None
+        nxt_name = _type_name(nxt) if nxt is not None else "EOF"
+        shape = None
+        if nxt_name == "LBRACKET":
+            shape = "LBRACKET"
+        elif nxt_name == "LPAREN":
+            close = _skip_parens(tokens, index + 1)
+            after = tokens[close + 1] if close >= 0 and close + 1 < total else None
+            if after is not None and _type_name(after) == "LBRACKET":
+                shape = "CALL_LBRACKET"
+        elif nxt_name in ("NEWLINE", "EOF"):
+            shape = "BARE"
+        if shape is None:
+            continue
+        code, message, hint = _PRINT_FORM_CODES[shape]
+        out.append(PrintFormFinding(
+            code=code,
+            line=token.line,
+            column=token.col,
+            end_column=token.col + len(actual),
+            message=message,
+            hint=hint,
+        ))
+    return out
+
+
+def check_print_forms(source: str) -> List[PrintFormFinding]:
+    """只跑 `印` 形态诊断（`ai check` 用；分词失败时抛 :class:`StrictError`）。"""
+    if not isinstance(source, str):
+        raise TypeError("source 必须是 str")
+    Lexer, LexerError, _unused = _import_lexer()
+    try:
+        tokens = Lexer().tokenize(source)
+    except LexerError as exc:
+        raise StrictError(
+            f"源码无法分词（行{getattr(exc, 'line', '?')} 列{getattr(exc, 'col', '?')}）：{exc}"
+        ) from exc
+    return _print_form_findings(tokens, source, _line_starts(source))
+
+
+# --------------------------------------------------------------------------- #
 # 对外入口
 # --------------------------------------------------------------------------- #
 

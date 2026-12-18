@@ -1,0 +1,15 @@
+{
+  "name": "数学统计",
+  "version": "0.1.0",
+  "description": "均值、中位数、方差、分位数、相关性与回归",
+  "author": "光明团队",
+  "category": "数学计算",
+  "keywords": [
+    "数学",
+    "统计",
+    "均值"
+  ],
+  "dependencies": [],
+  "implementation": "stdlib/数学统计.light",
+  "entry": "主.light"
+}

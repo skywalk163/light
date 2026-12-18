@@ -83,6 +83,11 @@ docs/generated/
 
 # 本地注册表数据
 registry/
+# T-0856：`registry/registry.json` 是随仓发布的包清单（已跟踪），不能整目录忽略；
+# 否则 `git add -A -- registry/registry.json` 会按「路径被忽略」失败（已跟踪文件同样中招）。
+!registry/
+registry/*
+!registry/registry.json
 
 # 崩溃报告
 nuitka-crash-report.xml
@@ -465,3 +470,7 @@ _recover/
 # 默认映射表是**代码配置**而非数据产物，上面第 46 行 *.json 会把它吃掉；
 # 漏掉则 CI 上 load_map() 找不到默认表直接红（与 tools/ci/*_baseline.json 同型坑）。
 !src/smart_primitives_map.json
+
+# T-0855 包安装安全：安装目录已迁到 ~/.light/packages，此条是兼容期护栏
+# 旧 `light install` 会把包解到 contrib/installed（源码树内），装包即污染工作树。
+contrib/installed/

@@ -7,6 +7,7 @@
 
 import sys
 import os
+import re
 import json
 import asyncio
 from typing import Dict, List, Optional, Any
@@ -615,6 +616,8 @@ class LightLanguageServer:
             'documentFormattingProvider': True,
             'documentRangeFormattingProvider': True,
             'renameProvider': True,
+            # T-0858：补 prepareRename，编辑器按下重命名前先确认「能不能改、改的是什么」
+            'prepareRenameProvider': True,
             'signatureHelpProvider': {
                 'triggerCharacters': ['(', '（', ',']
             },
@@ -685,6 +688,7 @@ class LightLanguageServer:
             'textDocument/formatting': self._handle_formatting,
             'textDocument/rangeFormatting': self._handle_range_formatting,
             'textDocument/rename': self._handle_rename,
+            'textDocument/prepareRename': self._handle_prepare_rename,
             'textDocument/signatureHelp': self._handle_signature_help,
             'textDocument/semanticTokens/full': self._handle_semantic_tokens_full,
             'textDocument/codeAction': self._handle_code_action,
@@ -2080,12 +2084,310 @@ class LightLanguageServer:
         uri = params.get('textDocument', {}).get('uri', '')
         return self.doc_manager.symbols.get(uri, [])
     
-    def _handle_references(self, params: Dict) -> List[Dict]:
-        """处理查找引用请求
+    # ------------------------------------------------------------------
+    # T-0858：缩进作用域模型（rename / references 共用）
+    #
+    # 光明是缩进分块语言：`段/类/如果/当/遍历/试/配/...` 的块体比块头缩进更深。
+    # 旧实现用「全文档裸词替换」，会把 a.light 的局部变量改坏 b.light 的同名变量。
+    # 这里做一个轻量符号表：块头开子作用域，`设/定` 在所属作用域声明名字，
+    # 参数在块体作用域声明；解析时从光标所在的最内层作用域向外找声明。
+    # ------------------------------------------------------------------
 
-        只返回代码区（字符串/注释除外）的完整词出现；`context.includeDeclaration`
-        为 False 时剔除定义处那一处出现。
+    _SCOPE_OPENERS = {
+        '段落', '段', '类', '方法', '属性', '接口', '如果', '若', '当',
+        '遍历', '遍', '尝试', '试', '捕获', '捕', '匹配', '配', '情况',
+        '否则', '否', '最终', '终', '构造', '同步', '异步', '使用',
+    }
+    _DECL_KEYWORDS = {'设', '定'}
+    _NAME_DECL_KEYWORDS = {'段', '段落', '类', '接口', '属性', '方法'}
+
+    @staticmethod
+    def _indent_of(raw: str) -> int:
+        expanded = raw.expandtabs(4)
+        return len(expanded) - len(expanded.lstrip(' '))
+
+    def _keyword_of(self, stripped: str) -> str:
+        """取行首关键字（去掉结尾的冒号/逗号）"""
+        token = stripped.split()[0]
+        return token.rstrip('：:，,。.')
+
+    def _is_block_header(self, stripped: str) -> bool:
+        return self._keyword_of(stripped) in self._SCOPE_OPENERS
+
+    def _line_decls(self, stripped: str):
+        """返回该行在当前作用域声明的名字列表（不含参数）"""
+        names = []
+        keyword = self._keyword_of(stripped)
+        if keyword in self._DECL_KEYWORDS:
+            parts = stripped[len(keyword):].strip()
+            for chunk in parts.replace('，', ',').split(','):
+                words = chunk.strip().split()
+                if words:
+                    candidate = words[0].rstrip('：:')
+                    if self._is_valid_identifier(candidate):
+                        names.append(candidate)
+        elif keyword in self._NAME_DECL_KEYWORDS:
+            parts = stripped[len(keyword):].strip()
+            head = re.split(r'[（(：:\s]', parts, maxsplit=1)[0]
+            if head and self._is_valid_identifier(head):
+                names.append(head)
+        return names
+
+    def _line_params(self, stripped: str):
+        """块头声明的参数名（`段 f(甲, 乙)` / `段 f 接收 甲 乙:` 两种写法）"""
+        names = []
+        raw = stripped.rstrip('：:。. ')
+        if '(' in raw or '（' in raw:
+            body = re.split(r'[（(]', raw, 1)[1]
+            body = re.split(r'[）)]', body, maxsplit=1)[0]
+            tokens = [t.strip() for t in re.split(r'[,，]', body) if t.strip()]
+            for token in tokens:
+                name = token.split('=')[0].strip().split()[0] if token else ''
+                if name and self._is_valid_identifier(name):
+                    names.append(name)
+        elif '接收' in raw:
+            body = raw.split('接收', 1)[1]
+            for token in re.split(r'[，,\s]+', body):
+                name = token.split('=')[0].strip()
+                if name and self._is_valid_identifier(name):
+                    names.append(name)
+        return names
+
+    def _build_scope(self, doc) -> Dict:
+        """按缩进构造作用域树；返回根作用域。"""
+        lines = doc.lines
+        total = len(lines)
+        root = {'indent': -1, 'start': 0, 'end': max(total - 1, 0),
+                'decls': {}, 'children': [], 'parent': None, 'header_line': -1}
+        stack = [root]
+        for idx, raw in enumerate(lines):
+            stripped = raw.strip()
+            if not stripped or stripped.startswith('#'):
+                continue
+            indent = self._indent_of(raw)
+            while len(stack) > 1 and indent <= stack[-1]['indent']:
+                stack.pop()['end'] = idx - 1
+            scope = stack[-1]
+            for name in self._line_decls(stripped):
+                scope['decls'].setdefault(name, []).append(idx)
+            if self._is_block_header(stripped):
+                child = {'indent': indent, 'start': idx + 1, 'end': total - 1,
+                         'decls': {}, 'children': [], 'parent': scope,
+                         'header_line': idx}
+                for name in self._line_params(stripped):
+                    child['decls'].setdefault(name, []).append(idx)
+                scope['children'].append(child)
+                stack.append(child)
+        for scope in stack[1:]:
+            scope['end'] = total - 1
+        return root
+
+    def _line_scope_map(self, root: Dict, total: int) -> Dict[int, Dict]:
+        """每行所属的最内层作用域（子作用域覆盖父作用域）"""
+        mapping = {}
+
+        def walk(scope):
+            last = min(scope['end'], total - 1)
+            for i in range(scope['start'], last + 1):
+                mapping[i] = scope
+            for child in scope['children']:
+                walk(child)
+
+        walk(root)
+        return mapping
+
+    def _scope_at(self, mapping: Dict[int, Dict], root: Dict, line: int) -> Dict:
+        return mapping.get(line, root)
+
+    def _resolve_scope(self, mapping, root, name, line) -> Optional[Dict]:
+        """从光标所在作用域向外找 name 的声明作用域；找不到返回 None。"""
+        scope = self._scope_at(mapping, root, line)
+        while scope is not None:
+            if name in scope['decls']:
+                return scope
+            scope = scope['parent']
+        return None
+
+    def _scope_occurrences(self, uri: str, word: str, mapping, scope: Dict) -> List[Dict]:
+        """作用域内的完整词出现；子作用域若重新声明同名则整块跳过（影子变量）"""
+        doc = self.doc_manager.get_document(uri)
+        if not doc or not word:
+            return []
+        results = []
+
+        def collect(current):
+            for i in range(current['start'], min(current['end'], len(doc.lines) - 1) + 1):
+                if mapping.get(i) is not current:
+                    continue
+                results.extend(self._line_word_occurrences(doc.lines[i], i, word))
+            for child in current['children']:
+                if word in child['decls'] and child is not scope:
+                    continue
+                collect(child)
+
+        collect(scope)
+        return results
+
+    def _line_word_occurrences(self, line_text: str, line: int, word: str) -> List[Dict]:
+        """单行内代码区的完整词出现（复用 _name_occurrences 的词边界规则）"""
+        results = []
+        mask = self._code_mask(line_text)
+        pos = 0
+        while True:
+            idx = line_text.find(word, pos)
+            if idx == -1:
+                break
+            pos = idx + len(word)
+            end = idx + len(word)
+            if not all(mask[idx:end]):
+                continue
+            before_ok = idx == 0 or not (
+                line_text[idx - 1].isalnum() or '\u4e00' <= line_text[idx - 1] <= '\u9fff'
+                or line_text[idx - 1] == '_'
+            )
+            after_ok = end >= len(line_text) or not (
+                line_text[end].isalnum() or '\u4e00' <= line_text[end] <= '\u9fff'
+                or line_text[end] == '_'
+            )
+            if before_ok and after_ok:
+                results.append({'range': {
+                    'start': {'line': line, 'character': idx},
+                    'end': {'line': line, 'character': end}
+                }})
+        return results
+
+    @staticmethod
+    def _module_name_of(uri: str) -> str:
+        """uri → 模块名（`file:///x/网络工具.light` → `网络工具`）"""
+        path = uri[7:] if uri.startswith('file://') else uri
+        name = path.rsplit('/', 1)[-1].rsplit('\\', 1)[-1]
+        for ext in ('.light', '.段光', '.lg'):
+            if name.endswith(ext):
+                name = name[:-len(ext)]
+                break
+        return name
+
+    def _doc_imports(self, doc) -> List[tuple]:
+        """解析 `从 模块 导入 甲 乙。` → [(模块名, [名字...])]"""
+        imports = []
+        for line in doc.lines:
+            match = re.match(r'^\s*从\s*([^\s，,。]+)\s*导入\s*(.+?)\s*$', line)
+            if not match:
+                continue
+            module = match.group(1).strip()
+            names = [t.strip('。.').strip()
+                     for t in re.split(r'[\s,，、]+', match.group(2)) if t.strip('。.').strip()]
+            imports.append((module, names))
+        return imports
+
+    def _importers_of(self, module: str, name: str) -> List[str]:
+        """哪些已打开文档从 module 导入了 name"""
+        found = []
+        for uri, doc in self.doc_manager.documents.items():
+            for mod, names in self._doc_imports(doc):
+                if (mod == module or mod.rsplit('/', 1)[-1] == module) and \
+                        (name in names or '*' in names or '全部' in names):
+                    found.append(uri)
+                    break
+        return found
+
+    def _scope_model(self, uri: str):
+        """(作用域树, 行→作用域映射)；文档不存在返回 (None, None)"""
+        doc = self.doc_manager.get_document(uri)
+        if doc is None:
+            return None, None
+        root = self._build_scope(doc)
+        return root, self._line_scope_map(root, len(doc.lines))
+
+    def _symbol_target(self, uri: str, line: int, word: str) -> Dict:
+        """解析光标处符号。
+
+        kind:
+          bound    —— 本文件内找到声明（binding = 声明所在作用域）
+          imported —— 本文件没声明，但 `从 X 导入` 了它，且 X 已打开（binding = X 的模块作用域）
+          unbound  —— 找不到声明（内置名/未知符号）：保守处理，只动当前文件
         """
+        root, mapping = self._scope_model(uri)
+        if root is None:
+            return {'kind': 'unbound', 'doc_uri': uri, 'binding': None,
+                    'root': None, 'mapping': None}
+        binding = self._resolve_scope(mapping, root, word, line)
+        if binding is not None:
+            return {'kind': 'bound', 'doc_uri': uri, 'binding': binding,
+                    'root': root, 'mapping': mapping}
+
+        doc = self.doc_manager.get_document(uri)
+        for mod, names in self._doc_imports(doc):
+            if word not in names and '*' not in names and '全部' not in names:
+                continue
+            for other_uri in self.doc_manager.documents:
+                if other_uri == uri or self._module_name_of(other_uri) != mod:
+                    continue
+                other_root, other_map = self._scope_model(other_uri)
+                if other_root is not None and word in other_root['decls']:
+                    return {'kind': 'imported', 'doc_uri': other_uri,
+                            'binding': other_root,
+                            'root': other_root, 'mapping': other_map}
+        return {'kind': 'unbound', 'doc_uri': uri, 'binding': None,
+                'root': root, 'mapping': mapping}
+
+    def _declares_anywhere(self, root: Dict, name: str) -> bool:
+        """该作用域树里是否在任何层级声明过 name"""
+        if name in root['decls']:
+            return True
+        return any(self._declares_anywhere(child, name) for child in root['children'])
+
+    def _rename_pairs(self, target: Dict, word: str) -> List[tuple]:
+        """重命名的影响面：[(uri, 作用域, 行→作用域映射)]（同一份作用域模型的引用，
+        映射与作用域必须来自同一次构造，否则身份比较会全部落空）。
+
+        - 局部/模块级 bound：本文件对应作用域；
+        - 模块级 bound：再加「从本模块导入了这个名字」的文件（未导入的同名符号不跨文件）；
+        - imported：导出方模块作用域 + 所有导入方；
+        - unbound：只动当前文件（保守，绝不波及其他文件）。
+        """
+        uri = target['doc_uri']
+        if target['kind'] == 'unbound' or target['binding'] is None:
+            if target['root'] is None:
+                return []
+            return [(uri, target['root'], target['mapping'])]
+
+        scope = target['binding']
+        pairs = [(uri, scope, target['mapping'])]
+        if scope['parent'] is None:  # 模块级：跨文件只对被导入的符号生效
+            module = self._module_name_of(uri)
+            covered = {uri}
+            for imp_uri in self._importers_of(module, word):
+                if imp_uri in covered:
+                    continue
+                imp_root, imp_map = self._scope_model(imp_uri)
+                if imp_root is not None:
+                    pairs.append((imp_uri, imp_root, imp_map))
+                    covered.add(imp_uri)
+            # 兼容 R140：别处「只引用、从不声明」这个名字时，它是同一个全局名（不是同名局部
+            # 变量），一并改；只要对方在任意层级声明过同名符号，就绝不跨文件。
+            for other_uri in self.doc_manager.documents:
+                if other_uri in covered:
+                    continue
+                other_root, other_map = self._scope_model(other_uri)
+                if other_root is None or self._declares_anywhere(other_root, word):
+                    continue
+                if self._scope_occurrences(other_uri, word, other_map, other_root):
+                    pairs.append((other_uri, other_root, other_map))
+                    covered.add(other_uri)
+        return pairs
+
+    def _occurrences_for_pairs(self, pairs: List[tuple], word: str) -> Dict[str, List[Dict]]:
+        changes = {}
+        for uri, scope, mapping in pairs:
+            if mapping is None:
+                continue
+            occurrences = self._scope_occurrences(uri, word, mapping, scope)
+            if occurrences:
+                changes[uri] = occurrences
+        return changes
+
+    def _handle_references(self, params: Dict) -> List[Dict]:
         uri = params.get('textDocument', {}).get('uri', '')
         doc = self.doc_manager.get_document(uri)
         if not doc:
@@ -2122,11 +2424,15 @@ class LightLanguageServer:
             }
 
         references = []
-        for doc_uri in self.doc_manager.documents:
-            for occ in self._name_occurrences(doc_uri, word):
+        # T-0858：先解析符号作用域，只收本文件作用域内 + 有导入关系的文件，
+        # 不再把无关文件里的同名变量算成引用。
+        target = self._symbol_target(uri, raw_line, word)
+        pairs = self._rename_pairs(target, word)
+        for doc_uri, scope, mapping in pairs:
+            for occ in self._scope_occurrences(doc_uri, word, mapping, scope):
                 rng = occ['range']
                 if (not include_decl and declaration is not None
-                        and rng == declaration):
+                        and doc_uri == uri and rng == declaration):
                     continue
                 references.append({'uri': doc_uri, 'range': rng})
         return references
@@ -2367,6 +2673,7 @@ class LightLanguageServer:
         """处理重命名请求
 
         - 只替换代码区（不含字符串字面量与注释）中的完整词
+        - 作用域感知：局部变量只改自己的作用域；跨文件只改「被导入」的符号
         - 新名需满足标识符规则，且不得与当前作用域内已有定义冲突
         - 冲突或非法返回 {'error': ...}（LSP 允许 ResponseError 形态）
         """
@@ -2380,7 +2687,14 @@ class LightLanguageServer:
         line = position.get('line', 0)
         character = position.get('character', 0)
 
-        old_name, _, _ = self._word_at(doc.get_line(line), character)
+        line_text = doc.get_line(line)
+        mask = self._code_mask(line_text)
+        char = min(max(character, 0), max(len(line_text) - 1, 0))
+        if line_text and not mask[char]:
+            # 光标落在字符串/注释里：不产生编辑（旧行为保留，但不再倒推落点改别处）
+            return None
+
+        old_name, _, _ = self._word_at(line_text, char)
         if not old_name or not new_name:
             return None
 
@@ -2397,20 +2711,51 @@ class LightLanguageServer:
                     'message': f'{new_name!r} 与已有名称冲突：{conflicts[0]}'
                 }}
 
-        changes = {}
-        for doc_uri in self.doc_manager.documents:
-            occurrences = self._name_occurrences(doc_uri, old_name)
-            if not occurrences:
-                continue
-            changes[doc_uri] = [{
-                'range': occ['range'],
-                'newText': new_name
-            } for occ in occurrences]
+        # T-0858：作用域感知。旧实现遍历所有已打开文档做裸词替换，
+        # 会把 b.light 里同名的独立局部变量一起改坏。
+        target = self._symbol_target(uri, line, old_name)
+        pairs = self._rename_pairs(target, old_name)
+        occurrences_by_uri = self._occurrences_for_pairs(pairs, old_name)
 
+        changes = {
+            doc_uri: [{'range': occ['range'], 'newText': new_name} for occ in occurrences]
+            for doc_uri, occurrences in occurrences_by_uri.items()
+        }
         if not changes:
             return None
 
         return {'changes': changes}
+
+    def _handle_prepare_rename(self, params: Dict) -> Optional[Dict]:
+        """处理 prepareRename 请求（LSP 3.x：按下重命名前先问「能不能改」）
+
+        返回 {range, placeholder} 表示可改；字符串/注释或非法标识符返回 error。
+        """
+        uri = params.get('textDocument', {}).get('uri', '')
+        doc = self.doc_manager.get_document(uri)
+        if not doc:
+            return None
+
+        position = params.get('position', {})
+        line = position.get('line', 0)
+        character = position.get('character', 0)
+        line_text = doc.get_line(line)
+        mask = self._code_mask(line_text)
+        char = min(max(character, 0), max(len(line_text) - 1, 0))
+        if line_text and not mask[char]:
+            return {'error': {'code': -32602,
+                              'message': '光标位于字符串或注释，不能重命名'}}
+
+        word, ws, we = self._word_at(line_text, char)
+        if not word or not self._is_valid_identifier(word):
+            return {'error': {'code': -32602,
+                              'message': f'光标处不是可重命名的标识符：{word!r}'}}
+
+        return {
+            'range': {'start': {'line': line, 'character': ws},
+                      'end': {'line': line, 'character': we}},
+            'placeholder': word,
+        }
 
     @staticmethod
     def _is_valid_identifier(name: str) -> bool:

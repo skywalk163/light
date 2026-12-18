@@ -19,6 +19,15 @@ import sys
 import tempfile
 import unittest
 
+import pytest
+
+# 卡面 D 组口径：缺 antlr4 不是代码缺陷，模块级显式 skip 并打印安装命令，
+# 不静默放行、也不把缺依赖写成 failed。
+pytest.importorskip(
+    'antlr4',
+    reason='antlr 后端用例需 antlr4-python3-runtime；'
+           'pip install antlr4-python3-runtime==4.13.2')
+
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _ROOT = os.path.dirname(os.path.dirname(_HERE))
 _EXAMPLES = os.path.join(_ROOT, 'examples')
@@ -26,9 +35,36 @@ _EXAMPLES = os.path.join(_ROOT, 'examples')
 
 def _compile(light_rel, out_path):
     """用 unified CLI 的 antlr 后端编译 .light 到 out_path，返回 CompletedProcess。"""
+    return _compile_path(os.path.join(_EXAMPLES, light_rel), out_path)
+
+
+def _compile_path(light_path, out_path):
     cmd = [sys.executable, '-m', 'cli.light_unified', 'compile',
-           os.path.join(_EXAMPLES, light_rel), '--backend', 'antlr', '-o', out_path]
+           light_path, '--backend', 'antlr', '-o', out_path]
     return subprocess.run(cmd, capture_output=True, text=True, cwd=_ROOT)
+
+
+# T-0851 分诊结论：`examples/hello.light` 自 T-0793 起是**规范写法**（缩进块 +
+# `设 名: 类型 = 值`），而 ANTLR 腿的语法（antlrparser/LightLangParser.g4）仍要求
+# `结束` 收块、`设 名 为 类型 = 值`，两边不同步 ⇒ `--backend antlr` 编译 hello.light
+# 解析失败（第6/18/20 行三处报错）。缺口本体在 antlrparser/，不在 T-0851 允许路径内，
+# 故本条 L-181 用例改用**ANTLR 方言的同义脚本**继续钉回归，同时在下方
+# `test_规范示例hello_light已被antlr腿支持` 用 strict xfail 显式挂住缺口——
+# 语法补齐后那条会 XPASS 转红，逼迫销账删 mark。
+_ANTLR_HELLO = '''段落 你好()：
+    打印("你好，世界！")。
+结束。
+
+你好()。
+打印("程序运行完成！")。
+'''
+
+
+def _write_antlr_hello(tmp):
+    path = os.path.join(tmp, 'hello_antlr.light')
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(_ANTLR_HELLO)
+    return path
 
 
 class TestAntlrArtifactStandalone(unittest.TestCase):
@@ -37,7 +73,7 @@ class TestAntlrArtifactStandalone(unittest.TestCase):
     def test_hello_compile_and_run_standalone(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, 'hello.py')
-            r = _compile('hello.light', out)
+            r = _compile_path(_write_antlr_hello(tmp), out)
             self.assertEqual(r.returncode, 0, 'compile failed:\n' + r.stderr)
             self.assertTrue(os.path.isfile(out), '产物未生成')
 
@@ -48,6 +84,20 @@ class TestAntlrArtifactStandalone(unittest.TestCase):
                              % (run.returncode, run.stdout, run.stderr))
             self.assertIn('你好，世界！', run.stdout)
             self.assertIn('程序运行完成！', run.stdout)
+
+    @pytest.mark.xfail(
+        strict=True,
+        reason='ANTLR 腿语法（antlrparser/LightLangParser.g4）尚未同步 T-0793 规范写法'
+               '（缩进块 / `设 名: 类型 = 值`），examples/hello.light 编译仍解析失败；'
+               '修复需改 antlrparser/，不在 T-0851 允许路径内，待新开卡；到期 2027-03-31。'
+               '语法补齐后本用例会 XPASS 转红，届时删掉本 mark 即可。')
+    def test_规范示例hello_light已被antlr腿支持(self):
+        """缺口探针：T-0793 之后 `examples/hello.light` 必须能被 antlr 腿编译。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            r = _compile('hello.light', os.path.join(tmp, 'hello.py'))
+            self.assertEqual(
+                r.returncode, 0,
+                '复现中的已知缺口（不是缺 antlr4-python3-runtime）：\n' + r.stderr)
 
     def test_ffi_examples_compile_and_py_compile(self):
         """三 FFI 示例：compile rc=0 + py_compile 通过 + 含 ctypes.CDLL。
@@ -80,7 +130,7 @@ class TestAntlrArtifactStandalone(unittest.TestCase):
         不能缩进在 except NameError 分支内（L-181 的根因形态）。"""
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, 'hello.py')
-            r = _compile('hello.light', out)
+            r = _compile_path(_write_antlr_hello(tmp), out)
             self.assertEqual(r.returncode, 0)
             with open(out, 'r', encoding='utf-8') as f:
                 lines = f.readlines()

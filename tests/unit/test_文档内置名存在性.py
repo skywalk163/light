@@ -169,7 +169,9 @@ def test_doc_table_parsed():
     """
     names = doc_builtin_names()
     assert names, '文档 §三 表一个名字都没解析出来'
-    for must in ('打印', '是空', '皆空', '转字符串', '列表创建'):
+    # T-0793：文档 §三 已把 `打印` 改成 L0 规范主形式 `印`（`打印` 仍是别名，
+    # 但不再是文档教学表里的主名）。这里取 `印` 作结构信号。
+    for must in ('印', '是空', '皆空', '转字符串', '列表创建'):
         assert must in names, f'文档表里应含 `{must}`，实际没取到（表结构可能变了）'
     assert len(names) == len(set(names)), f'解析出重复名字：{names}'
     for nm in names:

@@ -1,0 +1,15 @@
+{
+  "name": "中国传统节日",
+  "version": "0.1.0",
+  "description": "传统节日日期查询与倒计时",
+  "author": "光明团队",
+  "category": "日期时间",
+  "keywords": [
+    "节日",
+    "传统",
+    "日期"
+  ],
+  "dependencies": [],
+  "implementation": "stdlib/中国传统节日.light",
+  "entry": "主.light"
+}

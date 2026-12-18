@@ -6,12 +6,12 @@
   "generated_from": {
     "说明": "按文件内容取 sha256[:16]；不存 commit，合并后内容不变则 --check 仍绿",
     "文件": {
-      "src/keywords.py": "897deee0b468ad5a",
-      "src/lexer.py": "f69d1435607f2870",
-      "src/code_generator.py": "b7118ebe9640acb7",
+      "src/keywords.py": "dd008958b252cd35",
+      "src/lexer.py": "dd585480fb3624ce",
+      "src/code_generator.py": "1547856050d77c84",
       "src/version.py": "b0a181aea378cd39",
-      "src/diagnostics/registry.py": "d17ce47a4cb26169",
-      "docs/language/l0-core.md": "1926890baf209e7f",
+      "src/diagnostics/registry.py": "1c543b1a07563fd5",
+      "docs/language/l0-core.md": "8fef74299911f0ee",
       "docs/language/keywords.md": "b733e94dec5a570c",
       "docs/language/l1-l2-style.md": "411f303cc6b613a6",
       "docs/language/operators.md": "0786f281223896d2",
@@ -259,9 +259,9 @@
     {
       "字": "印",
       "作用": "print",
-      "类别": "L0 规范条目",
-      "是否可作标识符": true,
-      "来源": "docs/language/l0-core.md",
+      "类别": "运算符动词",
+      "是否可作标识符": false,
+      "来源": "docs/language/l0-core.md；src/keywords.py:VERB_ARITY",
       "层级": "L0",
       "范式": "C",
       "备注": "范式 C：词法层发 IDENTIFIER，调用点由 code_generator.builtin_map 映射",
@@ -21821,6 +21821,30 @@
     {
       "code": "L4003",
       "title": "未分类错误（兜底）",
+      "stage": "运行",
+      "severity": "error",
+      "provisional": false,
+      "source": "src/diagnostics/registry.py"
+    },
+    {
+      "code": "L4004",
+      "title": "印 后面紧跟 [：被解析成下标/列表字面量，运行期报 name '印' 未定义",
+      "stage": "运行",
+      "severity": "error",
+      "provisional": false,
+      "source": "src/diagnostics/registry.py"
+    },
+    {
+      "code": "L4005",
+      "title": "印(...) 的返回值再取下标：印 没有返回值，运行期报 NoneType 不可下标",
+      "stage": "运行",
+      "severity": "error",
+      "provisional": false,
+      "source": "src/diagnostics/registry.py"
+    },
+    {
+      "code": "L4006",
+      "title": "印 缺参数：单独一个 印 不是表达式，运行期报 name '印' 未定义",
       "stage": "运行",
       "severity": "error",
       "provisional": false,

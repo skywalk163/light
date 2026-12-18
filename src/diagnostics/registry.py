@@ -610,6 +610,32 @@ _EXTRA_SPECS: Tuple[DiagnosticSpec, ...] = (
              "把场景报给仓库维护者后应补成具体码",
         anchor="cli",
     ),
+    # T-0853：`印` 主形式的三种「静态可判、运行期必炸」写法。三种都不是文体问题
+    # （D2xx 是 warning），而是**编译期就该拦**的真错误，所以另开 L4004–L4006，
+    # 由 ``src/ai_strict.py::check_print_forms`` 产出、``cli/light.py`` 的
+    # `ai check` 通道挂到 diagnostics 里（error 级 → ok=false）。
+    DiagnosticSpec(
+        code="L4004",
+        severity="error",
+        message="印 后面紧跟 [：被解析成下标/列表字面量，运行期报 name '印' 未定义",
+        hint="要打印列表/字典字面量请把整体放进调用括号：`印([1, 2])`；"
+             "要打印某一项请先取值再印：`设 首项 为 列表获取(值, 0)` + `印(首项)`",
+        anchor="cli",
+    ),
+    DiagnosticSpec(
+        code="L4005",
+        severity="error",
+        message="印(...) 的返回值再取下标：印 没有返回值，运行期报 NoneType 不可下标",
+        hint="把下标挪进括号里（`印(值[0])`），或先 `设 首项 为 值[0]` 再 `印(首项)`",
+        anchor="cli",
+    ),
+    DiagnosticSpec(
+        code="L4006",
+        severity="error",
+        message="印 缺参数：单独一个 印 不是表达式，运行期报 name '印' 未定义",
+        hint="印 是调用形式的内置：写 `印(值)`；要空行留白请直接空行",
+        anchor="cli",
+    ),
 )
 
 

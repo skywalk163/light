@@ -4709,13 +4709,20 @@ _R28_CS_REMOVED = frozenset({'列', '类'})
 # 自校验①：正面类别 ⊆ F（不得含运算符/值字面量/范围/语句关键字）。
 assert _P0A_HEAD_MERGE_SINGLE <= frozenset(Lexer._TRAILING_ALIAS_CLASS), (
     'R26 词首并入类别漂移：_P0A_HEAD_MERGE_SINGLE ⊄ F')
+# T-0850：`印` 提升为 print 的 L0 规范主形式（keywords.py VERB_ARITY['印']=-1），
+# 与 `长` 同属「词首并入」单字类：`印值`/`印刷` 整体成标识符，独立出现（`印 甲`）
+# 才发 KEYWORD。新单字进入 TRAILING_ALIAS_CLASS 后必然落入 HEAD_MERGE_SINGLE，故
+# 自校验 RHS 必须同步登记，否则类别代数断言会报漂移。
+_T0850_HEAD_MERGE_SINGLE = frozenset({'印'})
 # 自校验②：【R28 任务5 变更】CS 表已清零，原净增量断言 `HM − CS == R26∪R27`
 # 在 `HM == R26∪R27∪R28`（任务书精确形式；CS==∅ 下与原式数学等价）。
 assert _P0A_HEAD_MERGE_SINGLE == (
-    _R26_CS_REMOVED | _R27_CS_REMOVED | _R28_CS_REMOVED | {'步', '至', '到'}), (
+    _R26_CS_REMOVED | _R27_CS_REMOVED | _R28_CS_REMOVED | {'步', '至', '到'}
+    | _T0850_HEAD_MERGE_SINGLE), (
     'R26/R27/R28 词首并入类别与 CS 移除合集漂移（R33 追加 {步,至,到}：来自 NEVER_SPLIT 撤除后入 HM）：%s'
     % sorted(_P0A_HEAD_MERGE_SINGLE
-             ^ (_R26_CS_REMOVED | _R27_CS_REMOVED | _R28_CS_REMOVED | {'步', '至', '到'})))
+             ^ (_R26_CS_REMOVED | _R27_CS_REMOVED | _R28_CS_REMOVED | {'步', '至', '到'}
+                | _T0850_HEAD_MERGE_SINGLE)))
 # 自校验④（R36 任务3）：预计算差集常量必须随 `_P0A_UNARY_PREFIX_KW` 同步。
 assert _OPERATOR_KEYWORDS_NO_UNARY_PREFIX == (
     _OPERATOR_KEYWORDS - Lexer._P0A_UNARY_PREFIX_KW), (

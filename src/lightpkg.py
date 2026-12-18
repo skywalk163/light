@@ -24,6 +24,7 @@ import io
 import zipfile
 import re
 import hashlib
+import tempfile
 import time
 from pathlib import Path
 from datetime import datetime
@@ -33,7 +34,13 @@ from typing import Optional, List, Dict, Tuple
 # 默认注册表路径
 DEFAULT_REGISTRY = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'contrib', 'registry.json')
 DEFAULT_CONTRIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'contrib')
-DEFAULT_INSTALL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'contrib', 'installed')
+# T-0855：安装目录移出源码树。
+# 旧值 `<repo>/contrib/installed` 在 git 工作树内：装包会污染工作树，包名未校验时
+# 还能路径穿越（`name='..'` → resolve 到 `<repo>/contrib`）直达 shutil.rmtree。
+# 现统一落到 ~/.light/packages，与 DEFAULT_REGISTRY_DIR(~/.light/registry) 同族；
+# 旧目录仅在非空时做一次性迁移（见 _安装根目录）。
+DEFAULT_INSTALL = os.path.join(os.path.expanduser('~'), '.light', 'packages')
+LEGACY_INSTALL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'contrib', 'installed')
 
 # R144-E：registry 默认远端改为区域选择（用户 2026-10-12 拍板：国内默认 gitcode，国外默认 github）。
 # T-0284：旧国内源对应的 GitCode 组织项目并不存在，且同域任意不存在路径也返回
@@ -73,6 +80,96 @@ def resolve_registry_region(region: str = '') -> str:
     return REGISTRY_REGION_URLS[region]
 # 默认注册表存储目录（~/.light/registry/）
 DEFAULT_REGISTRY_DIR = os.path.join(os.path.expanduser('~'), '.light', 'registry')
+
+
+# =============================================================================
+# T-0855：包安装安全原语（包名校验 / 路径边界 / 迁移 / 安全解压）
+# =============================================================================
+
+# 包名最大长度：中文字符按字计数，100 已经足够长（现有最长包名个位数）
+包名最长 = 100
+# 包名允许的字符：中英文、数字、下划线、点、连字符、加号（`\w` 覆盖中文与下划线）
+_包名_合法字符 = re.compile(r'^[\w.\-+]+$', re.UNICODE)
+
+
+def _校验包名(name) -> Tuple[bool, str]:
+    """校验包名，返回 (是否合法, 不合法原因)。
+
+    拒绝：空串、超长、首尾空白、路径分隔符、`..`、绝对路径、盘符、
+    控制字符、非 `[中英文/数字/._-+]` 的字符。
+    放行：纯中英文名（如 `网络请求`）。
+    """
+    if not isinstance(name, str):
+        return False, '包名必须是字符串'
+    if not name:
+        return False, '包名不能为空'
+    if name != name.strip():
+        return False, '包名首尾不能有空白'
+    if len(name) > 包名最长:
+        return False, f'包名过长（{len(name)} > {包名最长} 字符）'
+    if any(ord(c) < 32 or ord(c) == 127 for c in name):
+        return False, '包名不能包含控制字符'
+    if '/' in name or '\\' in name:
+        return False, '包名不能包含路径分隔符（/ 或 \\）'
+    if '..' in name:
+        return False, '包名不能包含上级目录引用（..）'
+    if name in ('.', '..'):
+        return False, '包名不能是 . 或 ..'
+    if re.match(r'^[A-Za-z]:', name) or name.startswith('~'):
+        return False, '包名不能是盘符或用户主目录写法'
+    if not _包名_合法字符.match(name):
+        return False, '包名只能包含中英文、数字、下划线、点、连字符、加号'
+    return True, ''
+
+
+def _安装根目录() -> Path:
+    """返回安装根目录；若旧 `contrib/installed` 非空则一次性迁到新目录。
+
+    照 `src/llvm_dependency.py` 的 `~/.duan → ~/.light` 迁移体例：新目录不存在、
+    旧目录存在且有内容时才搬；搬不动只提示，绝不让迁移失败挡住安装。
+    """
+    root = Path(DEFAULT_INSTALL).expanduser()
+    legacy = Path(LEGACY_INSTALL).expanduser()
+    if not root.exists() and legacy.is_dir():
+        try:
+            if any(legacy.iterdir()):
+                root.parent.mkdir(parents=True, exist_ok=True)
+                os.rename(str(legacy), str(root))
+                print(f"[lightpkg] 已将旧安装目录 {legacy} 迁移到 {root}")
+        except OSError:
+            pass  # 搬不动就留在旧目录，安装继续用新目录
+    return root
+
+
+def _包安装目录(name, root=None) -> Path:
+    """校验包名并推导安装目录；越界（resolve 后不在根目录内）抛 ValueError。
+
+    两层防护：先 `_校验包名` 白名单，再用 `resolve()` 做真实路径边界判定——
+    白名单可能被编码技巧绕过，边界检查是纵深防御。
+    """
+    ok, reason = _校验包名(name)
+    if not ok:
+        raise ValueError(f'包名非法（{reason}）：{name!r}')
+    root_path = Path(root or DEFAULT_INSTALL).expanduser().resolve()
+    target = root_path / name
+    resolved = target.resolve()
+    if resolved != root_path and root_path not in resolved.parents:
+        raise ValueError(f'包安装路径越界：{name!r} → {resolved}')
+    return target
+
+
+def _安全解压(zf: zipfile.ZipFile, dest) -> None:
+    """解压前逐成员校验，拒绝绝对路径与 `..`，不依赖 Python 版本自带过滤。"""
+    dest_path = Path(dest).resolve()
+    for member in zf.infolist():
+        raw = member.filename
+        parts = Path(raw).parts
+        if Path(raw).is_absolute() or re.match(r'^[A-Za-z]:', raw) or '..' in parts:
+            raise ValueError(f'压缩包成员路径非法：{raw!r}')
+        target = (dest_path / raw).resolve()
+        if target != dest_path and dest_path not in target.parents:
+            raise ValueError(f'压缩包成员越界：{raw!r}')
+    zf.extractall(dest_path)
 
 
 # =============================================================================
@@ -626,6 +723,20 @@ def cmd_install(args):
     """安装包"""
     name = args.package
     version_constraint = args.version or ''
+
+    # T-0855：包名先过白名单再动手。唯一豁免是「从本地路径安装」——
+    # 路径必须存在、是目录、且带 light.json；真正落地的名字取自 light.json，
+    # _install_local 会再用 _包安装目录 校验一次。
+    maybe_src = Path(name)
+    is_local_src = (maybe_src.exists() and maybe_src.is_dir()
+                    and (maybe_src / 'light.json').exists())
+    if not is_local_src:
+        ok, reason = _校验包名(name)
+        if not ok:
+            print(f"错误: 非法的包名 {name!r}：{reason}")
+            print("提示: 包名只能包含中英文、数字、下划线、点、连字符；不能是路径或 ..")
+            return 2
+
     print(f"正在安装 {name}...")
 
     # 远程安装
@@ -633,8 +744,8 @@ def cmd_install(args):
         return _remote_install(args.registry, name, version_constraint)
 
     # 支持从本地路径安装
-    local_path = Path(name)
-    if local_path.exists() and local_path.is_dir():
+    local_path = maybe_src
+    if is_local_src:
         pkg_info = _read_package_json(local_path)
         if pkg_info:
             print(f"从本地路径安装: {local_path}")
@@ -849,14 +960,14 @@ def _scan_contrib_packages():
 
 def cmd_list(args):
     """列出已安装包"""
-    install_dir = Path(DEFAULT_INSTALL)
+    install_dir = _安装根目录()   # 顺带完成旧目录一次性迁移
     if not install_dir.exists():
         print("暂无已安装的包")
         return 0
 
     installed = []
     for item in sorted(install_dir.iterdir()):
-        if item.is_dir():
+        if item.is_dir() and not item.name.startswith('.'):  # 跳过 .staging-* 暂存目录
             pkg_info = _read_package_json(item)
             if pkg_info:
                 installed.append((item.name, pkg_info))
@@ -885,7 +996,11 @@ def cmd_info(args):
     pkg_dir = _find_package_dir(name)
 
     if not pkg_dir:
-        install_dir = Path(DEFAULT_INSTALL) / name
+        try:
+            install_dir = _包安装目录(name)
+        except ValueError as exc:
+            print(f"错误: {exc}")
+            return 2
         if install_dir.exists():
             pkg_dir = install_dir
         else:
@@ -920,7 +1035,12 @@ def cmd_info(args):
 def cmd_remove(args):
     """卸载包"""
     name = args.package
-    install_dir = Path(DEFAULT_INSTALL) / name
+    # T-0855：卸载同样会 rmtree，包名必须先校验（`light remove ..` 曾能删掉整个 contrib/）
+    try:
+        install_dir = _包安装目录(name)
+    except ValueError as exc:
+        print(f"错误: {exc}")
+        return 2
 
     if not install_dir.exists():
         print(f"错误: 包 {name} 未安装")
@@ -1137,7 +1257,12 @@ def _install_dependencies(pkg_info: dict, registry_url: str = '', force: bool = 
         
         # 未安装，尝试安装
         print(f"  安装依赖: {dep_name} ({dep_constraint})")
-        install_dir = Path(DEFAULT_INSTALL) / dep_name
+        try:
+            install_dir = _包安装目录(dep_name)
+        except ValueError as exc:
+            # 依赖名来自包元数据，不可信：非法名直接拒绝，不能拼进路径
+            print(f"  错误: 依赖名非法（{exc}），跳过 {dep_name}")
+            continue
         if not install_dir.exists():
             # 从 contrib 查找
             dep_pkg_dir = _find_package_dir(dep_name)
@@ -1154,7 +1279,13 @@ def _install_local(pkg_dir, force=False):
         print(f"错误: {pkg_dir} 缺少 light.json")
         return 1
 
-    install_dir = Path(DEFAULT_INSTALL) / pkg_info["name"]
+    # T-0855：落地目录名来自包自己的 light.json，同样不可信，必须过白名单 + 边界
+    try:
+        install_dir = _包安装目录(pkg_info["name"])
+    except ValueError as exc:
+        print(f"错误: {exc}")
+        return 2
+    _安装根目录().mkdir(parents=True, exist_ok=True)
     if install_dir.exists():
         if not force:
             print(f"包 {pkg_info['name']} 已安装。使用 --force 强制覆盖")
@@ -1250,7 +1381,14 @@ def _remote_publish(registry_url: str, pkg_info: dict, pkg_dir: Path) -> int:
 
 
 def _remote_install(registry_url: str, name: str, version: str = None) -> int:
-    """从远程注册表安装包"""
+    """从远程注册表安装包（T-0855：包名校验 + sha256 硬判 + 暂存目录解压）"""
+    # T-0855：远程包名同样先校验，绝不让 `..` 拼进 install_dir
+    try:
+        install_dir = _包安装目录(name)
+    except ValueError as exc:
+        print(f"错误: {exc}")
+        return 2
+
     base = registry_url.rstrip('/')
 
     # 获取包信息
@@ -1274,14 +1412,40 @@ def _remote_install(registry_url: str, name: str, version: str = None) -> int:
     if not data:
         return 1
 
-    # 解压到 installed/
-    install_dir = Path(DEFAULT_INSTALL) / name
-    if install_dir.exists():
-        shutil.rmtree(install_dir)
+    # T-0855：先校验 sha256 再解压。服务端没给 sha256 也拒绝——完整性无从校验
+    # 就等于没有供应链校验（不许做成「警告 + 继续装」）。
+    expected = ''
+    for key in ('sha256', 'checksum'):
+        value = info.get(key)
+        if value:
+            expected = str(value).strip().lower()
+            break
+    if not expected:
+        print(f"错误: 服务端未提供 {name} 的 sha256，拒绝安装（供应链完整性无法校验）")
+        return 1
+    actual = hashlib.sha256(data).hexdigest()
+    if actual != expected:
+        print(f"错误: sha256 校验和不匹配，拒绝安装 {name}")
+        print(f"  期望 {expected[:16]}...，实际 {actual[:16]}...")
+        return 1
 
-    os.makedirs(install_dir, exist_ok=True)
-    with zipfile.ZipFile(io.BytesIO(data)) as zf:
-        zf.extractall(install_dir)
+    # 解压到暂存目录，成功后才落到正式目录：失败不留半装状态
+    root = _安装根目录()
+    root.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix='.staging-', dir=str(root)))
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+            _安全解压(zf, staging)
+        if install_dir.exists():
+            shutil.rmtree(install_dir)
+        shutil.move(str(staging), str(install_dir))
+    except (zipfile.BadZipFile, ValueError, OSError) as exc:
+        shutil.rmtree(staging, ignore_errors=True)
+        print(f"错误: 安装失败（{exc}），临时目录已清理")
+        return 1
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging, ignore_errors=True)
 
     # 更新注册表
     reg = _load_registry()
@@ -1292,6 +1456,7 @@ def _remote_install(registry_url: str, name: str, version: str = None) -> int:
         "installed_at": str(datetime.now()),
         "path": str(install_dir),
         "source": registry_url,
+        "sha256": actual,
     }
     _save_registry(reg)
 
@@ -1384,7 +1549,11 @@ def cmd_metadata(args):
     # 本地元数据管理
     pkg_dir = _find_package_dir(name)
     if not pkg_dir:
-        install_dir = Path(DEFAULT_INSTALL) / name
+        try:
+            install_dir = _包安装目录(name)
+        except ValueError as exc:
+            print(f"错误: {exc}")
+            return 2
         if install_dir.exists():
             pkg_dir = install_dir
         else:

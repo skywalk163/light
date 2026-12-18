@@ -527,6 +527,7 @@ class TryStatement(ASTNode):
     catch_type: str = ""       # 异常类型（如 "ValueError"）- 向后兼容
     catch_var: str = ""         # 异常变量名 - 向后兼容
     catch_body: List[ASTNode] = field(default_factory=list)  # 向后兼容
+    else_body: List[ASTNode] = field(default_factory=list)  # T-0973：否则(try-else) 块
     finally_body: List[ASTNode] = field(default_factory=list)  # finally 块
 
 

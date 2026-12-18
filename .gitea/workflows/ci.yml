@@ -303,6 +303,14 @@ jobs:
           # 门禁的覆盖面窄于它自己声明的形态覆盖面。全仓实测 1.7s，仍在 <5s 承诺内。
           python tools/ci/assert_quality.py --root .
 
+      # T-0861：文档数字单一源门禁（与 .github 镜像副本同一步、同一判据）。
+      # 只校验「当前值」写法，轮次流水/历史对照不参与，避免把留痕改写成假历史。
+      - name: 文档数字单一源门禁
+        if: runner.os == 'Linux'
+        run: |
+          . "$HOME/.cache/light-ci-venv/bin/activate"
+          python tools/ci/doc_numbers.py --check
+
       # R141-B（波次2）：能力清单/矩阵产物新鲜度门禁——「改了 codegen 忘记重生成」
       # 在 CI 里自动红。两个 gen 脚本的 --check 用当前源码重算并与落盘产物比对
       # **语义内容**（行号快照/probe_note 等附加信息不参与——旧的行号判据下，

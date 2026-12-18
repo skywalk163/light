@@ -280,7 +280,10 @@ def test_形态1_反跑_去掉判型即转红(tmp_path):
     err = (r.stderr or '').replace('\r', '').strip()
     assert r.returncode == 1, \
         f'去掉判型后探针仍绿（rc={r.returncode}）⇒ 断言无牙：stdout={r.stdout!r}'
-    assert "can't be used in 'await' expression" in err, \
+    # 消息随宿主 CPython 版本变：≤3.12 是 "can't be used in 'await' expression"，
+    # 3.13+ 改成 "'NoneType' object can't be awaited"。判据只认「await 不了 None」这一语义。
+    assert ("can't be used in 'await' expression" in err
+            or "can't be awaited" in err), \
         f'转红原因不是预期的 await TypeError：{err[-800:]}'
 
 

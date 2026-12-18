@@ -1,0 +1,15 @@
+{
+  "name": "数据验证",
+  "version": "0.1.0",
+  "description": "必填/类型/长度/范围/邮箱/手机号/URL/IP/JSON 校验",
+  "author": "光明团队",
+  "category": "数据校验",
+  "keywords": [
+    "校验",
+    "数据",
+    "表单"
+  ],
+  "dependencies": [],
+  "implementation": "stdlib/数据验证.light",
+  "entry": "主.light"
+}

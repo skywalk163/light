@@ -304,7 +304,7 @@
       "description": "原生腿 _gen_typed_builtin 分派链注册的内置函数名（含中英文别名）",
       "evidence_method": "_gen_typed_builtin",
       "evidence_file": "src/llvm/codegen_typed.py",
-      "count": 603,
+      "count": 626,
       "entries": [
         {
           "name": "?.",
@@ -3987,6 +3987,167 @@
           "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
           "evidence_line": 2809,
           "category": "Other"
+        },
+        {
+          "name": "fileno",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4721,
+          "category": "Socket",
+          "runtime_symbol": "dv_sockobj_fileno"
+        },
+        {
+          "name": "setsockopt",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4728,
+          "category": "Socket",
+          "runtime_symbol": "dv_sockobj_setsockopt"
+        },
+        {
+          "name": "getsockname",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4739,
+          "category": "Socket",
+          "runtime_symbol": "dv_sockobj_getsockname"
+        },
+        {
+          "name": "getpeername",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4747,
+          "category": "Socket",
+          "runtime_symbol": "dv_sockobj_getpeername"
+        },
+        {
+          "name": "settimeout",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4755,
+          "category": "Socket",
+          "runtime_symbol": "dv_sockobj_settimeout"
+        },
+        {
+          "name": "setblocking",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4764,
+          "category": "Socket",
+          "runtime_symbol": "dv_sockobj_setblocking"
+        },
+        {
+          "name": "bind",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4773,
+          "category": "Socket",
+          "runtime_symbol": "dv_sockobj_bind"
+        },
+        {
+          "name": "listen",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4782,
+          "category": "Socket",
+          "runtime_symbol": "dv_sockobj_listen"
+        },
+        {
+          "name": "accept",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4797,
+          "category": "Socket",
+          "runtime_symbol": "dv_sockobj_accept"
+        },
+        {
+          "name": "connect",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4805,
+          "category": "Socket",
+          "runtime_symbol": "dv_sockobj_connect"
+        },
+        {
+          "name": "send",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4814,
+          "category": "Socket",
+          "runtime_symbol": "dv_sockobj_send"
+        },
+        {
+          "name": "sendall",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4823,
+          "category": "Socket",
+          "runtime_symbol": "dv_sockobj_sendall"
+        },
+        {
+          "name": "recv",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4832,
+          "category": "Socket",
+          "runtime_symbol": "dv_sockobj_recv"
+        },
+        {
+          "name": "shutdown",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4842,
+          "category": "Socket",
+          "runtime_symbol": "dv_sockobj_shutdown"
+        },
+        {
+          "name": "register",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4852,
+          "category": "Poller",
+          "runtime_symbol": "dv_selectors_register"
+        },
+        {
+          "name": "unregister",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4864,
+          "category": "Poller",
+          "runtime_symbol": "dv_selectors_unregister"
+        },
+        {
+          "name": "select",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4873,
+          "category": "Poller",
+          "runtime_symbol": "dv_selectors_select"
+        },
+        {
+          "name": "get_map",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4883,
+          "category": "Poller",
+          "runtime_symbol": "dv_selectors_get_map"
+        },
+        {
+          "name": "查找子串",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4021,
+          "category": "String",
+          "runtime_symbol": "dv_str_find"
+        },
+        {
+          "name": "最后索引",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 4030,
+          "category": "String",
+          "runtime_symbol": "dv_str_rfind"
+        },
+        {
+          "name": "随机整数",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 2950,
+          "category": "Random",
+          "runtime_symbol": "dv_random_int"
+        },
+        {
+          "name": "randint",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 2950,
+          "category": "Random",
+          "runtime_symbol": "dv_random_int"
+        },
+        {
+          "name": "random_int",
+          "evidence": "src/llvm/codegen_typed.py:_gen_typed_builtin",
+          "evidence_line": 2950,
+          "category": "Random",
+          "runtime_symbol": "dv_random_int"
         }
       ]
     },
@@ -3994,7 +4155,7 @@
       "description": "原生腿外部符号声明（_declare_typed_runtime）与 runtime_typed.c 定义",
       "evidence_method": "_declare_typed_runtime",
       "evidence_file": "src/llvm/codegen_typed.py",
-      "count": 348,
+      "count": 378,
       "entries": [
         {
           "name": "_setjmp",
@@ -4883,6 +5044,30 @@
           "evidence_define": "src/llvm/runtime_typed.c:dv_ge",
           "category": "Other",
           "evidence_define_line": 1787
+        },
+        {
+          "name": "dv_gen_bind_self",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 923,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_gen_bind_self",
+          "category": "Other",
+          "evidence_define_line": 8351
+        },
+        {
+          "name": "dv_gen_scratch",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 927,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_gen_scratch",
+          "category": "Other",
+          "evidence_define_line": 8337
+        },
+        {
+          "name": "dv_gen_self_writeback",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 924,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_gen_self_writeback",
+          "category": "Other",
+          "evidence_define_line": 8359
         },
         {
           "name": "dv_gen_create",
@@ -6787,6 +6972,222 @@
           "evidence_declare_line": 419,
           "evidence_define": "C library (not in runtime_typed.c)",
           "category": "Other"
+        },
+        {
+          "name": "dv_sockobj_fileno",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 944,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_sockobj_fileno",
+          "category": "Socket",
+          "evidence_define_line": 7850
+        },
+        {
+          "name": "dv_sockobj_settimeout",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 945,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_sockobj_settimeout",
+          "category": "Socket",
+          "evidence_define_line": 7856
+        },
+        {
+          "name": "dv_sockobj_setblocking",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 946,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_sockobj_setblocking",
+          "category": "Socket",
+          "evidence_define_line": 7902
+        },
+        {
+          "name": "dv_sockobj_setsockopt",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 947,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_sockobj_setsockopt",
+          "category": "Socket",
+          "evidence_define_line": 7916
+        },
+        {
+          "name": "dv_sockobj_bind",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 948,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_sockobj_bind",
+          "category": "Socket",
+          "evidence_define_line": 7974
+        },
+        {
+          "name": "dv_sockobj_listen",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 949,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_sockobj_listen",
+          "category": "Socket",
+          "evidence_define_line": 7993
+        },
+        {
+          "name": "dv_sockobj_accept",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 950,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_sockobj_accept",
+          "category": "Socket",
+          "evidence_define_line": 8012
+        },
+        {
+          "name": "dv_sockobj_connect",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 951,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_sockobj_connect",
+          "category": "Socket",
+          "evidence_define_line": 8043
+        },
+        {
+          "name": "dv_sockobj_getsockname",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 952,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_sockobj_getsockname",
+          "category": "Socket",
+          "evidence_define_line": 8060
+        },
+        {
+          "name": "dv_sockobj_getpeername",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 953,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_sockobj_getpeername",
+          "category": "Socket",
+          "evidence_define_line": 8080
+        },
+        {
+          "name": "dv_sockobj_send",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 954,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_sockobj_send",
+          "category": "Socket",
+          "evidence_define_line": 8100
+        },
+        {
+          "name": "dv_sockobj_sendall",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 955,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_sockobj_sendall",
+          "category": "Socket",
+          "evidence_define_line": 8120
+        },
+        {
+          "name": "dv_sockobj_recv",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 956,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_sockobj_recv",
+          "category": "Socket",
+          "evidence_define_line": 8148
+        },
+        {
+          "name": "dv_sockobj_shutdown",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 957,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_sockobj_shutdown",
+          "category": "Socket",
+          "evidence_define_line": 8179
+        },
+        {
+          "name": "dv_selectors_register",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 958,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_selectors_register",
+          "category": "Poller",
+          "evidence_define_line": 8614
+        },
+        {
+          "name": "dv_selectors_unregister",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 959,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_selectors_unregister",
+          "category": "Poller",
+          "evidence_define_line": 8647
+        },
+        {
+          "name": "dv_selectors_select",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 960,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_selectors_select",
+          "category": "Poller",
+          "evidence_define_line": 8657
+        },
+        {
+          "name": "dv_selectors_get_map",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 961,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_selectors_get_map",
+          "category": "Poller",
+          "evidence_define_line": 8698
+        },
+        {
+          "name": "dv_selectors_close",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 962,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_selectors_close",
+          "category": "Poller",
+          "evidence_define_line": 8714
+        },
+        {
+          "name": "dv_new_class_value",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 818,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_new_class_value",
+          "category": "ClassValue",
+          "evidence_define_line": 13413
+        },
+        {
+          "name": "dv_random_int",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 665,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_random_int",
+          "category": "Random",
+          "evidence_define_line": 13239
+        },
+        {
+          "name": "dv_agen_make",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 984,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_agen_make",
+          "category": "Coroutine",
+          "evidence_define_line": 7203
+        },
+        {
+          "name": "dv_agen_yield",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 985,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_agen_yield",
+          "category": "Coroutine",
+          "evidence_define_line": 7219
+        },
+        {
+          "name": "dv_agen_await_next",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 986,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_agen_await_next",
+          "category": "Coroutine",
+          "evidence_define_line": 7231
+        },
+        {
+          "name": "dv_agen_take",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 987,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_agen_take",
+          "category": "Coroutine",
+          "evidence_define_line": 7250
+        },
+        {
+          "name": "dv_agen_sync_next",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 988,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_agen_sync_next",
+          "category": "Coroutine",
+          "evidence_define_line": 7267
+        },
+        {
+          "name": "dv_is_async_gen",
+          "evidence_declare": "src/llvm/codegen_typed.py",
+          "evidence_declare_line": 989,
+          "evidence_define": "src/llvm/runtime_typed.c:dv_is_async_gen",
+          "category": "Coroutine",
+          "evidence_define_line": 7198
         }
       ]
     }

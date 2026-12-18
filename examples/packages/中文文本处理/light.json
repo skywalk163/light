@@ -1,0 +1,15 @@
+{
+  "name": "中文文本处理",
+  "version": "0.1.0",
+  "description": "中文字符统计、标点清理、分句分段、词频统计",
+  "author": "光明团队",
+  "category": "文本处理",
+  "keywords": [
+    "中文",
+    "文本",
+    "处理"
+  ],
+  "dependencies": [],
+  "implementation": "stdlib/中文文本处理.light",
+  "entry": "主.light"
+}

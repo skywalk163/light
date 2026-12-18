@@ -1,0 +1,2537 @@
+{
+ "version": 1,
+ "note": "flake8 F401/F841/F811 存量基线（按 (文件, 码, 符号) 记账）。门禁只许减不许增；新增即红。刷新必须逐条看过，禁止无脑 --write-baseline。",
+ "command": "python -m flake8 --isolated --select=F401,F841,F811 --format=... src/ cli/",
+ "generated_at": "2026-12-14T16:43:07",
+ "count": 316,
+ "entries": [
+  {
+   "file": "cli/light.py",
+   "line": 1167,
+   "col": 13,
+   "code": "F401",
+   "symbol": "code_generator_unified.UnifiedCodeGenerator",
+   "text": "'code_generator_unified.UnifiedCodeGenerator' imported but unused"
+  },
+  {
+   "file": "cli/light.py",
+   "line": 416,
+   "col": 5,
+   "code": "F401",
+   "symbol": "pathlib.Path",
+   "text": "'pathlib.Path' imported but unused"
+  },
+  {
+   "file": "cli/light.py",
+   "line": 44,
+   "col": 5,
+   "code": "F401",
+   "symbol": "src.version.DEV_BRANCH",
+   "text": "'src.version.DEV_BRANCH' imported but unused"
+  },
+  {
+   "file": "cli/light.py",
+   "line": 44,
+   "col": 5,
+   "code": "F401",
+   "symbol": "src.version.get_dev_version_string",
+   "text": "'src.version.get_dev_version_string' imported but unused"
+  },
+  {
+   "file": "cli/light.py",
+   "line": 1019,
+   "col": 5,
+   "code": "F401",
+   "symbol": "tempfile",
+   "text": "'tempfile' imported but unused"
+  },
+  {
+   "file": "cli/light.py",
+   "line": 3952,
+   "col": 1,
+   "code": "F811",
+   "symbol": "_当前用户实参",
+   "text": "redefinition of unused '_当前用户实参' from line 3863"
+  },
+  {
+   "file": "cli/light.py",
+   "line": 4411,
+   "col": 13,
+   "code": "F811",
+   "symbol": "get_dev_version_string",
+   "text": "redefinition of unused 'get_dev_version_string' from line 44"
+  },
+  {
+   "file": "cli/light.py",
+   "line": 3920,
+   "col": 1,
+   "code": "F811",
+   "symbol": "切开用户实参",
+   "text": "redefinition of unused '切开用户实参' from line 3832"
+  },
+  {
+   "file": "cli/light.py",
+   "line": 3940,
+   "col": 1,
+   "code": "F811",
+   "symbol": "注入用户实参",
+   "text": "redefinition of unused '注入用户实参' from line 3847"
+  },
+  {
+   "file": "cli/light.py",
+   "line": 1256,
+   "col": 9,
+   "code": "F841",
+   "symbol": "result",
+   "text": "local variable 'result' is assigned to but never used"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 214,
+   "col": 13,
+   "code": "F401",
+   "symbol": "LightLangLexer.LightLangLexer",
+   "text": "'LightLangLexer.LightLangLexer' imported but unused"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 215,
+   "col": 13,
+   "code": "F401",
+   "symbol": "LightLangParser.LightLangParser",
+   "text": "'LightLangParser.LightLangParser' imported but unused"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 213,
+   "col": 13,
+   "code": "F401",
+   "symbol": "antlr4.CommonTokenStream",
+   "text": "'antlr4.CommonTokenStream' imported but unused"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 213,
+   "col": 13,
+   "code": "F401",
+   "symbol": "antlr4.InputStream",
+   "text": "'antlr4.InputStream' imported but unused"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 227,
+   "col": 13,
+   "code": "F401",
+   "symbol": "code_generator.PythonCodeGenerator",
+   "text": "'code_generator.PythonCodeGenerator' imported but unused"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 217,
+   "col": 13,
+   "code": "F401",
+   "symbol": "code_generator_unified.UnifiedCodeGenerator",
+   "text": "'code_generator_unified.UnifiedCodeGenerator' imported but unused"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 225,
+   "col": 13,
+   "code": "F401",
+   "symbol": "lexer.Lexer",
+   "text": "'lexer.Lexer' imported but unused"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 226,
+   "col": 13,
+   "code": "F401",
+   "symbol": "light_parser_v3.LightParser",
+   "text": "'light_parser_v3.LightParser' imported but unused"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 216,
+   "col": 13,
+   "code": "F401",
+   "symbol": "light_visitor.LightLangASTBuilder",
+   "text": "'light_visitor.LightLangASTBuilder' imported but unused"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 1171,
+   "col": 17,
+   "code": "F401",
+   "symbol": "light_visitor.LightLangASTBuilder",
+   "text": "'light_visitor.LightLangASTBuilder' imported but unused"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 30,
+   "col": 5,
+   "code": "F401",
+   "symbol": "src.version.DEV_BRANCH",
+   "text": "'src.version.DEV_BRANCH' imported but unused"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 30,
+   "col": 5,
+   "code": "F401",
+   "symbol": "src.version.get_dev_version_string",
+   "text": "'src.version.get_dev_version_string' imported but unused"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 26,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.List",
+   "text": "'typing.List' imported but unused"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 1355,
+   "col": 17,
+   "code": "F811",
+   "symbol": "get_dev_version_string",
+   "text": "redefinition of unused 'get_dev_version_string' from line 30"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 621,
+   "col": 17,
+   "code": "F841",
+   "symbol": "tokens",
+   "text": "local variable 'tokens' is assigned to but never used"
+  },
+  {
+   "file": "cli/light_unified.py",
+   "line": 1177,
+   "col": 17,
+   "code": "F841",
+   "symbol": "tree",
+   "text": "local variable 'tree' is assigned to but never used"
+  },
+  {
+   "file": "cli/lightc.py",
+   "line": 44,
+   "col": 1,
+   "code": "F401",
+   "symbol": "core.errors.LexerError",
+   "text": "'core.errors.LexerError' imported but unused"
+  },
+  {
+   "file": "cli/lightc.py",
+   "line": 44,
+   "col": 1,
+   "code": "F401",
+   "symbol": "core.errors.ParserError",
+   "text": "'core.errors.ParserError' imported but unused"
+  },
+  {
+   "file": "cli/lightc.py",
+   "line": 22,
+   "col": 1,
+   "code": "F401",
+   "symbol": "json",
+   "text": "'json' imported but unused"
+  },
+  {
+   "file": "cli/lightc.py",
+   "line": 272,
+   "col": 5,
+   "code": "F401",
+   "symbol": "shutil",
+   "text": "'shutil' imported but unused"
+  },
+  {
+   "file": "cli/tutorial.py",
+   "line": 32,
+   "col": 5,
+   "code": "F401",
+   "symbol": "colorama.Back",
+   "text": "'colorama.Back' imported but unused"
+  },
+  {
+   "file": "cli/tutorial.py",
+   "line": 14,
+   "col": 1,
+   "code": "F401",
+   "symbol": "time",
+   "text": "'time' imported but unused"
+  },
+  {
+   "file": "cli/tutorial.py",
+   "line": 823,
+   "col": 9,
+   "code": "F841",
+   "symbol": "ex",
+   "text": "local variable 'ex' is assigned to but never used"
+  },
+  {
+   "file": "cli/tutorial.py",
+   "line": 779,
+   "col": 13,
+   "code": "F841",
+   "symbol": "last_output",
+   "text": "local variable 'last_output' is assigned to but never used"
+  },
+  {
+   "file": "src/arity_parser.py",
+   "line": 15,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Optional",
+   "text": "'typing.Optional' imported but unused"
+  },
+  {
+   "file": "src/arity_parser.py",
+   "line": 119,
+   "col": 5,
+   "code": "F811",
+   "symbol": "_collect_fixed_args",
+   "text": "redefinition of unused '_collect_fixed_args' from line 65"
+  },
+  {
+   "file": "src/ast_unified.py",
+   "line": 14,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Any",
+   "text": "'typing.Any' imported but unused"
+  },
+  {
+   "file": "src/ast_unified.py",
+   "line": 14,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Set",
+   "text": "'typing.Set' imported but unused"
+  },
+  {
+   "file": "src/code_generator.py",
+   "line": 20,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes_v3.DecoratorInfo",
+   "text": "'ast_nodes_v3.DecoratorInfo' imported but unused"
+  },
+  {
+   "file": "src/code_generator.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "keywords.VERB_ARITY",
+   "text": "'keywords.VERB_ARITY' imported but unused"
+  },
+  {
+   "file": "src/code_generator.py",
+   "line": 20,
+   "col": 1,
+   "code": "F811",
+   "symbol": "PassStmt",
+   "text": "redefinition of unused 'PassStmt' from line 19"
+  },
+  {
+   "file": "src/code_generator.py",
+   "line": 3640,
+   "col": 21,
+   "code": "F841",
+   "symbol": "ctor_method",
+   "text": "local variable 'ctor_method' is assigned to but never used"
+  },
+  {
+   "file": "src/code_generator.py",
+   "line": 6538,
+   "col": 13,
+   "code": "F841",
+   "symbol": "group_fields",
+   "text": "local variable 'group_fields' is assigned to but never used"
+  },
+  {
+   "file": "src/code_generator.py",
+   "line": 6117,
+   "col": 9,
+   "code": "F841",
+   "symbol": "param_names",
+   "text": "local variable 'param_names' is assigned to but never used"
+  },
+  {
+   "file": "src/code_generator_unified.py",
+   "line": 9,
+   "col": 1,
+   "code": "F401",
+   "symbol": "dataclasses.dataclass",
+   "text": "'dataclasses.dataclass' imported but unused"
+  },
+  {
+   "file": "src/code_generator_unified.py",
+   "line": 9,
+   "col": 1,
+   "code": "F401",
+   "symbol": "dataclasses.field",
+   "text": "'dataclasses.field' imported but unused"
+  },
+  {
+   "file": "src/code_generator_unified.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "type_inferencer.BooleanType",
+   "text": "'type_inferencer.BooleanType' imported but unused"
+  },
+  {
+   "file": "src/code_generator_unified.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "type_inferencer.DictType",
+   "text": "'type_inferencer.DictType' imported but unused"
+  },
+  {
+   "file": "src/code_generator_unified.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "type_inferencer.EnumType",
+   "text": "'type_inferencer.EnumType' imported but unused"
+  },
+  {
+   "file": "src/code_generator_unified.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "type_inferencer.FunctionType",
+   "text": "'type_inferencer.FunctionType' imported but unused"
+  },
+  {
+   "file": "src/code_generator_unified.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "type_inferencer.FutureType",
+   "text": "'type_inferencer.FutureType' imported but unused"
+  },
+  {
+   "file": "src/code_generator_unified.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "type_inferencer.GenericTypeInstance",
+   "text": "'type_inferencer.GenericTypeInstance' imported but unused"
+  },
+  {
+   "file": "src/code_generator_unified.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "type_inferencer.ListType",
+   "text": "'type_inferencer.ListType' imported but unused"
+  },
+  {
+   "file": "src/code_generator_unified.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "type_inferencer.NullType",
+   "text": "'type_inferencer.NullType' imported but unused"
+  },
+  {
+   "file": "src/code_generator_unified.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "type_inferencer.NumberType",
+   "text": "'type_inferencer.NumberType' imported but unused"
+  },
+  {
+   "file": "src/code_generator_unified.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "type_inferencer.OptionalTypeWrapper",
+   "text": "'type_inferencer.OptionalTypeWrapper' imported but unused"
+  },
+  {
+   "file": "src/code_generator_unified.py",
+   "line": 2055,
+   "col": 17,
+   "code": "F841",
+   "symbol": "field_str",
+   "text": "local variable 'field_str' is assigned to but never used"
+  },
+  {
+   "file": "src/code_generator_unified.py",
+   "line": 2756,
+   "col": 9,
+   "code": "F841",
+   "symbol": "node_type",
+   "text": "local variable 'node_type' is assigned to but never used"
+  },
+  {
+   "file": "src/compiler.py",
+   "line": 29,
+   "col": 1,
+   "code": "F401",
+   "symbol": "errors.LightErrorFormatter",
+   "text": "'errors.LightErrorFormatter' imported but unused"
+  },
+  {
+   "file": "src/compiler.py",
+   "line": 20,
+   "col": 1,
+   "code": "F401",
+   "symbol": "keywords.VERB_ARITY",
+   "text": "'keywords.VERB_ARITY' imported but unused"
+  },
+  {
+   "file": "src/compiler.py",
+   "line": 16,
+   "col": 1,
+   "code": "F401",
+   "symbol": "time",
+   "text": "'time' imported but unused"
+  },
+  {
+   "file": "src/compiler.py",
+   "line": 19,
+   "col": 1,
+   "code": "F401",
+   "symbol": "tokens.TokenType",
+   "text": "'tokens.TokenType' imported but unused"
+  },
+  {
+   "file": "src/compiler.py",
+   "line": 13,
+   "col": 1,
+   "code": "F401",
+   "symbol": "traceback",
+   "text": "'traceback' imported but unused"
+  },
+  {
+   "file": "src/compiler.py",
+   "line": 1571,
+   "col": 13,
+   "code": "F841",
+   "symbol": "check_results",
+   "text": "local variable 'check_results' is assigned to but never used"
+  },
+  {
+   "file": "src/compiler.py",
+   "line": 1849,
+   "col": 5,
+   "code": "F841",
+   "symbol": "tokens",
+   "text": "local variable 'tokens' is assigned to but never used"
+  },
+  {
+   "file": "src/compiler_cache.py",
+   "line": 30,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.List",
+   "text": "'typing.List' imported but unused"
+  },
+  {
+   "file": "src/debug_engine.py",
+   "line": 13,
+   "col": 1,
+   "code": "F401",
+   "symbol": "dataclasses.field",
+   "text": "'dataclasses.field' imported but unused"
+  },
+  {
+   "file": "src/diagnostics/registry.py",
+   "line": 30,
+   "col": 1,
+   "code": "F401",
+   "symbol": ".lint_bridge.LINT_RULE_MAP",
+   "text": "'.lint_bridge.LINT_RULE_MAP' imported but unused"
+  },
+  {
+   "file": "src/enhanced_errors.py",
+   "line": 268,
+   "col": 9,
+   "code": "F401",
+   "symbol": "traceback",
+   "text": "'traceback' imported but unused"
+  },
+  {
+   "file": "src/error_formatter.py",
+   "line": 11,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Tuple",
+   "text": "'typing.Tuple' imported but unused"
+  },
+  {
+   "file": "src/errors.py",
+   "line": 10,
+   "col": 1,
+   "code": "F401",
+   "symbol": "os",
+   "text": "'os' imported but unused"
+  },
+  {
+   "file": "src/errors.py",
+   "line": 11,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Any",
+   "text": "'typing.Any' imported but unused"
+  },
+  {
+   "file": "src/errors.py",
+   "line": 11,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Dict",
+   "text": "'typing.Dict' imported but unused"
+  },
+  {
+   "file": "src/errors.py",
+   "line": 11,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Tuple",
+   "text": "'typing.Tuple' imported but unused"
+  },
+  {
+   "file": "src/errors.py",
+   "line": 11,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Union",
+   "text": "'typing.Union' imported but unused"
+  },
+  {
+   "file": "src/errors.py",
+   "line": 291,
+   "col": 17,
+   "code": "F841",
+   "symbol": "arrow_indent",
+   "text": "local variable 'arrow_indent' is assigned to but never used"
+  },
+  {
+   "file": "src/feedback_collector.py",
+   "line": 20,
+   "col": 1,
+   "code": "F401",
+   "symbol": "time",
+   "text": "'time' imported but unused"
+  },
+  {
+   "file": "src/feedback_collector.py",
+   "line": 212,
+   "col": 5,
+   "code": "F841",
+   "symbol": "rating_info",
+   "text": "local variable 'rating_info' is assigned to but never used"
+  },
+  {
+   "file": "src/first_run.py",
+   "line": 32,
+   "col": 5,
+   "code": "F401",
+   "symbol": "colorama.Back",
+   "text": "'colorama.Back' imported but unused"
+  },
+  {
+   "file": "src/first_run.py",
+   "line": 18,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Optional",
+   "text": "'typing.Optional' imported but unused"
+  },
+  {
+   "file": "src/first_run.py",
+   "line": 18,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Tuple",
+   "text": "'typing.Tuple' imported but unused"
+  },
+  {
+   "file": "src/formatter/cli.py",
+   "line": 15,
+   "col": 1,
+   "code": "F401",
+   "symbol": "pathlib.Path",
+   "text": "'pathlib.Path' imported but unused"
+  },
+  {
+   "file": "src/incremental_build.py",
+   "line": 16,
+   "col": 1,
+   "code": "F401",
+   "symbol": "os",
+   "text": "'os' imported but unused"
+  },
+  {
+   "file": "src/incremental_build.py",
+   "line": 22,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Callable",
+   "text": "'typing.Callable' imported but unused"
+  },
+  {
+   "file": "src/incremental_compiler.py",
+   "line": 10,
+   "col": 1,
+   "code": "F401",
+   "symbol": "hashlib",
+   "text": "'hashlib' imported but unused"
+  },
+  {
+   "file": "src/incremental_compiler.py",
+   "line": 28,
+   "col": 5,
+   "code": "F401",
+   "symbol": "src.llvm.compiler.compile_light_typed",
+   "text": "'src.llvm.compiler.compile_light_typed' imported but unused"
+  },
+  {
+   "file": "src/incremental_compiler.py",
+   "line": 28,
+   "col": 5,
+   "code": "F401",
+   "symbol": "src.llvm.compiler.compile_modules_typed",
+   "text": "'src.llvm.compiler.compile_modules_typed' imported but unused"
+  },
+  {
+   "file": "src/incremental_compiler.py",
+   "line": 28,
+   "col": 5,
+   "code": "F401",
+   "symbol": "src.llvm.compiler.find_clang",
+   "text": "'src.llvm.compiler.find_clang' imported but unused"
+  },
+  {
+   "file": "src/incremental_compiler.py",
+   "line": 8,
+   "col": 1,
+   "code": "F401",
+   "symbol": "sys",
+   "text": "'sys' imported but unused"
+  },
+  {
+   "file": "src/interactive_tutorial.py",
+   "line": 25,
+   "col": 5,
+   "code": "F401",
+   "symbol": "colorama.Back",
+   "text": "'colorama.Back' imported but unused"
+  },
+  {
+   "file": "src/interactive_tutorial.py",
+   "line": 15,
+   "col": 1,
+   "code": "F401",
+   "symbol": "sys",
+   "text": "'sys' imported but unused"
+  },
+  {
+   "file": "src/interactive_tutorial.py",
+   "line": 20,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Any",
+   "text": "'typing.Any' imported but unused"
+  },
+  {
+   "file": "src/l3_echarts.py",
+   "line": 18,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Union",
+   "text": "'typing.Union' imported but unused"
+  },
+  {
+   "file": "src/l3_markdown.py",
+   "line": 21,
+   "col": 1,
+   "code": "F401",
+   "symbol": "re",
+   "text": "'re' imported but unused"
+  },
+  {
+   "file": "src/l3_markdown.py",
+   "line": 20,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Any",
+   "text": "'typing.Any' imported but unused"
+  },
+  {
+   "file": "src/l3_markdown.py",
+   "line": 20,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Dict",
+   "text": "'typing.Dict' imported but unused"
+  },
+  {
+   "file": "src/l3_markdown.py",
+   "line": 20,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Optional",
+   "text": "'typing.Optional' imported but unused"
+  },
+  {
+   "file": "src/l3_markdown.py",
+   "line": 20,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Union",
+   "text": "'typing.Union' imported but unused"
+  },
+  {
+   "file": "src/lexer.py",
+   "line": 13,
+   "col": 1,
+   "code": "F401",
+   "symbol": "dataclasses.dataclass",
+   "text": "'dataclasses.dataclass' imported but unused"
+  },
+  {
+   "file": "src/lexer.py",
+   "line": 15,
+   "col": 1,
+   "code": "F401",
+   "symbol": "enum.Enum",
+   "text": "'enum.Enum' imported but unused"
+  },
+  {
+   "file": "src/lexer.py",
+   "line": 18,
+   "col": 1,
+   "code": "F401",
+   "symbol": "keywords.BLOCKING_SYMBOLS",
+   "text": "'keywords.BLOCKING_SYMBOLS' imported but unused"
+  },
+  {
+   "file": "src/lexer.py",
+   "line": 18,
+   "col": 1,
+   "code": "F401",
+   "symbol": "keywords.BUILTIN_TYPES",
+   "text": "'keywords.BUILTIN_TYPES' imported but unused"
+  },
+  {
+   "file": "src/lexer.py",
+   "line": 18,
+   "col": 1,
+   "code": "F401",
+   "symbol": "keywords.KEYWORDS_DOUBLE",
+   "text": "'keywords.KEYWORDS_DOUBLE' imported but unused"
+  },
+  {
+   "file": "src/lexer.py",
+   "line": 18,
+   "col": 1,
+   "code": "F401",
+   "symbol": "keywords.KEYWORDS_LOGIC",
+   "text": "'keywords.KEYWORDS_LOGIC' imported but unused"
+  },
+  {
+   "file": "src/lexer.py",
+   "line": 18,
+   "col": 1,
+   "code": "F401",
+   "symbol": "keywords.KEYWORDS_SPECIAL",
+   "text": "'keywords.KEYWORDS_SPECIAL' imported but unused"
+  },
+  {
+   "file": "src/lexer.py",
+   "line": 2332,
+   "col": 9,
+   "code": "F841",
+   "symbol": "_is_ascii_alnum_f",
+   "text": "local variable '_is_ascii_alnum_f' is assigned to but never used"
+  },
+  {
+   "file": "src/lexer.py",
+   "line": 2331,
+   "col": 9,
+   "code": "F841",
+   "symbol": "_is_han",
+   "text": "local variable '_is_han' is assigned to but never used"
+  },
+  {
+   "file": "src/lexer.py",
+   "line": 3677,
+   "col": 33,
+   "code": "F841",
+   "symbol": "next_is_han",
+   "text": "local variable 'next_is_han' is assigned to but never used"
+  },
+  {
+   "file": "src/lexer.py",
+   "line": 3675,
+   "col": 33,
+   "code": "F841",
+   "symbol": "prev_is_han",
+   "text": "local variable 'prev_is_han' is assigned to but never used"
+  },
+  {
+   "file": "src/lexer.py",
+   "line": 1578,
+   "col": 9,
+   "code": "F841",
+   "symbol": "start",
+   "text": "local variable 'start' is assigned to but never used"
+  },
+  {
+   "file": "src/light_parser_v3.py",
+   "line": 19,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes_v3.IndexedCompoundAssignment",
+   "text": "'ast_nodes_v3.IndexedCompoundAssignment' imported but unused"
+  },
+  {
+   "file": "src/lightpkg.py",
+   "line": 1502,
+   "col": 5,
+   "code": "F841",
+   "symbol": "page_size",
+   "text": "local variable 'page_size' is assigned to but never used"
+  },
+  {
+   "file": "src/lightpkg.py",
+   "line": 1650,
+   "col": 61,
+   "code": "F841",
+   "symbol": "resp",
+   "text": "local variable 'resp' is assigned to but never used"
+  },
+  {
+   "file": "src/linter/__init__.py",
+   "line": 8,
+   "col": 1,
+   "code": "F401",
+   "symbol": ".light_linter.LightLinter",
+   "text": "'.light_linter.LightLinter' imported but unused"
+  },
+  {
+   "file": "src/linter/__init__.py",
+   "line": 8,
+   "col": 1,
+   "code": "F401",
+   "symbol": ".light_linter.LintResult",
+   "text": "'.light_linter.LintResult' imported but unused"
+  },
+  {
+   "file": "src/linter/__init__.py",
+   "line": 8,
+   "col": 1,
+   "code": "F401",
+   "symbol": ".light_linter.LintRule",
+   "text": "'.light_linter.LintRule' imported but unused"
+  },
+  {
+   "file": "src/linter/__init__.py",
+   "line": 8,
+   "col": 1,
+   "code": "F401",
+   "symbol": ".light_linter.RULES",
+   "text": "'.light_linter.RULES' imported but unused"
+  },
+  {
+   "file": "src/linter/__init__.py",
+   "line": 8,
+   "col": 1,
+   "code": "F401",
+   "symbol": ".light_linter.Severity",
+   "text": "'.light_linter.Severity' imported but unused"
+  },
+  {
+   "file": "src/linter/builtins.py",
+   "line": 67,
+   "col": 1,
+   "code": "F401",
+   "symbol": "os",
+   "text": "'os' imported but unused"
+  },
+  {
+   "file": "src/linter/builtins.py",
+   "line": 68,
+   "col": 1,
+   "code": "F401",
+   "symbol": "sys",
+   "text": "'sys' imported but unused"
+  },
+  {
+   "file": "src/linter/cli.py",
+   "line": 14,
+   "col": 1,
+   "code": "F401",
+   "symbol": "json",
+   "text": "'json' imported but unused"
+  },
+  {
+   "file": "src/linter/cli.py",
+   "line": 200,
+   "col": 25,
+   "code": "F841",
+   "symbol": "results",
+   "text": "local variable 'results' is assigned to but never used"
+  },
+  {
+   "file": "src/linter/light_linter.py",
+   "line": 26,
+   "col": 1,
+   "code": "F401",
+   "symbol": "dataclasses.field",
+   "text": "'dataclasses.field' imported but unused"
+  },
+  {
+   "file": "src/linter/light_linter.py",
+   "line": 490,
+   "col": 17,
+   "code": "F841",
+   "symbol": "func_indent",
+   "text": "local variable 'func_indent' is assigned to but never used"
+  },
+  {
+   "file": "src/linter/light_linter.py",
+   "line": 542,
+   "col": 17,
+   "code": "F841",
+   "symbol": "name",
+   "text": "local variable 'name' is assigned to but never used"
+  },
+  {
+   "file": "src/linter/light_linter.py",
+   "line": 508,
+   "col": 9,
+   "code": "F841",
+   "symbol": "nesting_keywords",
+   "text": "local variable 'nesting_keywords' is assigned to but never used"
+  },
+  {
+   "file": "src/linter/light_linter.py",
+   "line": 869,
+   "col": 29,
+   "code": "F841",
+   "symbol": "same_level_found",
+   "text": "local variable 'same_level_found' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/codegen.py",
+   "line": 838,
+   "col": 9,
+   "code": "F841",
+   "symbol": "prop",
+   "text": "local variable 'prop' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/codegen_typed.py",
+   "line": 5657,
+   "col": 13,
+   "code": "F401",
+   "symbol": "dataclasses.dataclass",
+   "text": "'dataclasses.dataclass' imported but unused"
+  },
+  {
+   "file": "src/llvm/codegen_typed.py",
+   "line": 9975,
+   "col": 5,
+   "code": "F811",
+   "symbol": "finalize",
+   "text": "redefinition of unused 'finalize' from line 569"
+  },
+  {
+   "file": "src/llvm/codegen_typed.py",
+   "line": 6573,
+   "col": 9,
+   "code": "F841",
+   "symbol": "filter_lab",
+   "text": "local variable 'filter_lab' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/codegen_typed.py",
+   "line": 5471,
+   "col": 13,
+   "code": "F841",
+   "symbol": "idx_expr",
+   "text": "local variable 'idx_expr' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/codegen_typed.py",
+   "line": 8774,
+   "col": 9,
+   "code": "F841",
+   "symbol": "prev_module",
+   "text": "local variable 'prev_module' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/codegen_typed.py",
+   "line": 9442,
+   "col": 13,
+   "code": "F841",
+   "symbol": "result_slot",
+   "text": "local variable 'result_slot' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/codegen_typed.py",
+   "line": 5544,
+   "col": 9,
+   "code": "F841",
+   "symbol": "self_dv",
+   "text": "local variable 'self_dv' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/codegen_typed.py",
+   "line": 8323,
+   "col": 21,
+   "code": "F841",
+   "symbol": "slot_alloc",
+   "text": "local variable 'slot_alloc' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/compiler.py",
+   "line": 36,
+   "col": 5,
+   "code": "F401",
+   "symbol": "lexer.Lexer",
+   "text": "'lexer.Lexer' imported but unused"
+  },
+  {
+   "file": "src/llvm/compiler.py",
+   "line": 16,
+   "col": 1,
+   "code": "F401",
+   "symbol": "pathlib.Path",
+   "text": "'pathlib.Path' imported but unused"
+  },
+  {
+   "file": "src/llvm/compiler.py",
+   "line": 15,
+   "col": 1,
+   "code": "F401",
+   "symbol": "time",
+   "text": "'time' imported but unused"
+  },
+  {
+   "file": "src/llvm/compiler.py",
+   "line": 189,
+   "col": 5,
+   "code": "F841",
+   "symbol": "os_part",
+   "text": "local variable 'os_part' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/core.py",
+   "line": 325,
+   "col": 17,
+   "code": "F841",
+   "symbol": "block_start_idx",
+   "text": "local variable 'block_start_idx' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/opt_passes.py",
+   "line": 8,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Set",
+   "text": "'typing.Set' imported but unused"
+  },
+  {
+   "file": "src/llvm/opt_passes.py",
+   "line": 8,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Tuple",
+   "text": "'typing.Tuple' imported but unused"
+  },
+  {
+   "file": "src/llvm/opt_passes.py",
+   "line": 66,
+   "col": 17,
+   "code": "F841",
+   "symbol": "func_body_start",
+   "text": "local variable 'func_body_start' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/opt_passes.py",
+   "line": 483,
+   "col": 17,
+   "code": "F841",
+   "symbol": "inc_reg",
+   "text": "local variable 'inc_reg' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/opt_passes.py",
+   "line": 482,
+   "col": 17,
+   "code": "F841",
+   "symbol": "init_val",
+   "text": "local variable 'init_val' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/opt_passes.py",
+   "line": 480,
+   "col": 17,
+   "code": "F841",
+   "symbol": "phi_reg",
+   "text": "local variable 'phi_reg' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/opt_passes.py",
+   "line": 481,
+   "col": 17,
+   "code": "F841",
+   "symbol": "phi_type",
+   "text": "local variable 'phi_type' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/opt_passes.py",
+   "line": 94,
+   "col": 9,
+   "code": "F841",
+   "symbol": "result",
+   "text": "local variable 'result' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/optimizer_pipeline.py",
+   "line": 9,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Optional",
+   "text": "'typing.Optional' imported but unused"
+  },
+  {
+   "file": "src/llvm/optimizer_pipeline.py",
+   "line": 569,
+   "col": 17,
+   "code": "F841",
+   "symbol": "entry_block",
+   "text": "local variable 'entry_block' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/size_optimizer.py",
+   "line": 85,
+   "col": 17,
+   "code": "F841",
+   "symbol": "after_ret",
+   "text": "local variable 'after_ret' is assigned to but never used"
+  },
+  {
+   "file": "src/llvm/startup_optimizer.py",
+   "line": 19,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.List",
+   "text": "'typing.List' imported but unused"
+  },
+  {
+   "file": "src/llvm/startup_optimizer.py",
+   "line": 19,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Optional",
+   "text": "'typing.Optional' imported but unused"
+  },
+  {
+   "file": "src/llvm/startup_optimizer.py",
+   "line": 19,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Set",
+   "text": "'typing.Set' imported but unused"
+  },
+  {
+   "file": "src/llvm/startup_optimizer.py",
+   "line": 19,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Tuple",
+   "text": "'typing.Tuple' imported but unused"
+  },
+  {
+   "file": "src/llvm_dependency.py",
+   "line": 26,
+   "col": 1,
+   "code": "F401",
+   "symbol": "hashlib",
+   "text": "'hashlib' imported but unused"
+  },
+  {
+   "file": "src/llvm_dependency.py",
+   "line": 25,
+   "col": 1,
+   "code": "F401",
+   "symbol": "json",
+   "text": "'json' imported but unused"
+  },
+  {
+   "file": "src/llvm_dependency.py",
+   "line": 24,
+   "col": 1,
+   "code": "F401",
+   "symbol": "shutil",
+   "text": "'shutil' imported but unused"
+  },
+  {
+   "file": "src/llvm_dependency.py",
+   "line": 30,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Tuple",
+   "text": "'typing.Tuple' imported but unused"
+  },
+  {
+   "file": "src/migration/__init__.py",
+   "line": 8,
+   "col": 1,
+   "code": "F401",
+   "symbol": "src.migration.v33_to_v40.MigrationV33ToV40",
+   "text": "'src.migration.v33_to_v40.MigrationV33ToV40' imported but unused"
+  },
+  {
+   "file": "src/migration/__init__.py",
+   "line": 9,
+   "col": 1,
+   "code": "F401",
+   "symbol": "src.migration.v40_to_v50.MigrationV40ToV50",
+   "text": "'src.migration.v40_to_v50.MigrationV40ToV50' imported but unused"
+  },
+  {
+   "file": "src/migration/cli.py",
+   "line": 16,
+   "col": 1,
+   "code": "F401",
+   "symbol": "pathlib.Path",
+   "text": "'pathlib.Path' imported but unused"
+  },
+  {
+   "file": "src/migration/cli.py",
+   "line": 115,
+   "col": 13,
+   "code": "F841",
+   "symbol": "result",
+   "text": "local variable 'result' is assigned to but never used"
+  },
+  {
+   "file": "src/migration/light_migrator.py",
+   "line": 30,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Optional",
+   "text": "'typing.Optional' imported but unused"
+  },
+  {
+   "file": "src/migration/light_migrator.py",
+   "line": 340,
+   "col": 17,
+   "code": "F841",
+   "symbol": "result",
+   "text": "local variable 'result' is assigned to but never used"
+  },
+  {
+   "file": "src/migration/v33_to_v40.py",
+   "line": 13,
+   "col": 1,
+   "code": "F401",
+   "symbol": "os",
+   "text": "'os' imported but unused"
+  },
+  {
+   "file": "src/migration/v33_to_v40.py",
+   "line": 14,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Optional",
+   "text": "'typing.Optional' imported but unused"
+  },
+  {
+   "file": "src/migration/v33_to_v40.py",
+   "line": 14,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Tuple",
+   "text": "'typing.Tuple' imported but unused"
+  },
+  {
+   "file": "src/migration/v40_to_v50.py",
+   "line": 15,
+   "col": 1,
+   "code": "F401",
+   "symbol": "os",
+   "text": "'os' imported but unused"
+  },
+  {
+   "file": "src/migration/v40_to_v50.py",
+   "line": 16,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Optional",
+   "text": "'typing.Optional' imported but unused"
+  },
+  {
+   "file": "src/migration/v40_to_v50.py",
+   "line": 16,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Tuple",
+   "text": "'typing.Tuple' imported but unused"
+  },
+  {
+   "file": "src/module_resolver.py",
+   "line": 885,
+   "col": 1,
+   "code": "F811",
+   "symbol": "CircularDependencyError",
+   "text": "redefinition of unused 'CircularDependencyError' from line 44"
+  },
+  {
+   "file": "src/module_resolver.py",
+   "line": 385,
+   "col": 13,
+   "code": "F841",
+   "symbol": "tokens",
+   "text": "local variable 'tokens' is assigned to but never used"
+  },
+  {
+   "file": "src/optimizer/base.py",
+   "line": 5,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.List",
+   "text": "'typing.List' imported but unused"
+  },
+  {
+   "file": "src/optimizer/base.py",
+   "line": 100,
+   "col": 9,
+   "code": "F841",
+   "symbol": "e",
+   "text": "local variable 'e' is assigned to but never used"
+  },
+  {
+   "file": "src/optimizer/dead_code.py",
+   "line": 2,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.MethodDefinition",
+   "text": "'ast_nodes.MethodDefinition' imported but unused"
+  },
+  {
+   "file": "src/optimizer/inline.py",
+   "line": 2,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.BooleanLiteral",
+   "text": "'ast_nodes.BooleanLiteral' imported but unused"
+  },
+  {
+   "file": "src/optimizer/inline.py",
+   "line": 2,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.ForeachStatement",
+   "text": "'ast_nodes.ForeachStatement' imported but unused"
+  },
+  {
+   "file": "src/optimizer/inline.py",
+   "line": 2,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.NullLiteral",
+   "text": "'ast_nodes.NullLiteral' imported but unused"
+  },
+  {
+   "file": "src/optimizer/inline.py",
+   "line": 2,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.NumberLiteral",
+   "text": "'ast_nodes.NumberLiteral' imported but unused"
+  },
+  {
+   "file": "src/optimizer/inline.py",
+   "line": 2,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.SegmentDefinition",
+   "text": "'ast_nodes.SegmentDefinition' imported but unused"
+  },
+  {
+   "file": "src/optimizer/inline.py",
+   "line": 2,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.StringLiteral",
+   "text": "'ast_nodes.StringLiteral' imported but unused"
+  },
+  {
+   "file": "src/optimizer/loop_invariant.py",
+   "line": 2,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.ExpressionStatement",
+   "text": "'ast_nodes.ExpressionStatement' imported but unused"
+  },
+  {
+   "file": "src/optimizer/loop_invariant.py",
+   "line": 2,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.PrintStatement",
+   "text": "'ast_nodes.PrintStatement' imported but unused"
+  },
+  {
+   "file": "src/optimizer/loop_invariant.py",
+   "line": 2,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.ReturnStatement",
+   "text": "'ast_nodes.ReturnStatement' imported but unused"
+  },
+  {
+   "file": "src/optimizer/peephole.py",
+   "line": 2,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.NullLiteral",
+   "text": "'ast_nodes.NullLiteral' imported but unused"
+  },
+  {
+   "file": "src/optimizer/peephole.py",
+   "line": 2,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.PropertyAccess",
+   "text": "'ast_nodes.PropertyAccess' imported but unused"
+  },
+  {
+   "file": "src/package_installer.py",
+   "line": 27,
+   "col": 1,
+   "code": "F401",
+   "symbol": "hashlib",
+   "text": "'hashlib' imported but unused"
+  },
+  {
+   "file": "src/package_installer.py",
+   "line": 22,
+   "col": 1,
+   "code": "F401",
+   "symbol": "sys",
+   "text": "'sys' imported but unused"
+  },
+  {
+   "file": "src/package_installer.py",
+   "line": 25,
+   "col": 1,
+   "code": "F401",
+   "symbol": "tempfile",
+   "text": "'tempfile' imported but unused"
+  },
+  {
+   "file": "src/package_installer.py",
+   "line": 30,
+   "col": 1,
+   "code": "F401",
+   "symbol": "threading",
+   "text": "'threading' imported but unused"
+  },
+  {
+   "file": "src/package_installer.py",
+   "line": 1370,
+   "col": 9,
+   "code": "F841",
+   "symbol": "dest_dir",
+   "text": "local variable 'dest_dir' is assigned to but never used"
+  },
+  {
+   "file": "src/package_security.py",
+   "line": 38,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Tuple",
+   "text": "'typing.Tuple' imported but unused"
+  },
+  {
+   "file": "src/parser_core.py",
+   "line": 14,
+   "col": 1,
+   "code": "F401",
+   "symbol": "keywords.KEYWORDS_DOUBLE",
+   "text": "'keywords.KEYWORDS_DOUBLE' imported but unused"
+  },
+  {
+   "file": "src/parser_core.py",
+   "line": 14,
+   "col": 1,
+   "code": "F401",
+   "symbol": "keywords.KEYWORDS_SPECIAL",
+   "text": "'keywords.KEYWORDS_SPECIAL' imported but unused"
+  },
+  {
+   "file": "src/parser_core.py",
+   "line": 14,
+   "col": 1,
+   "code": "F401",
+   "symbol": "keywords.VERB_ARITY",
+   "text": "'keywords.VERB_ARITY' imported but unused"
+  },
+  {
+   "file": "src/parser_core.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "lexer.LexerError",
+   "text": "'lexer.LexerError' imported but unused"
+  },
+  {
+   "file": "src/parser_core.py",
+   "line": 17,
+   "col": 1,
+   "code": "F401",
+   "symbol": "sys",
+   "text": "'sys' imported but unused"
+  },
+  {
+   "file": "src/parser_core.py",
+   "line": 11,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Any",
+   "text": "'typing.Any' imported but unused"
+  },
+  {
+   "file": "src/parser_core.py",
+   "line": 11,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Dict",
+   "text": "'typing.Dict' imported but unused"
+  },
+  {
+   "file": "src/parser_core.py",
+   "line": 11,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Union",
+   "text": "'typing.Union' imported but unused"
+  },
+  {
+   "file": "src/parser_expr.py",
+   "line": 16,
+   "col": 1,
+   "code": "F401",
+   "symbol": "tokens.Token",
+   "text": "'tokens.Token' imported but unused"
+  },
+  {
+   "file": "src/parser_expr.py",
+   "line": 15,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Any",
+   "text": "'typing.Any' imported but unused"
+  },
+  {
+   "file": "src/parser_expr.py",
+   "line": 15,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.List",
+   "text": "'typing.List' imported but unused"
+  },
+  {
+   "file": "src/parser_expr.py",
+   "line": 15,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Union",
+   "text": "'typing.Union' imported but unused"
+  },
+  {
+   "file": "src/parser_expr.py",
+   "line": 2908,
+   "col": 13,
+   "code": "F841",
+   "symbol": "has_newline",
+   "text": "local variable 'has_newline' is assigned to but never used"
+  },
+  {
+   "file": "src/parser_stmt.py",
+   "line": 16,
+   "col": 1,
+   "code": "F401",
+   "symbol": "keywords.ALL_VERB_ARITY",
+   "text": "'keywords.ALL_VERB_ARITY' imported but unused"
+  },
+  {
+   "file": "src/parser_stmt.py",
+   "line": 16,
+   "col": 1,
+   "code": "F401",
+   "symbol": "keywords.KEYWORDS_DOUBLE",
+   "text": "'keywords.KEYWORDS_DOUBLE' imported but unused"
+  },
+  {
+   "file": "src/parser_stmt.py",
+   "line": 16,
+   "col": 1,
+   "code": "F401",
+   "symbol": "keywords.KEYWORDS_SPECIAL",
+   "text": "'keywords.KEYWORDS_SPECIAL' imported but unused"
+  },
+  {
+   "file": "src/parser_stmt.py",
+   "line": 14,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Any",
+   "text": "'typing.Any' imported but unused"
+  },
+  {
+   "file": "src/parser_stmt.py",
+   "line": 692,
+   "col": 21,
+   "code": "F841",
+   "symbol": "custom_decorator_seen",
+   "text": "local variable 'custom_decorator_seen' is assigned to but never used"
+  },
+  {
+   "file": "src/parser_stmt.py",
+   "line": 2831,
+   "col": 17,
+   "code": "F841",
+   "symbol": "depth",
+   "text": "local variable 'depth' is assigned to but never used"
+  },
+  {
+   "file": "src/parser_stmt.py",
+   "line": 1905,
+   "col": 21,
+   "code": "F841",
+   "symbol": "dot",
+   "text": "local variable 'dot' is assigned to but never used"
+  },
+  {
+   "file": "src/parser_stmt.py",
+   "line": 1195,
+   "col": 13,
+   "code": "F841",
+   "symbol": "first_ident",
+   "text": "local variable 'first_ident' is assigned to but never used"
+  },
+  {
+   "file": "src/parser_stmt.py",
+   "line": 2560,
+   "col": 17,
+   "code": "F841",
+   "symbol": "full_name",
+   "text": "local variable 'full_name' is assigned to but never used"
+  },
+  {
+   "file": "src/parser_stmt.py",
+   "line": 4802,
+   "col": 9,
+   "code": "F841",
+   "symbol": "generic_params",
+   "text": "local variable 'generic_params' is assigned to but never used"
+  },
+  {
+   "file": "src/parser_stmt.py",
+   "line": 5515,
+   "col": 21,
+   "code": "F841",
+   "symbol": "is_property",
+   "text": "local variable 'is_property' is assigned to but never used"
+  },
+  {
+   "file": "src/parser_stmt.py",
+   "line": 4615,
+   "col": 9,
+   "code": "F841",
+   "symbol": "tasks",
+   "text": "local variable 'tasks' is assigned to but never used"
+  },
+  {
+   "file": "src/profiler.py",
+   "line": 28,
+   "col": 1,
+   "code": "F401",
+   "symbol": "pathlib.Path",
+   "text": "'pathlib.Path' imported but unused"
+  },
+  {
+   "file": "src/profiler.py",
+   "line": 21,
+   "col": 1,
+   "code": "F401",
+   "symbol": "sys",
+   "text": "'sys' imported but unused"
+  },
+  {
+   "file": "src/profiler.py",
+   "line": 178,
+   "col": 9,
+   "code": "F841",
+   "symbol": "tokens",
+   "text": "local variable 'tokens' is assigned to but never used"
+  },
+  {
+   "file": "src/registry_server.py",
+   "line": 50,
+   "col": 1,
+   "code": "F401",
+   "symbol": "tempfile",
+   "text": "'tempfile' imported but unused"
+  },
+  {
+   "file": "src/repl/__init__.py",
+   "line": 11,
+   "col": 1,
+   "code": "F401",
+   "symbol": ".enhanced.HAS_PROMPT_TOOLKIT as _ENHANCED_HAS",
+   "text": "'.enhanced.HAS_PROMPT_TOOLKIT as _ENHANCED_HAS' imported but unused"
+  },
+  {
+   "file": "src/repl/completer.py",
+   "line": 10,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Optional",
+   "text": "'typing.Optional' imported but unused"
+  },
+  {
+   "file": "src/repl/completer.py",
+   "line": 256,
+   "col": 13,
+   "code": "F841",
+   "symbol": "after_import",
+   "text": "local variable 'after_import' is assigned to but never used"
+  },
+  {
+   "file": "src/repl/completer.py",
+   "line": 512,
+   "col": 21,
+   "code": "F841",
+   "symbol": "start_pos",
+   "text": "local variable 'start_pos' is assigned to but never used"
+  },
+  {
+   "file": "src/repl/core.py",
+   "line": 20,
+   "col": 1,
+   "code": "F401",
+   "symbol": ".executor.Environment",
+   "text": "'.executor.Environment' imported but unused"
+  },
+  {
+   "file": "src/repl/core.py",
+   "line": 25,
+   "col": 1,
+   "code": "F401",
+   "symbol": "errors.format_error_with_context",
+   "text": "'errors.format_error_with_context' imported but unused"
+  },
+  {
+   "file": "src/repl/core.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Any",
+   "text": "'typing.Any' imported but unused"
+  },
+  {
+   "file": "src/repl/core.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Dict",
+   "text": "'typing.Dict' imported but unused"
+  },
+  {
+   "file": "src/repl/core.py",
+   "line": 182,
+   "col": 13,
+   "code": "F841",
+   "symbol": "tb",
+   "text": "local variable 'tb' is assigned to but never used"
+  },
+  {
+   "file": "src/repl/enhanced.py",
+   "line": 89,
+   "col": 9,
+   "code": "F401",
+   "symbol": ".completer.LightCompleter",
+   "text": "'.completer.LightCompleter' imported but unused"
+  },
+  {
+   "file": "src/repl/enhanced.py",
+   "line": 14,
+   "col": 1,
+   "code": "F401",
+   "symbol": "sys",
+   "text": "'sys' imported but unused"
+  },
+  {
+   "file": "src/repl/enhanced.py",
+   "line": 16,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.List",
+   "text": "'typing.List' imported but unused"
+  },
+  {
+   "file": "src/repl/executor.py",
+   "line": 429,
+   "col": 9,
+   "code": "F841",
+   "symbol": "e",
+   "text": "local variable 'e' is assigned to but never used"
+  },
+  {
+   "file": "src/repl/highlighter.py",
+   "line": 10,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.List",
+   "text": "'typing.List' imported but unused"
+  },
+  {
+   "file": "src/repl/highlighter.py",
+   "line": 10,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Tuple",
+   "text": "'typing.Tuple' imported but unused"
+  },
+  {
+   "file": "src/semantic_analyzer.py",
+   "line": 11,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Set",
+   "text": "'typing.Set' imported but unused"
+  },
+  {
+   "file": "src/semantic_analyzer.py",
+   "line": 999,
+   "col": 5,
+   "code": "F811",
+   "symbol": "_v3_visit_SelfAssignment",
+   "text": "redefinition of unused '_v3_visit_SelfAssignment' from line 778"
+  },
+  {
+   "file": "src/templates.py",
+   "line": 26,
+   "col": 1,
+   "code": "F401",
+   "symbol": "os",
+   "text": "'os' imported but unused"
+  },
+  {
+   "file": "src/test_exception_output.py",
+   "line": 5,
+   "col": 1,
+   "code": "F401",
+   "symbol": "sys",
+   "text": "'sys' imported but unused"
+  },
+  {
+   "file": "src/test_exception_output.py",
+   "line": 41,
+   "col": 5,
+   "code": "F841",
+   "symbol": "错误",
+   "text": "local variable '错误' is assigned to but never used"
+  },
+  {
+   "file": "src/test_output.py",
+   "line": 5,
+   "col": 1,
+   "code": "F401",
+   "symbol": "sys",
+   "text": "'sys' imported but unused"
+  },
+  {
+   "file": "src/test_runner.py",
+   "line": 26,
+   "col": 1,
+   "code": "F401",
+   "symbol": "glob",
+   "text": "'glob' imported but unused"
+  },
+  {
+   "file": "src/test_runner.py",
+   "line": 25,
+   "col": 1,
+   "code": "F401",
+   "symbol": "re",
+   "text": "'re' imported but unused"
+  },
+  {
+   "file": "src/tokens.py",
+   "line": 12,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Optional",
+   "text": "'typing.Optional' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "dataclasses.field",
+   "text": "'dataclasses.field' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1197,
+   "col": 13,
+   "code": "F401",
+   "symbol": "type_system.AnyType as AdvAnyType",
+   "text": "'type_system.AnyType as AdvAnyType' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1197,
+   "col": 13,
+   "code": "F401",
+   "symbol": "type_system.BooleanType",
+   "text": "'type_system.BooleanType' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1197,
+   "col": 13,
+   "code": "F401",
+   "symbol": "type_system.DictType as AdvDictType",
+   "text": "'type_system.DictType as AdvDictType' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1144,
+   "col": 13,
+   "code": "F401",
+   "symbol": "type_system.FunctionType as AdvFunctionType",
+   "text": "'type_system.FunctionType as AdvFunctionType' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1197,
+   "col": 13,
+   "code": "F401",
+   "symbol": "type_system.FunctionType as AdvFunctionType",
+   "text": "'type_system.FunctionType as AdvFunctionType' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1197,
+   "col": 13,
+   "code": "F401",
+   "symbol": "type_system.ListType as AdvListType",
+   "text": "'type_system.ListType as AdvListType' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1197,
+   "col": 13,
+   "code": "F401",
+   "symbol": "type_system.NullType",
+   "text": "'type_system.NullType' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1197,
+   "col": 13,
+   "code": "F401",
+   "symbol": "type_system.NumberType",
+   "text": "'type_system.NumberType' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1197,
+   "col": 13,
+   "code": "F401",
+   "symbol": "type_system.OptionalTypeWrapper",
+   "text": "'type_system.OptionalTypeWrapper' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1197,
+   "col": 13,
+   "code": "F401",
+   "symbol": "type_system.StringType",
+   "text": "'type_system.StringType' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1144,
+   "col": 13,
+   "code": "F401",
+   "symbol": "type_system.TypeVar",
+   "text": "'type_system.TypeVar' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1197,
+   "col": 13,
+   "code": "F401",
+   "symbol": "type_system.TypeVar",
+   "text": "'type_system.TypeVar' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1144,
+   "col": 13,
+   "code": "F401",
+   "symbol": "type_system.UnknownType",
+   "text": "'type_system.UnknownType' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1197,
+   "col": 13,
+   "code": "F401",
+   "symbol": "type_system.UnknownType",
+   "text": "'type_system.UnknownType' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 34,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Union",
+   "text": "'typing.Union' imported but unused"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 1310,
+   "col": 17,
+   "code": "F841",
+   "symbol": "body_returns",
+   "text": "local variable 'body_returns' is assigned to but never used"
+  },
+  {
+   "file": "src/type_checker.py",
+   "line": 878,
+   "col": 13,
+   "code": "F841",
+   "symbol": "is_strict_mode",
+   "text": "local variable 'is_strict_mode' is assigned to but never used"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.AST_TYPE_ID_DICT_COMPREHENSION",
+   "text": "'ast_nodes.AST_TYPE_ID_DICT_COMPREHENSION' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.Assignment",
+   "text": "'ast_nodes.Assignment' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.AwaitExpression",
+   "text": "'ast_nodes.AwaitExpression' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.BooleanLiteral",
+   "text": "'ast_nodes.BooleanLiteral' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.BreakStatement",
+   "text": "'ast_nodes.BreakStatement' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.ConditionalExpression",
+   "text": "'ast_nodes.ConditionalExpression' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.ContinueStatement",
+   "text": "'ast_nodes.ContinueStatement' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.DataTypeField",
+   "text": "'ast_nodes.DataTypeField' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.DictEntry",
+   "text": "'ast_nodes.DictEntry' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.DictLiteral",
+   "text": "'ast_nodes.DictLiteral' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.EnumVariant",
+   "text": "'ast_nodes.EnumVariant' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.ForeachStatement",
+   "text": "'ast_nodes.ForeachStatement' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.FunctionCall",
+   "text": "'ast_nodes.FunctionCall' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.IfStatement",
+   "text": "'ast_nodes.IfStatement' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.IndexAccess",
+   "text": "'ast_nodes.IndexAccess' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.LambdaExpression",
+   "text": "'ast_nodes.LambdaExpression' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.ListComprehension",
+   "text": "'ast_nodes.ListComprehension' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.ListLiteral",
+   "text": "'ast_nodes.ListLiteral' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.MatchCase",
+   "text": "'ast_nodes.MatchCase' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.MatchPattern",
+   "text": "'ast_nodes.MatchPattern' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.MatchStatement",
+   "text": "'ast_nodes.MatchStatement' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.NewExpression",
+   "text": "'ast_nodes.NewExpression' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.NullLiteral",
+   "text": "'ast_nodes.NullLiteral' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.OptionalType as ASTOptionalType",
+   "text": "'ast_nodes.OptionalType as ASTOptionalType' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.Parameter",
+   "text": "'ast_nodes.Parameter' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.PipeExpression",
+   "text": "'ast_nodes.PipeExpression' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.PrintStatement",
+   "text": "'ast_nodes.PrintStatement' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.PropertyAccess",
+   "text": "'ast_nodes.PropertyAccess' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.ReturnStatement",
+   "text": "'ast_nodes.ReturnStatement' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.SegmentName",
+   "text": "'ast_nodes.SegmentName' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.SelfReference",
+   "text": "'ast_nodes.SelfReference' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.StringInterpolation",
+   "text": "'ast_nodes.StringInterpolation' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.ThrowStatement",
+   "text": "'ast_nodes.ThrowStatement' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.TraitMethodSignature",
+   "text": "'ast_nodes.TraitMethodSignature' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.TryStatement",
+   "text": "'ast_nodes.TryStatement' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.TypeAlias",
+   "text": "'ast_nodes.TypeAlias' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.UnaryOp",
+   "text": "'ast_nodes.UnaryOp' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.UnwrapExpression",
+   "text": "'ast_nodes.UnwrapExpression' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 35,
+   "col": 1,
+   "code": "F401",
+   "symbol": "ast_nodes.WhileStatement",
+   "text": "'ast_nodes.WhileStatement' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 14,
+   "col": 1,
+   "code": "F401",
+   "symbol": "os",
+   "text": "'os' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 13,
+   "col": 1,
+   "code": "F401",
+   "symbol": "sys",
+   "text": "'sys' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 21,
+   "col": 1,
+   "code": "F401",
+   "symbol": "type_system.GenericTypeDef",
+   "text": "'type_system.GenericTypeDef' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 21,
+   "col": 1,
+   "code": "F401",
+   "symbol": "type_system.TypedSymbol",
+   "text": "'type_system.TypedSymbol' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 16,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Any",
+   "text": "'typing.Any' imported but unused"
+  },
+  {
+   "file": "src/type_inferencer.py",
+   "line": 1948,
+   "col": 13,
+   "code": "F841",
+   "symbol": "index_type",
+   "text": "local variable 'index_type' is assigned to but never used"
+  },
+  {
+   "file": "src/type_system.py",
+   "line": 17,
+   "col": 1,
+   "code": "F401",
+   "symbol": "copy.deepcopy",
+   "text": "'copy.deepcopy' imported but unused"
+  },
+  {
+   "file": "src/type_system.py",
+   "line": 15,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Any",
+   "text": "'typing.Any' imported but unused"
+  },
+  {
+   "file": "src/type_system.py",
+   "line": 15,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Tuple",
+   "text": "'typing.Tuple' imported but unused"
+  },
+  {
+   "file": "src/type_system.py",
+   "line": 15,
+   "col": 1,
+   "code": "F401",
+   "symbol": "typing.Union",
+   "text": "'typing.Union' imported but unused"
+  },
+  {
+   "file": "src/wasm_target.py",
+   "line": 25,
+   "col": 1,
+   "code": "F401",
+   "symbol": "base64",
+   "text": "'base64' imported but unused"
+  },
+  {
+   "file": "src/wasm_target.py",
+   "line": 26,
+   "col": 1,
+   "code": "F401",
+   "symbol": "pathlib.Path",
+   "text": "'pathlib.Path' imported but unused"
+  }
+ ]
+}

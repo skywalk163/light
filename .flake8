@@ -2,3 +2,7 @@
 max-line-length = 120
 extend-ignore = E203, E501, W293, W291, W292, F541, E302, E231, E128, E127, E722, E741, E402, E301, E303, E305, E306, E124, E129, E131, E261, E271, E721, E731, E702, E712, E401, F403, F402, W391, F811, F601, F405, F401, F821, F841
 exclude = __pycache__, antlrparser/light_parser/*.py, antlrparser/*.py
+# T-0863：F401/F841/F811 仍在本 ignore 里（一次放开会翻出 316 条存量、CI 长期全红），
+# 但已不再「没人管」：tools/ci/dead_code.py 用 --isolated 绕过本文件采这三码，
+# 按 tools/ci/dead_code_baseline.json 做只许减不许增的棘轮，CI 硬判。
+# 改这三码相关代码时请跑 `python tools/ci/dead_code.py --check`；不要靠删本行来「修」。
