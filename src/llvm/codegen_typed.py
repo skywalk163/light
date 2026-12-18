@@ -2469,16 +2469,76 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             return self._load_dv(out_slot), 'dv'
         return reg, 'dv'
 
-    def _merge_kwargs(self, func_name, args, kw_values):
-        """把关键字参数按目标函数参数名映射进位置参数列表。
+    def _class_ctor_signature(self, class_name, _seen=None):
+        """T-1055：类构造形参名 -> 位置下标；找不到构造返回 None。
+
+        原生 AST 的 constructor 常由适配器填好（名为 __init__），但老写法
+        「构造/初始化/构」方法也可能承载构造；父类无构造时继续向上找。
+        这里只取形参名，不依赖 default_value（默认值由构造体/运行时处理）。
+        """
+        if _seen is None:
+            _seen = set()
+        if class_name in _seen:
+            return None
+        _seen.add(class_name)
+        cls_def = self._classes.get(class_name)
+        if cls_def is None:
+            return None
+        ctor = getattr(cls_def, 'constructor', None)
+        if ctor is None:
+            for m in (getattr(cls_def, 'methods', None) or []):
+                if getattr(m, 'name', None) in ('构造', '初始化', '构'):
+                    ctor = m
+                    break
+        if ctor is None:
+            for sup in (getattr(cls_def, 'superclasses', None) or []):
+                sup_name = sup if isinstance(sup, str) else getattr(sup, 'name', None)
+                sig = self._class_ctor_signature(sup_name, _seen)
+                if sig:
+                    return sig
+            return None
+        params = getattr(ctor, 'parameters', None) or []
+        if not params:
+            return None
+        return {getattr(p, 'name', None): i for i, p in enumerate(params)
+                if getattr(p, 'name', None) is not None}
+
+    def _put_kwarg(self, kw_values, name, dv, where):
+        """重复关键字实参：源码腿在 AST 翻译期直接报错，原生腿不许静默覆盖。"""
+        if name in kw_values:
+            raise NotImplementedError(
+                "keyword argument repeated: %s（%s）" % (name, where))
+        kw_values[name] = dv
+
+    def _merge_kwargs(self, func_name, args, kw_values, class_name=None):
+        """把关键字参数按目标函数/构造的形参名映射进位置参数列表。
 
         目标签名来源：内置函数用 _BUILTIN_KWARGS 表（名字 -> 位置）；光明段落
-        用 _segments[name].parameters 的参数名顺序。位置参数占位在前，
-        关键字参数按名填入对应槽位。"""
-        sig = self._BUILTIN_KWARGS.get(func_name)
+        用 _segments[name].parameters；**类构造用 _class_ctor_signature**（T-1055）。
+        位置参数占位在前，关键字参数按名填入对应槽位。class_name 显式给出时
+        优先按该类构造签名绑定；未知关键字响亮报错（对齐源码腿 TypeError）。
+        """
+        strict = False
+        sig = None
+        if class_name:
+            sig = self._class_ctor_signature(class_name)
+            strict = sig is not None
+        if sig is None:
+            sig = self._BUILTIN_KWARGS.get(func_name)
         if sig is None and self._local_seg_key(func_name) in self._segments:
-            params = getattr(self._segments[self._local_seg_key(func_name)], 'parameters', None) or []
-            sig = {getattr(p, 'name', None): i for i, p in enumerate(params)}
+            raw_params = self._segments[self._local_seg_key(func_name)] or []
+            params = getattr(raw_params, 'parameters', None) or raw_params
+            sig = {}
+            for i, p in enumerate(params):
+                # _segments 登记的是 (形参名, 默认值) 元组；历史代码把元组当
+                # AST 参数节点 getattr(.name) 全取 None → sig 空 → 关键字
+                # 实参退化成按出现顺序 append。两类形态都要吃下。
+                pname = p[0] if isinstance(p, (tuple, list)) else getattr(p, 'name', None)
+                if pname is not None:
+                    sig[pname] = i
+        if sig is None and not class_name and func_name in self._classes:
+            sig = self._class_ctor_signature(func_name)
+            strict = sig is not None
         if not sig:
             # 无签名信息：关键字参数顺序追加到末尾（保守，避免丢值）
             return args + [kw_values[n] for n in kw_values]
@@ -2486,6 +2546,10 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         for kw_name, kw_dv in kw_values.items():
             pos = sig.get(kw_name)
             if pos is None:
+                if strict:
+                    raise NotImplementedError(
+                        "%s.__init__() got an unexpected keyword argument '%s'"
+                        % (class_name or func_name, kw_name))
                 out.append(kw_dv)
             else:
                 while len(out) <= pos:
@@ -2542,15 +2606,24 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         args = []
         kw_values = {}
         plain_arg_asts = []
+        _kw_class_name = None
+        if func_name in self._classes:
+            _kw_class_name = func_name
+        elif func_name in self._imports:
+            _imp_mod, _imp_orig = self._imports[func_name]
+            if self._class_in_module(_imp_orig, _imp_mod):
+                _kw_class_name = _imp_orig
         for arg in expr.arguments:
             if isinstance(arg, ast.KeywordArg):
-                kw_values[arg.name] = self._gen_expression(arg.value)[0]
+                self._put_kwarg(kw_values, arg.name,
+                                self._gen_expression(arg.value)[0], func_name)
             else:
                 args.append(self._gen_expression(arg)[0])
                 plain_arg_asts.append(arg)
         arg_asts = plain_arg_asts
         if kw_values:
-            args = self._merge_kwargs(func_name, args, kw_values)
+            args = self._merge_kwargs(func_name, args, kw_values,
+                                      class_name=_kw_class_name)
             # 位置参数已被重排，无法与实参 AST 一一对齐 → 放弃写回（保守）
             arg_asts = None
 
@@ -6046,13 +6119,20 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             # T-0956：模块名.类名(...) → 类值构造实例（module 属性类调用）
             if obj_name in self._imported_modules and self._class_in_module(method_name, obj_name):
                 _mc_args = []
+                _mc_kw = {}
                 _mc_plain = []
                 for _a in expr.arguments:
                     if isinstance(_a, ast.KeywordArg):
-                        _mc_args.append(self._gen_expression(_a.value)[0])
+                        self._put_kwarg(_mc_kw, _a.name,
+                                        self._gen_expression(_a.value)[0],
+                                        "%s.%s" % (obj_name, method_name))
                     else:
                         _mc_args.append(self._gen_expression(_a)[0])
                         _mc_plain.append(_a)
+                if _mc_kw:
+                    _mc_args = self._merge_kwargs(method_name, _mc_args, _mc_kw,
+                                                  class_name=method_name)
+                    _mc_plain = None
                 _callee_cls = self._gen_class_value(method_name)
                 return self._gen_function_value_call(_callee_cls, _mc_args, _mc_plain, expr)
             # T9A：模块名.段落名 调用时，按 obj_name 作为模块名查找段定义
@@ -6298,13 +6378,21 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             _callee_val = self.get_var(class_name)
             if _callee_val is not None:
                 _dyn_args = []
+                _dyn_kw = {}
                 _dyn_plain = []
                 for _a in (getattr(expr, 'arguments', None) or []):
                     if isinstance(_a, ast.KeywordArg):
-                        _dyn_args.append(self._gen_expression(_a.value)[0])
+                        self._put_kwarg(_dyn_kw, _a.name,
+                                        self._gen_expression(_a.value)[0], class_name)
                     else:
                         _dyn_args.append(self._gen_expression(_a)[0])
                         _dyn_plain.append(_a)
+                if _dyn_kw:
+                    _dyn_cls = self._var_class_values.get(class_name)
+                    _dyn_args = self._merge_kwargs(
+                        class_name, _dyn_args, _dyn_kw,
+                        class_name=_dyn_cls or class_name)
+                    _dyn_plain = None
                 return self._gen_function_value_call(_callee_val, _dyn_args, _dyn_plain, expr)
         
         name_reg = self.gen_string_constant(class_name)
@@ -6366,9 +6454,25 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             obj_slot = self._store_dv(obj_dv)
             ctor_name_reg = self.gen_string_constant(ctor_name if ctor_name else class_name)
             
-            args = getattr(expr, 'arguments', []) or []
+            # T-1055：同样按构造形参名绑定关键字实参。此前直接遍历
+            # expr.arguments 并丢掉 KeywordArg.name，换序关键字会静默串值。
+            raw_args = getattr(expr, 'arguments', []) or []
+            ctor_args = []
+            ctor_kw = {}
+            for _a in raw_args:
+                if isinstance(_a, ast.KeywordArg):
+                    self._put_kwarg(ctor_kw, _a.name,
+                                    self._gen_expression(_a.value)[0],
+                                    "new %s" % class_name)
+                else:
+                    ctor_args.append(self._gen_expression(_a)[0])
+            if ctor_kw:
+                ctor_args = self._merge_kwargs(ctor_name or class_name, ctor_args,
+                                               ctor_kw, class_name=class_name)
+            args = ctor_args
             num_args = len(args)
             ctor_result_slot = self._new_dv_slot()
+
             num_args_i32 = self.new_register()
             self.emit(f'{num_args_i32} = add i32 0, {num_args}')
             
@@ -6380,8 +6484,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 args_array = self.new_register()
                 self.emit(f'{args_array} = alloca {LIGHTVALUE_STRUCT}, i32 {num_args}')
                 
-                for i, arg in enumerate(args):
-                    arg_dv, _ = self._gen_expression(arg)
+                for i, arg_dv in enumerate(args):
                     arg_elem_ptr = self.new_register()
                     self.emit(f'{arg_elem_ptr} = getelementptr inbounds {LIGHTVALUE_STRUCT}, ptr {args_array}, i32 {i}')
                     self.emit(f'store {LIGHTVALUE_STRUCT} {arg_dv}, ptr {arg_elem_ptr}')
