@@ -820,6 +820,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             # R119-A1：中文「是函数」运行时支撑（判定 LightValue 是否为函数类型）
             f'declare i32 @dv_is_function(ptr)',
             f'declare void @dv_getattr_default(ptr, ptr, ptr, ptr)',
+            # T-1072：取可选(容器, 键[, 默认]) 运行时支撑（dict→按键类型严格匹配，非 dict→成员，失败回落默认）
+            f'declare void @dv_take_optional(ptr, ptr, ptr, ptr)',
             f'declare void @dv_random_bytes(ptr, i64)',
             f'declare void @dv_decode_str(ptr, ptr, ptr)',
             # R122-A1：_light_bytes_split 运行时支撑（bytes 版切分，语义对齐转译腿 helper）
@@ -4115,6 +4117,18 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 result = self._load_dv(result_slot)
                 return result, 'dv'
             return self._create_int_dv('0'), 'dv'
+
+        # T-1072：取可选(容器, 键[, 默认]) —— 对齐 stdlib/builtins.py:2179：
+        #   dict → get(键, 默认)；其它 → getattr(容器, 键, 默认)；异常/取不到回落默认。
+        # 原生腿复用运行时新增的 dv_take_optional（运行时按容器类型分派 + 键按类型
+        # 严格匹配 + REF 解引用，非 dict 走实例成员查找），缺省 2 参默认值传 NULL
+        # 表示 空。值本身为 假/0/空 时原样返回，不替换成默认值。
+        if name in ('取可选', 'get_optional', 'take_optional'):
+            if len(args) >= 2:
+                if len(args) >= 3:
+                    return self._call_dv_func('dv_take_optional', args[0], args[1], args[2]), 'dv'
+                return self._call_dv_func('dv_take_optional', args[0], args[1], 'ptr null'), 'dv'
+            return self._call_dv_func('dv_null'), 'dv'
 
         if name in ('转文本', 'to_string', '转字符串', '转串', 'str'):
             if args:

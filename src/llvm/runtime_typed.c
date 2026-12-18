@@ -14383,6 +14383,79 @@ void dv_getattr_default(LightValue* result, LightValue* obj, const char* name, L
     else dv_null(result);
 }
 
+/* T-1072：取可选(容器, 键[, 默认]) —— 对齐 stdlib/builtins.py:2179：
+ *   dict → get(键, 默认)；其它 → getattr(容器, 键, 默认)；任何失败路径回落默认。
+ *
+ * 键按「类型 + 值」匹配（字符串键只匹配字符串键、整数键只匹配整数键），
+ * 避免把 {"0": v} 的字符串键与整数键 0 混为一谈（Python 语义）。
+ * 非字符串键访问对象成员按「取不到」处理（Python getattr 对非 str 键抛 TypeError
+ * → 被 取可选 的 except 吞掉返回默认），不崩溃。
+ * 返回值 / 默认值均按原类型返回（假/0/空 等假值不会被替换成默认）。
+ * def 传 NULL 或 type==0 时缺省返回 空，对齐 Python 默认参数 默认=None。 */
+static int64_t dv_take_optional_dict_find(LightValue* dict, LightValue* key) {
+    if (!dict || dict->type != 7 || !dict->list_data || !key) return -1;
+    key = dv_deref(key);
+    if (!key) return -1;
+    if (key->type == 3) {
+        const char* ks = key->str ? key->str : "";
+        for (int64_t i = 0; i < dict->list_size; i++) {
+            LightValue* sk = dict->list_data[2 * i];
+            if (!sk) continue;
+            sk = dv_deref(sk);
+            if (!sk || sk->type != 3) continue;
+            const char* ss = sk->str ? sk->str : "";
+            if (strcmp(ss, ks) == 0) return i;
+        }
+    } else if (key->type == 1) {
+        for (int64_t i = 0; i < dict->list_size; i++) {
+            LightValue* sk = dict->list_data[2 * i];
+            if (!sk) continue;
+            sk = dv_deref(sk);
+            if (sk && sk->type == 1 && sk->i64 == key->i64) return i;
+        }
+    }
+    return -1;
+}
+
+void dv_take_optional(LightValue* result, LightValue* container, LightValue* key, LightValue* def) {
+    if (!result) return;
+    LightValue* defv = def ? dv_deref(def) : NULL;
+    container = container ? dv_deref(container) : NULL;
+    key = key ? dv_deref(key) : NULL;
+
+    /* 字典/映射：键存在即返回对应值（值本身为 假/0/空 也照原样返回，不回落默认） */
+    if (container && container->type == 7 && key) {
+        int64_t idx = dv_take_optional_dict_find(container, key);
+        if (idx >= 0) {
+            LightValue* stored_val = container->list_data[2 * idx + 1];
+            if (stored_val) {
+                /* 与 dv_dict_get 一致：返回指向内部存储值的 REF，保留可写回语义 */
+                result->type = 8;
+                result->i64 = 0;
+                result->f64 = 0.0;
+                result->str = (char*)stored_val;
+                result->boolean = 0;
+                result->list_size = 0;
+                result->list_capacity = 0;
+                result->list_data = NULL;
+                return;
+            }
+        }
+    } else if (container && key && key->type == 3 && key->str &&
+               dv_r117_obj_has_member(container, key->str)) {
+        /* 非字典对象（类实例）：成员存在则返回成员值；字符串/列表/整数等无该成员 */
+        dv_class_get_member(result, container, key->str);
+        return;
+    }
+
+    /* 缺键 / 取不到 / 类型不符：原样返回默认值（不转字符串） */
+    if (defv && defv->type != 0) {
+        dv_clone(result, defv);
+    } else {
+        dv_null(result);
+    }
+}
+
 /* 随机字节(n) —— 对齐 stdlib/builtins.py:随机字节（os.urandom）。
  * 原生腿没有一等 bytes 类型，字节序列用「元素为 0..255 整数的列表」表示
  * （与 stdlib/内置核心系统.light 随机UUID 的 `字节组[i]` 用法同口径）。
