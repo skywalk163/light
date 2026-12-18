@@ -715,6 +715,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_file_write(ptr, ptr, ptr)',
             f'declare void @dv_file_close(ptr, ptr)',
             f'declare void @dv_file_read(ptr, ptr)',
+            # T-1035：f.readline()（读一行，EOF 返回空串；JSONL.light 行循环依赖）
+            f'declare void @dv_file_readline(ptr, ptr)',
             f'declare i64 @dv_file_size(ptr)',
             f'declare i32 @dv_delete_file(ptr)',
             f'declare void @dv_list_dir(ptr, ptr)',
@@ -3170,6 +3172,15 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             # 文件句柄方法：f.read()（从当前文件位置读到 EOF，返回字符串）
             if args:
                 return self._call_dv_func('dv_file_read', args[0]), 'dv'
+            return self._create_str_dv(self.gen_string_constant("")), 'dv'
+
+        if name in ('readline', '读取一行'):
+            # T-1035：文件句柄方法 f.readline() -> 一行文本（含行尾换行，EOF 返回空串）。
+            # 对齐 Python 文本模式 readline 口径；runtime dv_file_readline。
+            # 此前原生腿无该映射，句柄.readline() 落 dv_call_method 返回 null
+            # → 打印「空」且 `当 行 != ""` 恒真，读文件循环挂起（T-1002 JSONL 冒烟）。
+            if args:
+                return self._call_dv_func('dv_file_readline', args[0]), 'dv'
             return self._create_str_dv(self.gen_string_constant("")), 'dv'
 
         if name in ('seek', '定位'):

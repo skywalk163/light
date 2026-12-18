@@ -4017,6 +4017,65 @@ void dv_file_read(LightValue* result, LightValue* handle) {
     result->str = buf;
 }
 
+/* T-1035：f.readline() —— 读取一行（对齐 Python 文本模式 readline 口径）。
+ *   · 返回整行（含行尾 '\n'）；文件末尾返回**空串** ""（不是 null ——
+ *     JSONL.light 的 `当 行 != ""` 循环依赖空串终止；此前原生腿无该原语，
+ *     句柄.readline() 落 dv_call_method 返回 null，打印「空」且 != "" 恒真挂起）；
+ *   · 换行归一：'\r\n' / 单独 '\r' 统一归一为 '\n'（对齐 Python 文本模式
+ *     universal newlines；Windows CRT 文本模式已把 CRLF 折成 LF，POSIX 侧
+ *     在此显式归一，保证两平台读同一 CRLF 文件结果一致）；
+ *   · 句柄为空/非文件/已关闭：返回空串（不抛，与其它文件原语静默口径一致）。
+ * 字符串由 dv_tmp_alloc 分配，与 dv_file_read 同一临时值口径（dv_free 统一回收）。 */
+void dv_file_readline(LightValue* result, LightValue* handle) {
+    if (!result) return;
+    dv_null(result);
+    FILE* fp = NULL;
+    if (handle && handle->type == LV_TYPE_FILE && handle->str) {
+        fp = (FILE*)handle->str;
+    }
+    size_t cap = 128;
+    size_t len = 0;
+    char* buf = (char*)malloc(cap);
+    if (!buf) return;
+    if (fp) {
+        for (;;) {
+            int ch = fgetc(fp);
+            if (ch == EOF) break;
+            if (ch == '\r') {
+                int nxt = fgetc(fp);
+                if (nxt != EOF && nxt != '\n') ungetc(nxt, fp);
+                ch = '\n';
+            }
+            if (len + 2 > cap) {
+                size_t ncap = cap * 2;
+                char* nb = (char*)realloc(buf, ncap);
+                if (!nb) {
+                    free(buf);
+                    return;
+                }
+                buf = nb;
+                cap = ncap;
+            }
+            buf[len++] = (char)ch;
+            if (ch == '\n') break;
+        }
+    }
+    buf[len] = '\0';
+    char* out = dv_tmp_alloc(len + 1);
+    if (!out) {
+        free(buf);
+        return;
+    }
+    memcpy(out, buf, len + 1);
+    free(buf);
+    result->type = 3;
+    result->i64 = 0;
+    result->f64 = 0.0;
+    result->boolean = 0;
+    result->list_size = 0; result->list_capacity = 0; result->list_data = NULL;
+    result->str = out;
+}
+
 int64_t dv_file_size(const char* path) {
     if (!path) return 0;
     FILE* f = fopen(path, "rb");
