@@ -4059,6 +4059,16 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return self._call_dv_func('dv_div', self._deref_value(args[0]), self._deref_value(args[1])), 'dv'
             return self._create_int_dv('0'), 'dv'
 
+        # T-1057：截取到末尾(文本, 起始) = 文本[起始:]（对齐 stdlib/builtins.py:740
+        # / stdlib/内置核心字符串.light:49）。dv_substr(len<0) 即取到末尾，负起始
+        # 按 Python 切片 n+start 归一；与 3 参「截取」分支分开，避免误吃额外实参。
+        if name == '截取到末尾':
+            if len(args) >= 2:
+                start_i64 = self.new_register()
+                self.emit(f'{start_i64} = extractvalue {LIGHTVALUE_STRUCT} {args[1]}, 1')
+                return self._call_dv_func('dv_substr', args[0], f'i64 {start_i64}', f'i64 -1'), 'dv'
+            return self._create_str_dv(self.gen_string_constant("")), 'dv'
+
         if name in ('截取', 'substr', 'substring'):
             if len(args) >= 3:
                 # .light 官方语义：截取(文本, 起始, 结束) = 文本[起始:结束]（end 语义）；
