@@ -724,6 +724,9 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_list_join(ptr, ptr, ptr)',
             f'declare ptr @dv_getenv(ptr)',
             f'declare i32 @dv_setenv(ptr, ptr)',
+            # T-1034：os.replace / os.getpid 原生原语（runtime_typed.c 同名函数）
+            f'declare i32 @dv_replace_file(ptr, ptr)',
+            f'declare i64 @dv_getpid()',
             f'declare ptr @dv_getcwd()',
             f'declare i32 @dv_chdir(ptr)',
             f'declare i32 @dv_system(ptr)',
@@ -3288,6 +3291,45 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 self.emit(f'{ret_i64} = sext i32 {ret} to i64')
                 return self._create_int_dv(ret_i64), 'dv'
             return self._create_int_dv('0'), 'dv'
+
+        # T-1034：os.replace 原生内建（stdlib/os.light 的 replace 转发这里）。
+        # 语义对齐 Python os.replace：目标存在则原子覆盖；失败抛 IOException
+        # （`尝试/捕获 异常 e` 可接住 —— lightharness/会话存储.light 的退避重试
+        # 依赖「失败抛异常」这一条）。不复用 dv_rename_file：Windows 的 CRT
+        # rename() 目标存在会失败，原子覆盖语义必须走 MoveFileExA
+        # (MOVEFILE_REPLACE_EXISTING)，见 runtime_typed.c:dv_replace_file。
+        if name in ('替换文件', 'replace_file', 'os_replace'):
+            if len(args) >= 2:
+                a0 = self._deref_value(args[0])
+                src_ptr = self.new_register()
+                # R147-A：解引用 REF 实参（字符串字段读取）。
+                self.emit(f'{src_ptr} = extractvalue {LIGHTVALUE_STRUCT} {a0}, 3')
+                a1 = self._deref_value(args[1])
+                dst_ptr = self.new_register()
+                self.emit(f'{dst_ptr} = extractvalue {LIGHTVALUE_STRUCT} {a1}, 3')
+                ret = self.new_register()
+                self.emit(f'{ret} = call i32 @dv_replace_file(ptr {src_ptr}, ptr {dst_ptr})')
+                failed = self.new_register()
+                self.emit(f'{failed} = icmp ne i32 {ret}, 0')
+                fail_lab = self.new_label('replace_fail')
+                end_lab = self.new_label('replace_end')
+                self.emit(f'br i1 {failed}, label %{fail_lab}, label %{end_lab}')
+                self.emit(f'{fail_lab}:')
+                exc_slot = self._new_dv_slot()
+                class_const = self.gen_string_constant('IOException')
+                msg_const = self.gen_string_constant('无法替换文件：os.replace 失败')
+                self.emit(f'call void @dv_create_exception_with_cause(ptr {exc_slot}, ptr {class_const}, ptr {msg_const}, ptr null)')
+                self.emit(f'call void @dv_throw_exception(ptr {exc_slot})')
+                self.emit(f'br label %{end_lab}')
+                self.emit(f'{end_lab}:')
+            return self._create_null_dv(), 'dv'
+
+        # T-1034：当前进程号原生内建（stdlib/os.light 的 getpid 转发这里）。
+        # 返回 i64 正整数（POSIX getpid / Windows _getpid），对齐 Python os.getpid。
+        if name in ('进程号', 'getpid', 'get_pid'):
+            pid = self.new_register()
+            self.emit(f'{pid} = call i64 @dv_getpid()')
+            return self._create_int_dv(pid), 'dv'
 
         if name in ('当前目录', 'getcwd', 'cwd'):
             out = self.new_register()

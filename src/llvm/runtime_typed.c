@@ -38,6 +38,9 @@
    <io.h> 不带出 _O_* 常量，缺这行 Windows 上是 use of undeclared identifier）。 */
 #include <fcntl.h>
 #include <direct.h>
+/* T-1034：_getpid() 在 <process.h> 声明（末尾 D1 段也有一个 include，但本文件
+   的 dv_getpid 定义在那里之前，必须在此提前带入声明）。 */
+#include <process.h>
 /* T-0249：CommandLineToArgvW 在 shellapi.h，且要链 shell32（见 get_link_libs） */
 #include <shellapi.h>
 #pragma comment(lib, "ws2_32.lib")
@@ -4110,6 +4113,23 @@ int dv_rename_file(const char* old_path, const char* new_path) {
     return rename(old_path, new_path);
 }
 
+/* T-1034：os.replace 原生原语 —— 覆盖式改名（对齐 Python os.replace）。
+   · POSIX：rename(2) 同文件系统原子替换，目标存在则原子覆盖；
+   · Windows：CRT rename() 目标存在会失败（EEXIST），Python os.replace 在 Windows
+     走 MoveFileExW(MOVEFILE_REPLACE_EXISTING)，这里用等价的 MoveFileExA
+     （运行时字符串口径是 UTF-8 字节直传 CRT；与 dv_atomic_write 同口径）。
+   返回 0 成功、-1 失败（路径为空或系统调用失败）。不抛异常，异常由 codegen
+   侧（stdlib/os.light 的 replace 经 `替换文件` 内建）按 IOException 抛出。 */
+int dv_replace_file(const char* src, const char* dst) {
+    if (!src || !dst) return -1;
+#ifdef _WIN32
+    if (MoveFileExA(src, dst, MOVEFILE_REPLACE_EXISTING)) return 0;
+    return -1;
+#else
+    return rename(src, dst);
+#endif
+}
+
 int dv_copy_file(const char* src, const char* dst) {
     if (!src || !dst) return -1;
     FILE* fin = fopen(src, "rb");
@@ -5053,6 +5073,16 @@ char* dv_getcwd(void) {
     if (getcwd(buf, sizeof(buf)) == NULL) return dv_strdup("");
 #endif
     return dv_strdup(buf);
+}
+
+/* T-1034：当前进程号（对齐 Python os.getpid）。返回 i64 与原生 INT 口径一致；
+   Windows 走 <process.h> 的 _getpid()，POSIX 走 <unistd.h> 的 getpid()。 */
+int64_t dv_getpid(void) {
+#ifdef _WIN32
+    return (int64_t)_getpid();
+#else
+    return (int64_t)getpid();
+#endif
 }
 
 int dv_chdir(const char* path) {
