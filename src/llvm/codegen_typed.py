@@ -1054,8 +1054,9 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
         # setjmp 声明：平台相关
         if self.is_windows:
-            # Windows x64: _setjmp 需两个参数（jmp_buf + frameaddress）
-            self._func_decls.add(f'declare i32 @_setjmp(ptr, ptr)')
+            # Windows x64: UCRT 双参入口是 __intrinsic_setjmpex（jmp_buf + frameaddress）；
+            # MinGW/UCRT 导入库不导出 _setjmp，__intrinsic_setjmpex 在 ucrtbase 中稳定导出
+            self._func_decls.add(f'declare i32 @__intrinsic_setjmpex(ptr, ptr)')
         else:
             # Linux / macOS: 标准 setjmp 只需一个参数（jmp_buf）
             self._func_decls.add(f'declare i32 @setjmp(ptr)')
@@ -6561,7 +6562,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             frame_addr = self.new_register()
             setjmp_result = self.new_register()
             self.emit(f'{frame_addr} = call ptr @llvm.frameaddress.p0(i32 0)')
-            self.emit(f'{setjmp_result} = call i32 @_setjmp(ptr {jmp_buf_ptr}, ptr {frame_addr})')
+            self.emit(f'{setjmp_result} = call i32 @__intrinsic_setjmpex(ptr {jmp_buf_ptr}, ptr {frame_addr})')
         else:
             setjmp_result = self.new_register()
             self.emit(f'{setjmp_result} = call i32 @setjmp(ptr {jmp_buf_ptr})')
@@ -6805,7 +6806,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             frame_addr = self.new_register()
             setjmp_result = self.new_register()
             self.emit(f'{frame_addr} = call ptr @llvm.frameaddress.p0(i32 0)')
-            self.emit(f'{setjmp_result} = call i32 @_setjmp(ptr {jmp_buf_ptr}, ptr {frame_addr})')
+            self.emit(f'{setjmp_result} = call i32 @__intrinsic_setjmpex(ptr {jmp_buf_ptr}, ptr {frame_addr})')
         else:
             setjmp_result = self.new_register()
             self.emit(f'{setjmp_result} = call i32 @setjmp(ptr {jmp_buf_ptr})')

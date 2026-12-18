@@ -15574,7 +15574,10 @@ void dv_process_spawn(LightValue* result, LightValue* argv,
     }
     if (!ok || !wcmd ||
         !CreateProcessW(NULL, wcmd, NULL, NULL, TRUE,
-                        0, wenv, wcwd, &si, &pi)) {
+                        /* 宽字符环境块必须带 CREATE_UNICODE_ENVIRONMENT，
+                         * 否则 CreateProcessW 以 ERROR_INVALID_PARAMETER(87) 失败。 */
+                        wenv ? CREATE_UNICODE_ENVIRONMENT : 0,
+                        wenv, wcwd, &si, &pi)) {
         DWORD err = GetLastError();
         if (in_r) CloseHandle(in_r);
         if (in_w) CloseHandle(in_w);
@@ -15583,16 +15586,20 @@ void dv_process_spawn(LightValue* result, LightValue* argv,
         if (err_r) CloseHandle(err_r);
         if (err_w) CloseHandle(err_w);
         free(cmdline); free(wcmd); free(wcwd); free(wenv);
-        free(proc);
-        /* 命令不存在时返回“127”进程语义，不伪造进程句柄。 */
         (void)err;
-        dv_np_result_int(result, 127);
+        /* 命令不存在/启动失败：保留进程句柄语义，wait/poll 立即返回 127，
+         * 门面侧才能像 POSIX fork 后 exec 失败一样拿到非零退出码而不是
+         * 对裸整数取句柄后误报“等待子进程超时”。 */
+        proc->exited = 1;
+        proc->exit_code = 127;
+        dv_np_proc_register(proc);
+        dv_np_result_handle(result, DV_LV_PROCESS, proc);
         return;
     }
     free(cmdline); free(wcmd); free(wcwd); free(wenv);
     if (pi.hThread) CloseHandle(pi.hThread);
     proc->h_process = pi.hProcess;
-    if (in_r) { CloseHandle(in_r); in_s = dv_np_stream_register((DvNativeStream*)calloc(1, sizeof(DvNativeStream))); if (in_s) in_s->h = in_w; }
+    if (in_r) { CloseHandle(in_r); in_s = dv_np_stream_register((DvNativeStream*)calloc(1, sizeof(DvNativeStream))); if (in_s) { in_s->h = in_w; in_s->writable = 1; } }
     if (out_w) { CloseHandle(out_w); out_s = dv_np_stream_register((DvNativeStream*)calloc(1, sizeof(DvNativeStream))); if (out_s) out_s->h = out_r; }
     if (err_w) { CloseHandle(err_w); err_s = dv_np_stream_register((DvNativeStream*)calloc(1, sizeof(DvNativeStream))); if (err_s) err_s->h = err_r; }
     if (err_to_out) err_s = out_s;

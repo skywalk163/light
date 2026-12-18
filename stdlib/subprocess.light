@@ -30,8 +30,9 @@
 #   - 命令不存在：原生内建返回 127 退出码（不抛 FileNotFoundError）；Python
 #     腿会抛异常。stdout/stderr 传文件路径的重定向在原生门面不支持（按继承
 #     处理）；MCP stdio / LSP 使用的 PIPE/STDOUT 路径完整可用。
-#   - Windows 路径在 runtime 中有 CreatePipe/CreateProcessW 实现，但本机无
-#     MSVC/SDK 头文件，真跑验证在 FreeBSD 原生 CI；Windows 真机需复验。
+#   - Windows 路径在 runtime 中使用 CreatePipe/CreateProcessW：T-1064 已在
+#     Windows 原生真机（llvm-mingw/UCRT）验证 stdin 写入、交互管道、communicate、
+#     env/cwd、wait 超时与命令不存在 127 退出码；POSIX 由 FreeBSD 15.1 验证。
 #
 # 导出面与调用方兼容：PIPE / STDOUT / Popen 及其 wait/poll/communicate/
 # terminate/kill + 流 readline/readlines/取文本/全部文本/write/flush/close。

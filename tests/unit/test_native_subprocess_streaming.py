@@ -88,11 +88,11 @@ _PROBE_ENV_CWD = '''导入 subprocess
 
 段落 主():
   设 环境 为 {"T1056_TAG": "OK"}
-  设 p 为 subprocess.Popen(["__PY__", "-c", "import os;print(os.environ.get('T1056_TAG'));print(os.getcwd());raise SystemExit(5)"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, cwd="__DIR__", env=环境)
+  设 p 为 subprocess.Popen(["__PY__", "-c", "import os;print(os.environ.get('T1056_TAG'));print(os.path.normcase(os.path.realpath(os.getcwd())) == os.path.normcase(os.path.realpath('__DIR__')));raise SystemExit(5)"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, cwd="__DIR__", env=环境)
   设 行一 为 p.stdout.read_line().strip("\\r\\n")
   设 行二 为 p.stdout.read_line().strip("\\r\\n")
   打印("env=" + 行一)
-  打印("cwd_ok=" + 转字符串(行二 == "__DIR__"))
+  打印("cwd_ok=" + 行二)
   打印("rc=" + 转字符串(p.wait()))
 主()
 '''
