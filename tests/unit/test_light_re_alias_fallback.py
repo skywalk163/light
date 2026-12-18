@@ -126,8 +126,11 @@ def test_alias_fallback_enforces_pure_light_magic(tmp_path, monkeypatch):
     assert finder.find_spec('_light_re') is None
 
 
-def test_this_dir_fallback_resolves_real_re_light():
+def test_this_dir_fallback_resolves_real_re_light(monkeypatch):
     """编译器仓自带 re.light 时，空 search_paths 下 _light_re 仍经 _THIS_DIR 兜底。"""
+    # 隔离环境变量：LIGHT_MERGE 会先于 _THIS_DIR 命中（见 hook._alias_fallback_dirs），
+    # worktree 下若继承指向主仓的 LIGHT_MERGE 会误判；同文件其它用例同口径隔离。
+    monkeypatch.delenv('LIGHT_MERGE', raising=False)
     hook = _load_hook()
     finder = hook.LightFinder([])
     spec = finder.find_spec('_light_re')
