@@ -16,17 +16,21 @@
 #
 # ⚠️ 覆盖范围刻意最小（R131-B 裁定）：
 #   本门面**只转发原生腿已有内建**（`环境变量` → `dv_getenv`、`设置环境变量` →
-#   `dv_setenv`）。os 的其它常用面（listdir/makedirs/remove/stat 等）在原生腿
-#   已有对应中文内建，但**本轮不封**——理由见「为什么不做全」。
+#   `dv_setenv`；T-1034 补 `替换文件` → `dv_replace_file`、`进程号` → `dv_getpid`）。
+#   os 的其它常用面（listdir/makedirs/remove/stat 等）在原生腿已有对应中文内建，
+#   但**本轮不封**——理由见「为什么不做全」。
 #   为什么不做全：R128 F 线 socket.light 的教训写明「补门面 ≠ 消费方转可编」，
 #   且不受控地扩面会撞「多模块合并同名段 → LLVM 符号重定义」。本模块只做
 #   **有真实内建可转发**的最小集，绝不做降级桩/空壳段落（红线：不做假绿）。
+#   T-1034 的 replace/getpid 是 lightharness/src/会话存储.light:90/195 的实测阻塞项：
+#   `os.replace` 原子覆盖改名、`os.getpid` 当前进程号，原生 runtime/codegen 同轮补齐。
 #
 # ⚠️ 本门面**不解锁** `大模型客户端`（R131-B 实测/分析）：该模块还依赖
 #   `urllib.parse`（无门面）、`流式`（卡 ssl 的 SSLContext 对象模型）、
 #   `SSE`（终局项）。本模块是**地基补齐**，不是解锁动作。
 
 导出 getenv setenv
+导出 replace getpid
 
 段落 getenv(名, 默认 等于 ""):
   设 值 为 环境变量(名)
@@ -44,3 +48,22 @@
 段落 setenv(名, 值):
   设置环境变量(名, 值)
   返回 真
+
+# T-1034：os.replace(源, 目标) —— 覆盖式原子改名（对齐 Python os.replace）。
+#   原生链路：本段 → `替换文件` 内建（codegen_typed.py）→ runtime_typed.c
+#   dv_replace_file：POSIX rename(2) 原子覆盖；Windows MoveFileExA
+#   (MOVEFILE_REPLACE_EXISTING)（CRT rename 目标存在会失败，故不复用 dv_rename_file）。
+#   错误语义：失败（源不存在/无权限/跨设备等）抛 IOException，可被
+#   `尝试/捕获 异常 e` 接住；src 腿 `从 os 导入 replace` 是真 Python os.replace，
+#   失败抛 OSError 子类（FileNotFoundError/PermissionError）——类名口径为已声明差异。
+#   返回值：成功返回 真（与 setenv 同口径；真 Python os.replace 返回 None，调用方
+#   按 lightharness 用法忽略返回值即可）。
+段落 replace(源, 目标):
+  替换文件(源, 目标)
+  返回 真
+
+# T-1034：os.getpid() —— 当前进程号（正整数，对齐 Python os.getpid）。
+#   原生链路：本段 → `进程号` 内建 → runtime_typed.c dv_getpid（POSIX getpid /
+#   Windows _getpid）。src 腿是真 Python os.getpid，两腿同为“当前运行进程的 PID”。
+段落 getpid():
+  返回 进程号()
