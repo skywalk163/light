@@ -732,6 +732,22 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare ptr @dv_getcwd()',
             f'declare i32 @dv_chdir(ptr)',
             f'declare i32 @dv_system(ptr)',
+            # T-1054：原生进程/管道/流句柄。全部以 LightValue* 出入，保持与
+            # 既有 *_file_* 内建同一 ABI；read/write/close 方法名不变，
+            # runtime 按句柄类型分派（文件 FILE* / 流 HANDLE|fd）。
+            f'declare void @dv_process_spawn(ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr)',
+            f'declare void @dv_process_stream(ptr, ptr, i64)',
+            f'declare void @dv_process_pid(ptr, ptr)',
+            f'declare void @dv_process_wait(ptr, ptr, ptr)',
+            f'declare void @dv_process_poll(ptr, ptr)',
+            f'declare void @dv_process_terminate(ptr, ptr)',
+            f'declare void @dv_pipe_create(ptr)',
+            f'declare void @dv_stream_write(ptr, ptr, ptr)',
+            f'declare void @dv_stream_read(ptr, ptr, ptr)',
+            f'declare void @dv_stream_readline(ptr, ptr)',
+            f'declare void @dv_stream_close(ptr, ptr)',
+            f'declare void @dv_stream_flush(ptr, ptr)',
+            f'declare void @dv_stream_eof(ptr, ptr)',
             f'declare void @dv_exit(i32)',
             f'declare void @dv_init_args(i32, ptr)',
             f'declare void @dv_get_args(ptr)',
@@ -3675,6 +3691,85 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 self.emit(f'{ret_i64} = sext i32 {ret} to i64')
                 return self._create_int_dv(ret_i64), 'dv'
             return self._create_int_dv('0'), 'dv'
+
+        # ---- T-1054：原生进程 / 管道 / 流句柄 ----
+        # 约定（语言层）：argv 为字符串列表；模式 1=PIPE、2=STDOUT（stderr 合流）；
+        # 其它可选参数用 空/null 表示沿用 OS 默认。句柄是原生不透明值，
+        # 用 进程流/流读/流写 等内建取用，绝不伪造 pid/退出码。
+        def _dv_i64_reg(reg: str) -> str:
+            r = self._deref_value(reg)
+            out = self.new_register()
+            self.emit(f'{out} = extractvalue {LIGHTVALUE_STRUCT} {r}, 1')
+            return out
+
+        if name in ('启动进程', 'process_spawn', 'spawn_process'):
+            if args:
+                extras = [args[i] if len(args) > i else self._create_null_dv()
+                          for i in range(1, 7)]
+                return self._call_dv_func('dv_process_spawn', args[0], *extras), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('进程流', 'process_stream'):
+            if len(args) >= 2:
+                idx = _dv_i64_reg(args[1])
+                return self._call_dv_func('dv_process_stream', args[0], f'i64 {idx}'), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('进程标识', 'process_pid'):
+            if args:
+                return self._call_dv_func('dv_process_pid', args[0]), 'dv'
+            return self._create_int_dv('-1'), 'dv'
+
+        # 注意：不要用「进程等待」——词法器会把「等待」当异步关键字切开。
+        if name in ('进程等候', 'process_wait'):
+            if args:
+                timeout = args[1] if len(args) > 1 else self._create_null_dv()
+                return self._call_dv_func('dv_process_wait', args[0], timeout), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('进程轮询', 'process_poll'):
+            if args:
+                return self._call_dv_func('dv_process_poll', args[0]), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('进程终止', 'process_terminate', 'process_kill'):
+            if args:
+                return self._call_dv_func('dv_process_terminate', args[0]), 'dv'
+            return self._create_bool_dv('false'), 'dv'
+
+        if name in ('创建管道', 'pipe_create'):
+            return self._call_dv_func('dv_pipe_create'), 'dv'
+
+        if name in ('流写入', 'stream_write'):
+            if len(args) >= 2:
+                return self._call_dv_func('dv_stream_write', args[0], args[1]), 'dv'
+            return self._create_int_dv('0'), 'dv'
+
+        if name in ('流读取', 'stream_read'):
+            if args:
+                count = args[1] if len(args) > 1 else self._create_null_dv()
+                return self._call_dv_func('dv_stream_read', args[0], count), 'dv'
+            return self._create_str_dv(self.gen_string_constant("")), 'dv'
+
+        if name in ('流读一行', 'stream_readline'):
+            if args:
+                return self._call_dv_func('dv_stream_readline', args[0]), 'dv'
+            return self._create_str_dv(self.gen_string_constant("")), 'dv'
+
+        if name in ('流关闭', 'stream_close'):
+            if args:
+                return self._call_dv_func('dv_stream_close', args[0]), 'dv'
+            return self._create_bool_dv('false'), 'dv'
+
+        if name in ('流刷新', 'stream_flush'):
+            if args:
+                return self._call_dv_func('dv_stream_flush', args[0]), 'dv'
+            return self._create_bool_dv('false'), 'dv'
+
+        if name in ('流已结束', 'stream_eof'):
+            if args:
+                return self._call_dv_func('dv_stream_eof', args[0]), 'dv'
+            return self._create_bool_dv('false'), 'dv'
 
         if name in ('退出程序', '退出', 'exit'):
             if args:

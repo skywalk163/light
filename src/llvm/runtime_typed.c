@@ -3930,7 +3930,20 @@ int dv_atomic_write(const char* path, const char* content, int64_t perms) {
  * ================================================================ */
 #define LV_TYPE_FILE 22
 
+/* T-1054：原生进程/管道/流句柄。与文件句柄(22)分开，避免 read/write/close
+ * 无条件按 FILE* 解引用；代码生成层统一保留 read/write/close 方法名，由这些
+ * 入口按 LightValue.type 分派到文件实现或流实现。 */
+#define DV_LV_PROCESS 29
+#define DV_LV_STREAM 30
+
 /* LV_TYPE_TUPLE (23) 已在文件头部定义 */
+
+/* T-1054：read/write/close 的类型化分派（实现在 runtime 文件末尾）。
+ * 文件句柄继续走原 FILE* 路径；流句柄走管道/子进程路径。 */
+static void dv_np_stream_write_impl(LightValue* result, LightValue* handle, LightValue* text);
+static void dv_np_stream_read_impl(LightValue* result, LightValue* handle, LightValue* count);
+static void dv_np_stream_readline_impl(LightValue* result, LightValue* handle);
+static void dv_np_stream_close_impl(LightValue* result, LightValue* handle);
 
 /* 前向声明（异常机制定义于本文件后部；dv_open_file 打开失败时需抛 IO异常，
  * 对齐转译腿 Python open 的 FileNotFoundError 语义，供 文件系统.文件存在 的
@@ -3968,6 +3981,11 @@ void dv_open_file(LightValue* result, const char* path, const char* mode, const 
 void dv_file_write(LightValue* result, LightValue* handle, LightValue* text) {
     if (!result) return;
     dv_null(result);
+    /* T-1054：方法名 write/写 保持语言层不变，按句柄类型分派。 */
+    if (handle && handle->type == DV_LV_STREAM) {
+        dv_np_stream_write_impl(result, handle, text);
+        return;
+    }
     if (!handle || handle->type != LV_TYPE_FILE || !handle->str) return;
     if (!text || text->type != 3 || !text->str) return;
     FILE* fp = (FILE*)handle->str;
@@ -3985,6 +4003,10 @@ void dv_file_close(LightValue* result, LightValue* handle) {
     /* T-0955：`.close()` 在原生腿统一走本分支。socket 句柄是 INT fd、
      * selector 句柄是 type=8（str 存 LightPoller*），此前都会被当文件句柄
      * 静默忽略（socket 永不真关、selector 泄漏）。这里按类型分派真实关闭。 */
+    if (handle->type == DV_LV_STREAM) {
+        dv_np_stream_close_impl(result, handle);
+        return;
+    }
     if (handle->type == 1) {
         int fd = (int)handle->i64;
         if (fd >= 0) {
@@ -4019,6 +4041,10 @@ void dv_file_close(LightValue* result, LightValue* handle) {
 void dv_file_read(LightValue* result, LightValue* handle) {
     if (!result) return;
     dv_null(result);
+    if (handle && handle->type == DV_LV_STREAM) {
+        dv_np_stream_read_impl(result, handle, NULL);
+        return;
+    }
     if (!handle || handle->type != LV_TYPE_FILE || !handle->str) return;
     FILE* fp = (FILE*)handle->str;
     long pos = ftell(fp);
@@ -4050,6 +4076,10 @@ void dv_file_read(LightValue* result, LightValue* handle) {
 void dv_file_readline(LightValue* result, LightValue* handle) {
     if (!result) return;
     dv_null(result);
+    if (handle && handle->type == DV_LV_STREAM) {
+        dv_np_stream_readline_impl(result, handle);
+        return;
+    }
     FILE* fp = NULL;
     if (handle && handle->type == LV_TYPE_FILE && handle->str) {
         fp = (FILE*)handle->str;
@@ -15006,4 +15036,730 @@ void dv_json_serialize_pretty(LightValue* result, LightValue* value, int64_t ind
     result->boolean = 0;
     result->str = dv_tmp_strdup(sb.data ? sb.data : "");
     dv_sb_free(&sb);
+}
+
+/* ================================================================
+ * T-1054：原生进程 / 管道 / 流句柄
+ *
+ * 语言层仍用 read/write/close/readline 方法名；dv_file_* 入口按
+ * LightValue.type 分派：LV_TYPE_FILE 走 FILE*，DV_LV_STREAM 走下面的
+ * 管道实现。进程句柄承载真实 OS 进程标识，可 wait(超时)/poll/terminate。
+ *
+ * 句柄对象一经创建登记在全局表，进程生命周期内不回收本体（避免 LightValue
+ * 值拷贝/临时槽释放造成悬空）；close 只关闭底层 OS 句柄并置位。
+ * ================================================================ */
+#ifndef _WIN32
+#include <poll.h>
+#include <signal.h>
+#include <sys/wait.h>
+#endif
+
+#define DV_NP_MAX_HANDLES 4096
+
+typedef struct DvNativeStream {
+    int closed;
+    int eof;
+    int pending_cr;
+    int writable;
+#ifdef _WIN32
+    HANDLE h;
+#else
+    int fd;
+#endif
+} DvNativeStream;
+
+typedef struct DvNativeProcess {
+#ifdef _WIN32
+    HANDLE h_process;
+#else
+    pid_t pid;
+    int reaped;
+#endif
+    int exited;
+    int64_t exit_code;
+    DvNativeStream* stdin_s;
+    DvNativeStream* stdout_s;
+    DvNativeStream* stderr_s;
+} DvNativeProcess;
+
+static DvNativeStream* g_dv_np_streams[DV_NP_MAX_HANDLES];
+static int g_dv_np_stream_count = 0;
+static DvNativeProcess* g_dv_np_procs[DV_NP_MAX_HANDLES];
+static int g_dv_np_proc_count = 0;
+
+static DvNativeStream* dv_np_stream_register(DvNativeStream* s) {
+    if (!s) return NULL;
+    if (g_dv_np_stream_count < DV_NP_MAX_HANDLES) {
+        g_dv_np_streams[g_dv_np_stream_count++] = s;
+    }
+    return s;
+}
+
+static DvNativeProcess* dv_np_proc_register(DvNativeProcess* p) {
+    if (!p) return NULL;
+    if (g_dv_np_proc_count < DV_NP_MAX_HANDLES) {
+        g_dv_np_procs[g_dv_np_proc_count++] = p;
+    }
+    return p;
+}
+
+static DvNativeStream* dv_np_as_stream(LightValue* v) {
+    if (!v || v->type != DV_LV_STREAM || !v->str) return NULL;
+    return (DvNativeStream*)v->str;
+}
+
+static DvNativeProcess* dv_np_as_proc(LightValue* v) {
+    if (!v || v->type != DV_LV_PROCESS || !v->str) return NULL;
+    return (DvNativeProcess*)v->str;
+}
+
+static void dv_np_result_handle(LightValue* result, int type, void* obj) {
+    if (!result) return;
+    dv_null(result);
+    result->type = type;
+    result->str = (char*)obj;
+}
+
+static void dv_np_result_bool(LightValue* result, int truth) {
+    if (!result) return;
+    dv_null(result);
+    result->type = 5;
+    result->boolean = truth ? 1 : 0;
+}
+
+static void dv_np_result_int(LightValue* result, int64_t n) {
+    if (!result) return;
+    dv_null(result);
+    result->type = 1;
+    result->i64 = n;
+}
+
+static void dv_np_result_bytes(LightValue* result, const char* p, size_t n) {
+    if (!result) return;
+    dv_null(result);
+    char* out = (char*)dv_tmp_alloc(n + 1);
+    if (!out) return;
+    if (n > 0 && p) memcpy(out, p, n);
+    out[n] = '\0';
+    result->type = 3;
+    result->str = out;
+}
+
+static int64_t dv_np_lv_i64(LightValue* v, int64_t dflt) {
+    if (!v) return dflt;
+    if (v->type == 1) return v->i64;
+    if (v->type == 5) return v->boolean ? 1 : 0;
+    if (v->type == 2) return (int64_t)v->f64;
+    return dflt;
+}
+
+static const char* dv_np_lv_str(LightValue* v) {
+    if (!v || (v->type != 3 && v->type != LV_TYPE_BYTES)) return NULL;
+    return v->str;
+}
+
+/* 文本模式 universal newline：CRLF/CR -> LF；跨读取保留半个 CR。 */
+static void dv_np_norm_append(DvStrBuf* sb, DvNativeStream* s,
+                              const char* p, size_t n) {
+    for (size_t i = 0; i < n; i++) {
+        char ch = p[i];
+        if (s->pending_cr) {
+            s->pending_cr = 0;
+            dv_sb_putc(sb, '\n');
+            if (ch == '\n') continue;
+        }
+        if (ch == '\r') {
+            s->pending_cr = 1;
+            continue;
+        }
+        dv_sb_putc(sb, ch);
+    }
+}
+
+static void dv_np_close_stream(DvNativeStream* s) {
+    if (!s || s->closed) return;
+#ifdef _WIN32
+    if (s->h && s->h != INVALID_HANDLE_VALUE) CloseHandle(s->h);
+    s->h = NULL;
+#else
+    if (s->fd >= 0) close(s->fd);
+    s->fd = -1;
+#endif
+    s->closed = 1;
+    s->eof = 1;
+}
+
+/* 读取至多 want 字节的「当前可用」数据，绝不阻塞等待新数据。 */
+static void dv_np_read_avail(DvNativeStream* s, char* buf, size_t cap,
+                             size_t want, size_t* got) {
+    *got = 0;
+    if (!s || s->closed || s->eof || cap == 0 || want == 0) return;
+#ifdef _WIN32
+    DWORD avail = 0;
+    if (!s->h || s->h == INVALID_HANDLE_VALUE) { s->eof = 1; return; }
+    if (!PeekNamedPipe(s->h, NULL, 0, NULL, &avail, NULL)) { s->eof = 1; return; }
+    if (avail == 0) return;
+    DWORD ask = (DWORD)(avail < want ? avail : want);
+    if (ask > cap) ask = (DWORD)cap;
+    DWORD rd = 0;
+    if (!ReadFile(s->h, buf, ask, &rd, NULL) || rd == 0) { s->eof = 1; return; }
+    *got = (size_t)rd;
+#else
+    if (s->fd < 0) { s->eof = 1; return; }
+    size_t ask = want < cap ? want : cap;
+    ssize_t rd = read(s->fd, buf, ask);
+    if (rd > 0) {
+        *got = (size_t)rd;
+    } else if (rd == 0) {
+        s->eof = 1;
+    } else if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
+        s->eof = 1;
+    }
+#endif
+}
+
+/* 活管道读取：最多等 timeout_ms 毫秒等第一批数据/EOF。
+ * 不看这段就只在「读取瞬间恰好已到达」时才有数据，构造后立刻 readline
+ * 恒空，无法支撑 MCP stdio / LSP 交互。 */
+static void dv_np_wait_data(DvNativeStream* s, int timeout_ms) {
+    if (!s || s->closed || s->eof || timeout_ms < 0) return;
+#ifdef _WIN32
+    DWORD deadline = GetTickCount() + (DWORD)timeout_ms;
+    for (;;) {
+        DWORD avail = 0;
+        if (!s->h || s->h == INVALID_HANDLE_VALUE ||
+            !PeekNamedPipe(s->h, NULL, 0, NULL, &avail, NULL)) { s->eof = 1; return; }
+        if (avail > 0) return;
+        if (GetTickCount() >= deadline) return;
+        Sleep(2);
+    }
+#else
+    if (s->fd < 0) { s->eof = 1; return; }
+    struct pollfd pfd;
+    pfd.fd = s->fd;
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+    poll(&pfd, 1, timeout_ms);
+#endif
+}
+
+static int dv_np_read_one(DvNativeStream* s, char* ch) {
+    size_t got = 0;
+    dv_np_read_avail(s, ch, 1, 1, &got);
+    return got == 1;
+}
+
+static int dv_np_write_all(DvNativeStream* s, const char* data, size_t n) {
+    if (!s || s->closed || !s->writable || !data) return 0;
+    size_t done = 0;
+    while (done < n) {
+#ifdef _WIN32
+        DWORD written = 0;
+        if (!s->h || s->h == INVALID_HANDLE_VALUE ||
+            !WriteFile(s->h, data + done, (DWORD)(n - done), &written, NULL) || !written) {
+            return done > 0 ? 1 : 0;
+        }
+        done += written;
+#else
+        ssize_t written = write(s->fd, data + done, n - done);
+        if (written <= 0) {
+            if (written < 0 && errno == EINTR) continue;
+            return done > 0 ? 1 : 0;
+        }
+        done += (size_t)written;
+#endif
+    }
+    return 1;
+}
+
+static void dv_np_stream_write_impl(LightValue* result, LightValue* handle, LightValue* text) {
+    DvNativeStream* s = dv_np_as_stream(handle);
+    const char* p = dv_np_lv_str(text);
+    int64_t n = 0;
+    if (!result) return;
+    dv_null(result);
+    if (!s || !p) return;
+    if (text->type == LV_TYPE_BYTES && text->i64 > 0) n = text->i64;
+    else n = (int64_t)strlen(p);
+    if (!dv_np_write_all(s, p, (size_t)n)) return;
+#ifdef _WIN32
+    FlushFileBuffers(s->h);
+#endif
+    dv_np_result_int(result, n);
+}
+
+static void dv_np_stream_read_impl(LightValue* result, LightValue* handle, LightValue* count) {
+    DvNativeStream* s = dv_np_as_stream(handle);
+    DvStrBuf sb;
+    char buf[4096];
+    size_t want;
+    if (!result) return;
+    dv_null(result);
+    if (!s) return;
+    want = (count && (count->type == 1 || count->type == 2 || count->type == 5))
+        ? (size_t)dv_np_lv_i64(count, 0) : 0;
+    if (want == 0) want = 1 << 20; /* 读尽当前可用 */
+    dv_np_wait_data(s, 5000);
+    dv_sb_init(&sb);
+    while (sb.len < want && !s->eof) {
+        size_t got = 0;
+        size_t ask = want - sb.len;
+        if (ask > sizeof(buf)) ask = sizeof(buf);
+        dv_np_read_avail(s, buf, sizeof(buf), ask, &got);
+        if (!got) break;
+        dv_np_norm_append(&sb, s, buf, got);
+    }
+    if (s->eof && s->pending_cr) { s->pending_cr = 0; dv_sb_putc(&sb, '\n'); }
+    dv_np_result_bytes(result, sb.data ? sb.data : "", sb.len);
+    dv_sb_free(&sb);
+}
+
+static void dv_np_stream_readline_impl(LightValue* result, LightValue* handle) {
+    DvNativeStream* s = dv_np_as_stream(handle);
+    DvStrBuf sb;
+    char ch;
+    int done = 0;
+    if (!result) return;
+    dv_null(result);
+    if (!s) return;
+    dv_sb_init(&sb);
+    while (!done && !s->eof) {
+        if (!dv_np_read_one(s, &ch)) {
+            dv_np_wait_data(s, 5000);
+            if (!dv_np_read_one(s, &ch)) break;
+        }
+        if (s->pending_cr) {
+            s->pending_cr = 0;
+            dv_sb_putc(&sb, '\n');
+            if (ch == '\n') { done = 1; break; }
+        }
+        if (ch == '\r') {
+            s->pending_cr = 1;
+            continue;
+        }
+        dv_sb_putc(&sb, ch);
+        if (ch == '\n') done = 1;
+    }
+    if (s->eof && s->pending_cr) { s->pending_cr = 0; dv_sb_putc(&sb, '\n'); }
+    dv_np_result_bytes(result, sb.data ? sb.data : "", sb.len);
+    dv_sb_free(&sb);
+}
+
+static void dv_np_stream_close_impl(LightValue* result, LightValue* handle) {
+    DvNativeStream* s = dv_np_as_stream(handle);
+    dv_np_close_stream(s);
+    dv_np_result_bool(result, s ? 1 : 0);
+}
+
+/* ---- 公共内建（codegen 声明见 codegen_typed.py） ---- */
+
+void dv_stream_write(LightValue* result, LightValue* handle, LightValue* text) {
+    dv_np_stream_write_impl(result, handle, text);
+}
+
+void dv_stream_read(LightValue* result, LightValue* handle, LightValue* count) {
+    dv_np_stream_read_impl(result, handle, count);
+}
+
+void dv_stream_readline(LightValue* result, LightValue* handle) {
+    dv_np_stream_readline_impl(result, handle);
+}
+
+void dv_stream_close(LightValue* result, LightValue* handle) {
+    dv_np_stream_close_impl(result, handle);
+}
+
+void dv_stream_flush(LightValue* result, LightValue* handle) {
+    DvNativeStream* s = dv_np_as_stream(handle);
+#ifdef _WIN32
+    if (s && s->h && s->h != INVALID_HANDLE_VALUE) FlushFileBuffers(s->h);
+#endif
+    dv_np_result_bool(result, s != NULL);
+}
+
+void dv_stream_eof(LightValue* result, LightValue* handle) {
+    DvNativeStream* s = dv_np_as_stream(handle);
+    dv_np_result_bool(result, s && s->eof);
+}
+
+static void dv_np_pipe_pair(LightValue* result, int want_write) {
+    DvNativeStream* r = (DvNativeStream*)calloc(1, sizeof(DvNativeStream));
+    DvNativeStream* w = (DvNativeStream*)calloc(1, sizeof(DvNativeStream));
+    if (!result) return;
+    dv_null(result);
+    if (!r || !w) { free(r); free(w); return; }
+#ifdef _WIN32
+    SECURITY_ATTRIBUTES sa;
+    ZeroMemory(&sa, sizeof(sa));
+    sa.nLength = sizeof(sa);
+    sa.bInheritHandle = TRUE;
+    HANDLE hread = NULL, hwrite = NULL;
+    if (!CreatePipe(&hread, &hwrite, &sa, 0)) {
+        free(r); free(w); return;
+    }
+    SetHandleInformation(hread, HANDLE_FLAG_INHERIT, 0);
+    SetHandleInformation(hwrite, HANDLE_FLAG_INHERIT, 0);
+    r->h = hread;
+    w->h = hwrite;
+#else
+    int fds[2];
+    if (pipe(fds) != 0) { free(r); free(w); return; }
+    r->fd = fds[0];
+    w->fd = fds[1];
+    fcntl(r->fd, F_SETFL, fcntl(r->fd, F_GETFL, 0) | O_NONBLOCK);
+#endif
+    r->writable = 0;
+    w->writable = 1;
+    dv_np_stream_register(r);
+    dv_np_stream_register(w);
+    if (want_write) {
+        dv_list_new(result);
+        LightValue rv, wv;
+        dv_null(&rv); dv_null(&wv);
+        dv_np_result_handle(&rv, DV_LV_STREAM, r);
+        dv_np_result_handle(&wv, DV_LV_STREAM, w);
+        dv_list_append(result, result, &rv);
+        dv_list_append(result, result, &wv);
+        dv_free(&rv); dv_free(&wv);
+    } else {
+        dv_np_result_handle(result, DV_LV_STREAM, r);
+    }
+}
+
+void dv_pipe_create(LightValue* result) {
+    dv_np_pipe_pair(result, 1);
+}
+
+#ifdef _WIN32
+static WCHAR* dv_np_to_wide(const char* utf8) {
+    if (!utf8) return NULL;
+    int n = MultiByteToWideChar(CP_UTF8, 0, utf8, -1, NULL, 0);
+    if (n <= 0) return NULL;
+    WCHAR* w = (WCHAR*)malloc((size_t)n * sizeof(WCHAR));
+    if (!w) return NULL;
+    if (MultiByteToWideChar(CP_UTF8, 0, utf8, -1, w, n) <= 0) { free(w); return NULL; }
+    return w;
+}
+
+/* argv -> CreateProcess 命令行（MS C 规则：含空白/引号的参数加双引号）。 */
+static char* dv_np_command_line(LightValue* argv) {
+    DvStrBuf sb;
+    dv_sb_init(&sb);
+    if (!argv || argv->type != 4 || argv->list_size <= 0) { dv_sb_free(&sb); return NULL; }
+    for (int i = 0; i < argv->list_size; i++) {
+        const char* a = dv_np_lv_str(argv->list_data[i]);
+        if (!a) a = "";
+        int quote = 0;
+        for (const char* p = a; *p; p++) {
+            if (*p == ' ' || *p == '\t' || *p == '"') { quote = 1; break; }
+        }
+        if (i) dv_sb_putc(&sb, ' ');
+        if (!quote) { dv_sb_puts(&sb, a); continue; }
+        dv_sb_putc(&sb, '"');
+        int backslashes = 0;
+        for (const char* p = a; *p; p++) {
+            if (*p == '\\') { backslashes++; continue; }
+            if (*p == '"') {
+                for (int k = 0; k < backslashes * 2 + 1; k++) dv_sb_putc(&sb, '\\');
+                dv_sb_putc(&sb, '"');
+            } else {
+                for (int k = 0; k < backslashes; k++) dv_sb_putc(&sb, '\\');
+                dv_sb_putc(&sb, *p);
+            }
+            backslashes = 0;
+        }
+        for (int k = 0; k < backslashes * 2; k++) dv_sb_putc(&sb, '\\');
+        dv_sb_putc(&sb, '"');
+    }
+    char* out = (char*)malloc(sb.len + 1);
+    if (out) { memcpy(out, sb.data ? sb.data : "", sb.len + 1); }
+    dv_sb_free(&sb);
+    return out;
+}
+
+/* env (dict 或 [[k,v],...]) -> CreateProcessW 的双 NUL 宽字符环境块。 */
+static WCHAR* dv_np_env_block(LightValue* env) {
+    if (!env) return NULL;
+    DvStrBuf sb;
+    dv_sb_init(&sb);
+    int n = 0;
+    if (env->type == 7 && env->list_data) {
+        n = env->list_size * 2;
+    } else if (env->type == 4 && env->list_data) {
+        n = env->list_size;
+    }
+    for (int i = 0; i < n; i++) {
+        LightValue* item = env->list_data[i];
+        const char* k = NULL; const char* v = "";
+        if (env->type == 7) {
+            k = dv_np_lv_str(item);
+            if (i + 1 < n) v = dv_np_lv_str(env->list_data[i + 1]);
+            i++;
+        } else if (item && item->type == 4 && item->list_size >= 2 && item->list_data) {
+            k = dv_np_lv_str(item->list_data[0]);
+            v = dv_np_lv_str(item->list_data[1]);
+        }
+        if (!k) continue;
+        dv_sb_puts(&sb, k);
+        dv_sb_putc(&sb, '=');
+        dv_sb_puts(&sb, v ? v : "");
+        dv_sb_putc(&sb, '\0');
+    }
+    dv_sb_putc(&sb, '\0');
+    size_t bytes = sb.len;
+    int wchars = MultiByteToWideChar(CP_UTF8, 0, sb.data, (int)bytes, NULL, 0);
+    WCHAR* out = NULL;
+    if (wchars > 0) {
+        out = (WCHAR*)malloc(((size_t)wchars + 1) * sizeof(WCHAR));
+        if (out) {
+            MultiByteToWideChar(CP_UTF8, 0, sb.data, (int)bytes, out, wchars);
+            out[wchars] = 0;
+        }
+    }
+    dv_sb_free(&sb);
+    return out;
+}
+#endif
+
+void dv_process_spawn(LightValue* result, LightValue* argv,
+                      LightValue* stdin_mode, LightValue* stdout_mode,
+                      LightValue* stderr_mode, LightValue* cwd,
+                      LightValue* env, LightValue* text_mode) {
+    if (!result) return;
+    dv_null(result);
+    if (!argv || argv->type != 4 || argv->list_size <= 0) return;
+    int in_pipe = (dv_np_lv_i64(stdin_mode, 0) == 1);
+    int out_pipe = (dv_np_lv_i64(stdout_mode, 0) == 1);
+    int err_pipe = (dv_np_lv_i64(stderr_mode, 0) == 1);
+    int err_to_out = (dv_np_lv_i64(stderr_mode, 0) == 2);
+    (void)text_mode; /* 管道统一 UTF-8 字节；换行在读取侧归一 */
+
+    DvNativeProcess* proc = (DvNativeProcess*)calloc(1, sizeof(DvNativeProcess));
+    if (!proc) return;
+    DvNativeStream *in_s = NULL, *out_s = NULL, *err_s = NULL;
+
+#ifdef _WIN32
+    char* cmdline = dv_np_command_line(argv);
+    WCHAR* wcmd = cmdline ? dv_np_to_wide(cmdline) : NULL;
+    WCHAR* wcwd = dv_np_lv_str(cwd) ? dv_np_to_wide(dv_np_lv_str(cwd)) : NULL;
+    WCHAR* wenv = env ? dv_np_env_block(env) : NULL;
+    SECURITY_ATTRIBUTES sa;
+    ZeroMemory(&sa, sizeof(sa));
+    sa.nLength = sizeof(sa);
+    sa.bInheritHandle = TRUE;
+    HANDLE in_r = NULL, in_w = NULL, out_r = NULL, out_w = NULL, err_r = NULL, err_w = NULL;
+    STARTUPINFOW si;
+    PROCESS_INFORMATION pi;
+    ZeroMemory(&si, sizeof(si));
+    ZeroMemory(&pi, sizeof(pi));
+    si.cb = sizeof(si);
+    si.dwFlags = STARTF_USESTDHANDLES;
+    si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+    si.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+    si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+    int ok = 1;
+    if (in_pipe) {
+        if (!CreatePipe(&in_r, &in_w, &sa, 0)) ok = 0;
+        else { SetHandleInformation(in_w, HANDLE_FLAG_INHERIT, 0); si.hStdInput = in_r; }
+    }
+    if (out_pipe || err_to_out) {
+        if (!CreatePipe(&out_r, &out_w, &sa, 0)) ok = 0;
+        else { SetHandleInformation(out_r, HANDLE_FLAG_INHERIT, 0); si.hStdOutput = out_w; }
+    }
+    if (err_pipe) {
+        if (!CreatePipe(&err_r, &err_w, &sa, 0)) ok = 0;
+        else { SetHandleInformation(err_r, HANDLE_FLAG_INHERIT, 0); si.hStdError = err_w; }
+    } else if (err_to_out) {
+        si.hStdError = out_w;
+    }
+    if (!ok || !wcmd ||
+        !CreateProcessW(NULL, wcmd, NULL, NULL, TRUE,
+                        0, wenv, wcwd, &si, &pi)) {
+        DWORD err = GetLastError();
+        if (in_r) CloseHandle(in_r);
+        if (in_w) CloseHandle(in_w);
+        if (out_r) CloseHandle(out_r);
+        if (out_w) CloseHandle(out_w);
+        if (err_r) CloseHandle(err_r);
+        if (err_w) CloseHandle(err_w);
+        free(cmdline); free(wcmd); free(wcwd); free(wenv);
+        free(proc);
+        /* 命令不存在时返回“127”进程语义，不伪造进程句柄。 */
+        (void)err;
+        dv_np_result_int(result, 127);
+        return;
+    }
+    free(cmdline); free(wcmd); free(wcwd); free(wenv);
+    if (pi.hThread) CloseHandle(pi.hThread);
+    proc->h_process = pi.hProcess;
+    if (in_r) { CloseHandle(in_r); in_s = dv_np_stream_register((DvNativeStream*)calloc(1, sizeof(DvNativeStream))); if (in_s) in_s->h = in_w; }
+    if (out_w) { CloseHandle(out_w); out_s = dv_np_stream_register((DvNativeStream*)calloc(1, sizeof(DvNativeStream))); if (out_s) out_s->h = out_r; }
+    if (err_w) { CloseHandle(err_w); err_s = dv_np_stream_register((DvNativeStream*)calloc(1, sizeof(DvNativeStream))); if (err_s) err_s->h = err_r; }
+    if (err_to_out) err_s = out_s;
+#else
+    int in_fd[2] = {-1,-1}, out_fd[2] = {-1,-1}, err_fd[2] = {-1,-1};
+    /* 管道必须在 fork 之前建：否则子进程里写的 fd 数组不会回写父进程，
+     * 父进程拿到的仍是 -1，读端等于关闭 → 子进程写管道直接 SIGPIPE。 */
+    if (in_pipe && pipe(in_fd) != 0) { free(proc); return; }
+    if ((out_pipe || err_to_out) && pipe(out_fd) != 0) { free(proc); return; }
+    if (err_pipe && pipe(err_fd) != 0) { free(proc); return; }
+    pid_t pid = fork();
+    if (pid < 0) { free(proc); return; }
+    if (pid == 0) {
+        /* 子进程：dup2、exec */
+        if (in_pipe) { dup2(in_fd[0], STDIN_FILENO); close(in_fd[0]); close(in_fd[1]); }
+        if (out_pipe || err_to_out) { dup2(out_fd[1], STDOUT_FILENO); close(out_fd[0]); close(out_fd[1]); }
+        if (err_pipe) { dup2(err_fd[1], STDERR_FILENO); close(err_fd[0]); close(err_fd[1]); }
+        else if (err_to_out) { dup2(out_fd[1], STDERR_FILENO); }
+        const char* path = dv_np_lv_str(argv->list_data[0]);
+        char** av = (char**)calloc((size_t)argv->list_size + 1, sizeof(char*));
+        if (!av) _exit(127);
+        for (int i = 0; i < argv->list_size; i++) {
+            av[i] = (char*)dv_np_lv_str(argv->list_data[i]);
+            if (!av[i]) av[i] = (char*)"";
+        }
+        if (dv_np_lv_str(cwd) && chdir(dv_np_lv_str(cwd)) != 0) _exit(127);
+        if (env && env->type == 7 && env->list_data) {
+            size_t cnt = (size_t)env->list_size;
+            char** ep = (char**)calloc(cnt + 1, sizeof(char*));
+            for (size_t i = 0; i < cnt; i++) {
+                const char* k = dv_np_lv_str(env->list_data[2*i]);
+                const char* v = (2*i+1 < (size_t)env->list_size * 2) ? dv_np_lv_str(env->list_data[2*i+1]) : "";
+                size_t kl = k ? strlen(k) : 0, vl = v ? strlen(v) : 0;
+                char* item = (char*)malloc(kl + vl + 2);
+                if (item) { sprintf(item, "%s=%s", k ? k : "", v ? v : ""); ep[i] = item; }
+            }
+            execve(path, av, ep);
+        } else {
+            execvp(path, av);
+        }
+        _exit(127);
+    }
+    proc->pid = pid;
+    if (in_pipe) {
+        close(in_fd[0]);
+        in_s = dv_np_stream_register((DvNativeStream*)calloc(1, sizeof(DvNativeStream)));
+        if (in_s) { in_s->fd = in_fd[1]; in_s->writable = 1; }
+    }
+    if (out_pipe || err_to_out) {
+        close(out_fd[1]);
+        out_s = dv_np_stream_register((DvNativeStream*)calloc(1, sizeof(DvNativeStream)));
+        if (out_s) {
+            out_s->fd = out_fd[0];
+            fcntl(out_s->fd, F_SETFL, fcntl(out_s->fd, F_GETFL, 0) | O_NONBLOCK);
+        }
+        if (err_to_out) err_s = out_s;
+    }
+    if (err_pipe) {
+        close(err_fd[1]);
+        err_s = dv_np_stream_register((DvNativeStream*)calloc(1, sizeof(DvNativeStream)));
+        if (err_s) {
+            err_s->fd = err_fd[0];
+            fcntl(err_s->fd, F_SETFL, fcntl(err_s->fd, F_GETFL, 0) | O_NONBLOCK);
+        }
+    }
+#endif
+    proc->stdin_s = in_s;
+    proc->stdout_s = out_s;
+    proc->stderr_s = err_s;
+    dv_np_proc_register(proc);
+    dv_np_result_handle(result, DV_LV_PROCESS, proc);
+}
+
+void dv_process_stream(LightValue* result, LightValue* proc, int64_t which) {
+    DvNativeProcess* p = dv_np_as_proc(proc);
+    DvNativeStream* s = NULL;
+    if (!result) return;
+    dv_null(result);
+    if (!p) return;
+    if (which == 0) s = p->stdin_s;
+    else if (which == 1) s = p->stdout_s;
+    else if (which == 2) s = p->stderr_s;
+    if (s) dv_np_result_handle(result, DV_LV_STREAM, s);
+}
+
+void dv_process_pid(LightValue* result, LightValue* proc) {
+    DvNativeProcess* p = dv_np_as_proc(proc);
+    if (!result) return;
+    dv_null(result);
+    if (!p) return;
+#ifdef _WIN32
+    dv_np_result_int(result, p->h_process ? (int64_t)GetProcessId(p->h_process) : -1);
+#else
+    dv_np_result_int(result, (int64_t)p->pid);
+#endif
+}
+
+static void dv_np_reap(DvNativeProcess* p, int wait_ms) {
+    if (!p || p->exited) return;
+#ifdef _WIN32
+    DWORD wait = (wait_ms < 0) ? INFINITE : (DWORD)wait_ms;
+    if (p->h_process && WaitForSingleObject(p->h_process, wait) == WAIT_OBJECT_0) {
+        DWORD code = 0;
+        GetExitCodeProcess(p->h_process, &code);
+        p->exit_code = (int64_t)(int32_t)code;
+        p->exited = 1;
+    }
+#else
+    for (;;) {
+        int status = 0;
+        pid_t r = waitpid(p->pid, &status, WNOHANG);
+        if (r == p->pid) {
+            if (WIFEXITED(status)) p->exit_code = WEXITSTATUS(status);
+            else if (WIFSIGNALED(status)) p->exit_code = -WTERMSIG(status);
+            else p->exit_code = -1;
+            p->exited = 1;
+            p->reaped = 1;
+            return;
+        }
+        if (wait_ms == 0 || r < 0) return;
+        if (wait_ms > 0 && wait_ms <= 5) {
+            struct timespec ts = {0, 1000000};
+            nanosleep(&ts, NULL);
+            wait_ms -= 1;
+            continue;
+        }
+        if (wait_ms > 0) wait_ms -= 5;
+        struct timespec ts = {0, 5000000};
+        nanosleep(&ts, NULL);
+    }
+#endif
+}
+
+void dv_process_wait(LightValue* result, LightValue* proc, LightValue* timeout_ms) {
+    DvNativeProcess* p = dv_np_as_proc(proc);
+    int wait_ms = -1;
+    if (!result) return;
+    dv_null(result);
+    if (!p) return;
+    if (timeout_ms && (timeout_ms->type == 1 || timeout_ms->type == 2)) {
+        wait_ms = (int)dv_np_lv_i64(timeout_ms, -1);
+    }
+    dv_np_reap(p, wait_ms);
+    if (p->exited) dv_np_result_int(result, p->exit_code);
+    /* 超时保持 null —— 门面据此抛超时错误，不伪造退出码。 */
+}
+
+void dv_process_poll(LightValue* result, LightValue* proc) {
+    DvNativeProcess* p = dv_np_as_proc(proc);
+    if (!result) return;
+    dv_null(result);
+    if (!p) return;
+    dv_np_reap(p, 0);
+    if (p->exited) dv_np_result_int(result, p->exit_code);
+}
+
+void dv_process_terminate(LightValue* result, LightValue* proc) {
+    DvNativeProcess* p = dv_np_as_proc(proc);
+    int ok = 0;
+    if (!result) return;
+    dv_null(result);
+    if (!p) return;
+#ifdef _WIN32
+    if (p->h_process) ok = TerminateProcess(p->h_process, 1) ? 1 : 0;
+#else
+    ok = (kill(p->pid, SIGKILL) == 0);
+#endif
+    dv_np_reap(p, 500);
+    dv_np_result_bool(result, ok);
 }
