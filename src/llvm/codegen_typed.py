@@ -96,6 +96,13 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self._module_decls = []  # 待生成的外部段函数声明
         self._segment_modifiers = {}  # 段的修饰符（异步等）
         self._segment_parent = {}     # R130-A：段 reg_key -> 父段 reg_key（None=顶层）
+        # T-1093：嵌套段 reg_key（纯字符串 `__nested_N__<名>`）→ 所属模块名。
+        # 多模块编译时顶层段 key 是 (module, name) 元组，但嵌套段 key 是裸字符串；
+        # 此前 `_seg_module_name` 对嵌套段返回 None，导致生成嵌套段时 `_current_module`
+        # 丢成 None，嵌套体内直呼本模块其它顶层段会被 `_local_seg_key` 查成
+        # (None, 名) 而误报「未定义的段落」（技能目录 解析技能文件 / mcp客户端
+        # 造资源请求 / T-1084 根因）。收集时记录父段所属模块，生成时继承。
+        self._segment_module = {}
         self._seg_lookup = {}         # R130-A：(父 reg_key 或 None, 裸名) -> reg_key 反向查表
         self._segment_local_decls = {}  # R130-A：段 reg_key -> 该段「自身」局部声明名集合（不含嵌套子段）
         self._segment_free_vars = {}  # R130-A：段 reg_key -> 自由变量有序列表（仅祖先局部，待捕获）
@@ -210,8 +217,14 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         return reg_key[1] if isinstance(reg_key, tuple) else reg_key
 
     def _seg_module_name(self, reg_key):
-        """从注册表 key 提取模块名（单模块时返回 None）。"""
-        return reg_key[0] if isinstance(reg_key, tuple) else None
+        """从注册表 key 提取模块名（单模块时返回 None）。
+
+        T-1093：嵌套段 reg_key 是裸字符串，模块名从收集时记录的
+        `_segment_module` 表继承（父段所属模块）。
+        """
+        if isinstance(reg_key, tuple):
+            return reg_key[0]
+        return getattr(self, '_segment_module', {}).get(reg_key)
 
     def _local_seg_key(self, raw_name):
         """在当前模块上下文中解析段的注册表 key。"""
@@ -827,6 +840,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_home_dir(ptr)',
             f'declare void @dv_remove_tree(ptr, ptr)',
             f'declare void @dv_handle_stat(ptr, ptr)',
+            # T-1093：8 个打开标志常量（只读/只写/新建/截断/追加/独占/二进制/不跟随符号链接）
+            f'declare i64 @dv_open_flag(i64)',
             f'declare void @dv_sort_list_ex(ptr, ptr, ptr, ptr)',
             f'declare void @dv_random_bytes(ptr, i64)',
             f'declare void @dv_decode_str(ptr, ptr, ptr)',
@@ -2814,7 +2829,31 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self.emit(f'{result} = load {LIGHTVALUE_STRUCT}, ptr {result_slot}')
         return result, 'dv'
 
+    def _gen_open_flag_const(self, name):
+        """T-1093：8 个打开标志常量 → 运行期 dv_open_flag(which) 的 INT 值。
+
+        口径对齐转译腿 stdlib/builtins.py（os.O_RDONLY/…/O_BINARY/O_NOFOLLOW）；
+        具体取值由 runtime_typed.c 按本平台 <fcntl.h> 宏返回，不在 Python 侧写死。
+        注意 `_light_builtin.新建()` 必须在 `新建` 列表构造分支之前拦截，否则会
+        被当成空列表构造（类型错成 LIST，`加上` 拼标志位出错）。
+        """
+        which = {
+            '只读': 0, '只写': 1, '新建': 2, '截断': 3,
+            '追加': 4, '独占': 5, '二进制': 6, '不跟随符号链接': 7,
+        }.get(name)
+        if which is None:
+            return None
+        reg = self.new_register()
+        self.emit(f'{reg} = call i64 @dv_open_flag(i64 {which})')
+        return self._create_int_dv(reg), 'dv'
+
     def _gen_typed_builtin(self, name: str, args: List[str], arg_asts=None) -> Optional[Tuple[str, str]]:
+        # T-1093：打开标志常量（只读/只写/截断/追加/独占/二进制/不跟随符号链接）。
+        # 仅在**零参**裸调用时按标志常量解析：`追加` 同时是列表追加内置（追加(表, 项)），
+        # 不得劫持；`_light_builtin.追加()` 走属性访问分支由 `_gen_open_flag_const`
+        # 直接拦截（见 `_light_builtin` 块）。裸 `新建()` 也不在此拦（保留旧列表构造映射）。
+        if not args and name in ('只读', '只写', '截断', '追加', '独占', '二进制', '不跟随符号链接'):
+            return self._gen_open_flag_const(name)
         # 异常类名直呼构造：stdlib 写 `抛出 运行时错误("...")`（裸类名调用，
         # 非 `新建`），与 `新建 异常(提示)` 走同一类实例化语义。中文名覆盖
         # stdlib 直呼的 Python 风格名，英文名对齐已注册的内置异常类。
@@ -6109,6 +6148,11 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                     args_dv.append(self._gen_expression(arg)[0])
             if kw_values:
                 args_dv = self._merge_kwargs(method_name, args_dv, kw_values)
+            # T-1093：`_light_builtin.新建()` 等 8 个打开标志常量先于通用内置分发
+            # （否则 新建 会被下面的列表构造分支劫持成空列表）。
+            _flag_res = self._gen_open_flag_const(method_name)
+            if _flag_res is not None:
+                return _flag_res
             builtin_result = self._gen_typed_builtin(method_name, args_dv)
             if builtin_result is not None:
                 return builtin_result
@@ -6915,6 +6959,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         else:
             reg_key = f'__nested_{self._nested_seg_counter}__{raw_name}'
             self._nested_seg_counter += 1
+            # T-1093：嵌套段继承父段所属模块，生成时 `_current_module` 才不丢。
+            self._segment_module[reg_key] = module_name
         params = [(p.name, p.default_value) for p in seg.parameters]
         self._segments[reg_key] = params
         self._segment_order.append(reg_key)
@@ -9415,6 +9461,11 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
     def _gen_typed_segment(self, name, params, body, modifiers=None, module_name=None, reg_key=None):
         modifiers = modifiers or []
+        # T-1093：多模块编译循环对嵌套段（裸字符串 reg_key）传 module_name=None，
+        # 这里从收集期记录的归属表继承父段模块；否则段内 `_current_module` 丢成
+        # None，嵌套段直呼本模块顶层段会被误判「未定义的段落」。
+        if module_name is None and reg_key is not None:
+            module_name = self._seg_module_name(reg_key)
         is_async = '异步' in modifiers or 'async' in [m.lower() for m in modifiers]
 
         # R130-A：记录「当前正在生成的段」与其自由变量，供段内引用解析与
@@ -9526,7 +9577,11 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self._dv_ssa_to_slot.clear()
         self._temp_slot_index = 0
         self._seg_result_ptr = '%result'
-        safe = self._safe_func_name(name, module_name)
+        # T-1093：嵌套段（__nested_N__名）的 safe 名以裸 reg_key 为键（module=None），
+        # 与收集期预注册 / 引用点 `_safe_func_name(reg_key)` 同口径；若把继承来的
+        # module_name 带进键，定义与引用会拿到两个不同的 fN（IR use of undefined value）。
+        safe = self._safe_func_name(
+            name, None if str(name).startswith('__nested_') else module_name)
 
         self.emit(f'define void @_seg_{safe}(ptr %result, ptr %args, i32 %num_args, ptr %env) {{')
         self.emit('entry:')
@@ -9667,7 +9722,11 @@ class TypedLLVMCodeGen(LLVMCodeGen):
     def _gen_generator_segment(self, name, params, body, module_name=None):
         prev_module = self._current_module
         self._current_module = module_name
-        safe = self._safe_func_name(name, module_name)
+        # T-1093：嵌套段（__nested_N__名）的 safe 名以裸 reg_key 为键（module=None），
+        # 与收集期预注册 / 引用点 `_safe_func_name(reg_key)` 同口径；若把继承来的
+        # module_name 带进键，定义与引用会拿到两个不同的 fN（IR use of undefined value）。
+        safe = self._safe_func_name(
+            name, None if str(name).startswith('__nested_') else module_name)
         gen_func_name = f'_genf_{safe}'
         生成点数 = self._段内生成点(body, 计数=True)
 
@@ -9881,7 +9940,11 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         """
         prev_module = self._current_module
         self._current_module = module_name
-        safe = self._safe_func_name(name, module_name)
+        # T-1093：嵌套段（__nested_N__名）的 safe 名以裸 reg_key 为键（module=None），
+        # 与收集期预注册 / 引用点 `_safe_func_name(reg_key)` 同口径；若把继承来的
+        # module_name 带进键，定义与引用会拿到两个不同的 fN（IR use of undefined value）。
+        safe = self._safe_func_name(
+            name, None if str(name).startswith('__nested_') else module_name)
         coro_func_name = f'_coro_{safe}'
         
         # T-0971：`异步 段落 … 生成` = 异步生成器（协程状态机兼做生成器）。

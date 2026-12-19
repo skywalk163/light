@@ -16019,6 +16019,38 @@ void dv_handle_stat(LightValue* result, LightValue* handle) {
     dv_stat_dict_from_stat(result, &st);
 }
 
+/* ---------- T-1093：8 个打开标志常量（对齐 Python 腿 stdlib/builtins.py 的 os.O_*） ----------
+ * 0=只读 1=只写 2=新建(O_CREAT) 3=截断(O_TRUNC) 4=追加(O_APPEND)
+ * 5=独占(O_EXCL) 6=二进制(O_BINARY，仅 Windows) 7=不跟随符号链接(O_NOFOLLOW，仅 POSIX)
+ * 用本平台 <fcntl.h> 宏而不是写死数字：Linux/FreeBSD/macOS 的 O_CREAT/O_TRUNC/...
+ * 取值各不相同，宏口径才能与 CPython os.O_* 逐值一致。 */
+int64_t dv_open_flag(int64_t which) {
+    switch (which) {
+        case 0: return (int64_t)O_RDONLY;
+        case 1: return (int64_t)O_WRONLY;
+#ifdef _WIN32
+        case 2: return (int64_t)_O_CREAT;
+        case 3: return (int64_t)_O_TRUNC;
+        case 4: return (int64_t)_O_APPEND;
+        case 5: return (int64_t)_O_EXCL;
+        case 6: return (int64_t)_O_BINARY;
+        case 7: return 0;
+#else
+        case 2: return (int64_t)O_CREAT;
+        case 3: return (int64_t)O_TRUNC;
+        case 4: return (int64_t)O_APPEND;
+        case 5: return (int64_t)O_EXCL;
+        case 6: return 0;
+#ifdef O_NOFOLLOW
+        case 7: return (int64_t)O_NOFOLLOW;
+#else
+        case 7: return 0;
+#endif
+#endif
+        default: return 0;
+    }
+}
+
 /* ---------- 排序列表(序列, 反向=False, 键=None) ---------- */
 /* 键比较分类：0=NULL/不可比，1=数值(含 bool/decimal)，2=字符串，3=其它。 */
 static int dv_sort_key_class(LightValue* v) {
