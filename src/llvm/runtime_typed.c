@@ -3931,9 +3931,30 @@ char* dv_format_time(double ts, const char* fmt) {
  * 文件操作
  * ================================================================ */
 
+#ifdef _WIN32
+/* UTF-8 路径 → UTF-16：Windows 窄字符文件 API 按 ANSI 代码页解释，中文路径会误判。 */
+static WCHAR* dv_path_to_wide(const char* path) {
+    if (!path) return NULL;
+    int n = MultiByteToWideChar(CP_UTF8, 0, path, -1, NULL, 0);
+    if (n <= 0) return NULL;
+    WCHAR* w = (WCHAR*)malloc((size_t)n * sizeof(WCHAR));
+    if (!w) return NULL;
+    if (MultiByteToWideChar(CP_UTF8, 0, path, -1, w, n) <= 0) { free(w); return NULL; }
+    return w;
+}
+#endif
+
 int dv_file_exists(const char* path) {
     if (!path) return 0;
+#ifdef _WIN32
+    WCHAR* w = dv_path_to_wide(path);
+    if (!w) return 0;
+    int ok = (_waccess(w, 0) == 0) ? 1 : 0;
+    free(w);
+    return ok;
+#else
     return access(path, F_OK) == 0;
+#endif
 }
 
 char* dv_read_file(const char* path) {
@@ -4389,15 +4410,35 @@ int dv_copy_file(const char* src, const char* dst) {
 int dv_is_file(const char* path) {
     if (!path) return 0;
     struct stat st;
+#ifdef _WIN32
+    WCHAR* w = dv_path_to_wide(path);
+    if (!w) return 0;
+    struct _stat wst;
+    int rc = _wstat(w, &wst);
+    free(w);
+    if (rc != 0) return 0;
+    return (wst.st_mode & _S_IFREG) ? 1 : 0;
+#else
     if (stat(path, &st) != 0) return 0;
     return (st.st_mode & S_IFREG) ? 1 : 0;
+#endif
 }
 
 int dv_is_dir(const char* path) {
     if (!path) return 0;
     struct stat st;
+#ifdef _WIN32
+    WCHAR* w = dv_path_to_wide(path);
+    if (!w) return 0;
+    struct _stat wst;
+    int rc = _wstat(w, &wst);
+    free(w);
+    if (rc != 0) return 0;
+    return (wst.st_mode & _S_IFDIR) ? 1 : 0;
+#else
     if (stat(path, &st) != 0) return 0;
     return (st.st_mode & S_IFDIR) ? 1 : 0;
+#endif
 }
 
 /* ================================================================
