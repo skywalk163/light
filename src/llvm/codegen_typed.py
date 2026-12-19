@@ -3177,7 +3177,10 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 self.emit(f'call void @dv_println(ptr {null_slot})')
             return self._create_int_dv('0'), 'dv'
 
-        if name in ('输入', 'input'):
+        # T-1115：读取行() 复用 输入() 的 stdin 读行路径（dv_input）：
+        # fgets 读一行、去尾 \r\n，EOF/空行返回 ""；对齐 stdlib/builtins.py 读取行。
+        # 不涉及 readline/读取一行 文件句柄方法分支（见下方 file_readline）。
+        if name in ('输入', 'input', '读取行', 'read_line'):
             slot = self._new_dv_slot()
             self.emit(f'call void @dv_input(ptr {slot})')
             reg = self._load_dv(slot)
