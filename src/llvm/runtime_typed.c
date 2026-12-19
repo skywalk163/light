@@ -4414,7 +4414,11 @@ void dv_list_dir(LightValue* result, const char* path) {
 int dv_mkdir(const char* path) {
     if (!path) return -1;
 #ifdef _WIN32
-    return _mkdir(path);
+    WCHAR* w = dv_path_to_wide(path);
+    if (!w) return -1;
+    int rc = _wmkdir(w);
+    free(w);
+    return rc;
 #else
     return mkdir(path, 0755);
 #endif
@@ -10313,7 +10317,11 @@ void dv_gen_value(LightValue* result, LightValue* genval) {
 static int dv_mkdir_one(const char* path) {
     if (!path || !*path) return -1;
 #ifdef _WIN32
-    return _mkdir(path);
+    WCHAR* w = dv_path_to_wide(path);
+    if (!w) return -1;
+    int rc = _wmkdir(w);
+    free(w);
+    return rc;
 #else
     return mkdir(path, 0755);
 #endif
@@ -10456,7 +10464,11 @@ int dv_makedirs(const char* path) {
     if (!copy) return -1;
     int rc = 0;
     size_t start = 1;
-    if (copy[0] && copy[1] == ':') start = 2; /* Windows 盘符 "X:" 不参与逐级 */
+    if (copy[0] && copy[1] == ':') {
+        start = 2; /* Windows 盘符 "X:" 不参与逐级 */
+        /* 跳过盘符根分隔符：否则首个截断段是 "X:"，_wstat("X:") 失败会把整次创建判死 */
+        if (copy[2] == '/' || copy[2] == '\\') start = 3;
+    }
     for (char* p = copy + start; *p; p++) {
         if (*p == '/' || *p == '\\') {
             char saved = *p;
