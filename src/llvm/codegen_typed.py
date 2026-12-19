@@ -842,6 +842,11 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_handle_stat(ptr, ptr)',
             # T-1093：8 个打开标志常量（只读/只写/新建/截断/追加/独占/二进制/不跟随符号链接）
             f'declare i64 @dv_open_flag(i64)',
+            # T-1102：低级文件 I/O 族（对齐 stdlib/builtins.py 低级打开/低级读/低级写/低级关闭）
+            f'declare i64 @dv_low_open(ptr, i64, i64)',
+            f'declare void @dv_low_read(ptr, ptr, i64)',
+            f'declare void @dv_low_write(ptr, ptr, ptr)',
+            f'declare void @dv_low_close(ptr, ptr)',
             f'declare void @dv_sort_list_ex(ptr, ptr, ptr, ptr)',
             f'declare void @dv_random_bytes(ptr, i64)',
             f'declare void @dv_decode_str(ptr, ptr, ptr)',
@@ -2750,8 +2755,13 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # func_name 是局部变量/形参（且非段、非内建）时，按「函数值调用」运行期分派：
         # 类型==FUNCTION → dv_call_value 跳入口；否则 dv_throw_not_callable 抛错。
         # 计算型调用目标（索引/属性结果，如 己.处理器集[标识]()）走同一分派。
+        # T-1102：模块级全局变量（含 `全局 X` 声明后的全局槽）同样可能持有函数值
+        # （lightharness src/工具_bash.light 的 `设 会话沙箱读取器 为 空` → 赋段值 →
+        # `会话沙箱读取器(会话id)`）。此前只认 _local_vars/_current_func_params，
+        # 全局名被当段落名去查注册表 → 报「未定义的段落：会话沙箱读取器」。
         _is_var_callee = (func_name in self._local_vars
-                          or func_name in self._current_func_params)
+                          or func_name in self._current_func_params
+                          or func_name in self._globals)
         # T-0956：调用目标本身是计算型调用（链式 `f()()` / `codecs.getincrementaldecoder("utf-8")()`）
         # 或索引取值 → 先求值 callee（返回函数值/类值），再走可调用值分派。
         if (_is_var_callee or isinstance(expr.name, ast.IndexAccess)
@@ -2986,6 +2996,45 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             if args:
                 return self._call_dv_func('dv_shallow_copy', args[0]), 'dv'
             return self._call_dv_func('dv_null'), 'dv'
+
+        # T-1102：低级文件 I/O 族（对齐 stdlib/builtins.py:1860-1877 低级打开/低级读/低级写/低级关闭）。
+        # 路径护栏.light / 代理工具集.light 的读写边界段经 开句柄/读块/写块/关闭 调用这组原语；
+        # 原生腿此前无映射，报「未定义的段落：低级打开」。返回形状：低级打开→整数句柄；
+        # 低级读→bytes(LV_TYPE_BYTES)；低级写→实际写入字节数(int)；低级关闭→空(null)。
+        # 失败（非法路径/非法句柄/非法参数）由 runtime 抛 IOException，不返回假句柄。
+        if name in ('低级打开', 'low_open', 'os_open'):
+            if len(args) >= 3:
+                a0 = self._deref_value(args[0])
+                path_ptr = self.new_register()
+                self.emit(f'{path_ptr} = extractvalue {LIGHTVALUE_STRUCT} {a0}, 3')
+                a1 = self._deref_value(args[1])
+                flags_i64 = self.new_register()
+                self.emit(f'{flags_i64} = extractvalue {LIGHTVALUE_STRUCT} {a1}, 1')
+                a2 = self._deref_value(args[2])
+                mode_i64 = self.new_register()
+                self.emit(f'{mode_i64} = extractvalue {LIGHTVALUE_STRUCT} {a2}, 1')
+                fd_reg = self.new_register()
+                self.emit(f'{fd_reg} = call i64 @dv_low_open(ptr {path_ptr}, i64 {flags_i64}, i64 {mode_i64})')
+                return self._create_int_dv(fd_reg), 'dv'
+            raise NotImplementedError("原生腿：低级打开 需要 3 个实参（路径, 标志位, 模式）")
+
+        if name in ('低级读', 'low_read', 'os_read'):
+            if len(args) >= 2:
+                a1 = self._deref_value(args[1])
+                cnt_i64 = self.new_register()
+                self.emit(f'{cnt_i64} = extractvalue {LIGHTVALUE_STRUCT} {a1}, 1')
+                return self._call_dv_func('dv_low_read', args[0], f'i64 {cnt_i64}'), 'dv'
+            raise NotImplementedError("原生腿：低级读 需要 2 个实参（句柄, 字节数）")
+
+        if name in ('低级写', 'low_write', 'os_write'):
+            if len(args) >= 2:
+                return self._call_dv_func('dv_low_write', args[0], args[1]), 'dv'
+            raise NotImplementedError("原生腿：低级写 需要 2 个实参（句柄, 字节）")
+
+        if name in ('低级关闭', 'low_close', 'os_close'):
+            if args:
+                return self._call_dv_func('dv_low_close', args[0]), 'dv'
+            raise NotImplementedError("原生腿：低级关闭 需要 1 个实参（句柄）")
 
         # 随机字节(n)：对齐 stdlib/builtins.py:随机字节（os.urandom）。
         # 原生腿无 bytes 类型 → 返回 n 个 0..255 整数的列表（与 内置核心系统

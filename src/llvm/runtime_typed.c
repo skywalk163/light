@@ -16051,6 +16051,213 @@ int64_t dv_open_flag(int64_t which) {
     }
 }
 
+/* ---------- T-1102：低级文件 I/O 族（对齐 stdlib/builtins.py:1860-1877） ----------
+ * 低级打开(路径, 标志位, 模式) -> 整数句柄；低级读(句柄, 字节数) -> bytes；
+ * 低级写(句柄, 字节) -> 实际写入字节数；低级关闭(句柄) -> null。
+ * 失败（非法路径/非法句柄/负长度/非整数句柄）一律抛 IOException，绝不返回假句柄。
+ * Windows 走 _open/_read/_write/_close（flags 由调用方按 二进制() 加 _O_BINARY）；
+ * POSIX 走 open/read/write/close。低级写接受 bytes 或字符串（原生腿 str 即 UTF-8
+ * 字节流；Python 腿 os.write 只收 bytes，此处字符串支为原生边界内的便利扩展）。 */
+static void dv_low_io_throw(const char* what, const char* detail, int err) {
+    char msg[1024];
+    snprintf(msg, sizeof(msg), "%s: %s (errno=%d: %s)",
+             what, detail ? detail : "", err, strerror(err));
+    LightValue exc;
+    dv_null(&exc);
+    dv_create_exception_with_cause(&exc, "IOException", msg, NULL);
+    dv_throw_exception(&exc);
+    dv_free(&exc);
+}
+
+#ifdef _WIN32
+/* UCRT 的 _close/_read/_write 对越界/已关闭的 fd 会触发 invalid-parameter
+ * fail-fast（实测 _close(999999) 直接 0xC0000409 终止，而不是返回 EBADF）。
+ * 为了让「非法句柄抛异常」在 Windows 上可恢复，登记经 dv_low_open 打开的
+ * 句柄；只有登记过的（或标准 0/1/2）才交给 CRT，其余直接按 EBADF 抛错。 */
+#define DV_LOW_MAX_FDS 256
+static int dv_low_fd_table[DV_LOW_MAX_FDS] = {0};
+
+static int dv_low_fd_valid(int fd) {
+    int i;
+    if (fd == 0 || fd == 1 || fd == 2) return 1;
+    if (fd < 0) return 0;
+    for (i = 0; i < DV_LOW_MAX_FDS; i++) {
+        if (dv_low_fd_table[i] == fd) return 1;
+    }
+    return 0;
+}
+
+static void dv_low_fd_add(int fd) {
+    int i;
+    for (i = 0; i < DV_LOW_MAX_FDS; i++) {
+        if (dv_low_fd_table[i] == 0) { dv_low_fd_table[i] = fd; return; }
+    }
+}
+
+static void dv_low_fd_remove(int fd) {
+    int i;
+    for (i = 0; i < DV_LOW_MAX_FDS; i++) {
+        if (dv_low_fd_table[i] == fd) dv_low_fd_table[i] = 0;
+    }
+}
+#endif
+
+int64_t dv_low_open(const char* path, int64_t flags, int64_t mode) {
+    int fd;
+    if (!path) {
+        dv_low_io_throw("低级打开失败", "(路径为空)", EINVAL);
+        return -1;
+    }
+    errno = 0;
+#ifdef _WIN32
+    fd = _open(path, (int)flags, (int)mode);
+    if (fd >= 0) dv_low_fd_add(fd);
+#else
+    fd = open(path, (int)flags, (mode_t)mode);
+#endif
+    if (fd < 0) {
+        int err = errno;
+        dv_low_io_throw("低级打开失败", path, err ? err : ENOENT);
+        return -1;
+    }
+    return (int64_t)fd;
+}
+
+void dv_low_read(LightValue* result, LightValue* handle, int64_t count) {
+    int fd;
+    char* buf;
+    int64_t got;
+    if (!result) return;
+    dv_null(result);
+    handle = handle ? dv_deref(handle) : NULL;
+    if (!handle || handle->type != 1) {
+        dv_low_io_throw("低级读失败", "句柄必须是整数", EINVAL);
+        return;
+    }
+    fd = (int)handle->i64;
+    if (fd < 0) {
+        dv_low_io_throw("低级读失败", "非法句柄", EBADF);
+        return;
+    }
+#ifdef _WIN32
+    if (!dv_low_fd_valid(fd)) {
+        dv_low_io_throw("低级读失败", "非法句柄", EBADF);
+        return;
+    }
+#endif
+    if (count < 0) {
+        dv_low_io_throw("低级读失败", "读取长度不能为负", EINVAL);
+        return;
+    }
+    if (count > 1073741824LL) count = 1073741824LL;
+    buf = dv_tmp_alloc((size_t)count + 1);
+    if (!buf) {
+        dv_bytes_assign(result, "", 0);
+        return;
+    }
+#ifdef _WIN32
+    got = (int64_t)_read(fd, buf, (unsigned int)count);
+#else
+    got = (int64_t)read(fd, buf, (size_t)count);
+#endif
+    if (got < 0) {
+        int err = errno;
+        dv_low_io_throw("低级读失败", "读取句柄失败", err);
+        return;
+    }
+    buf[got] = '\0';
+    result->type = LV_TYPE_BYTES;
+    result->i64 = got;
+    result->f64 = 0.0;
+    result->str = buf;
+    result->boolean = 0;
+    result->list_size = 0;
+    result->list_capacity = 0;
+    result->list_data = NULL;
+}
+
+void dv_low_write(LightValue* result, LightValue* handle, LightValue* data) {
+    int fd;
+    const char* buf = NULL;
+    int64_t len = 0;
+    int64_t wrote;
+    if (!result) return;
+    dv_null(result);
+    handle = handle ? dv_deref(handle) : NULL;
+    if (!handle || handle->type != 1) {
+        dv_low_io_throw("低级写失败", "句柄必须是整数", EINVAL);
+        return;
+    }
+    fd = (int)handle->i64;
+    if (fd < 0) {
+        dv_low_io_throw("低级写失败", "非法句柄", EBADF);
+        return;
+    }
+#ifdef _WIN32
+    if (!dv_low_fd_valid(fd)) {
+        dv_low_io_throw("低级写失败", "非法句柄", EBADF);
+        return;
+    }
+#endif
+    data = data ? dv_deref(data) : NULL;
+    if (data && data->type == LV_TYPE_BYTES && data->str) {
+        buf = data->str;
+        len = data->i64 > 0 ? data->i64 : 0;
+    } else if (data && data->type == 3 && data->str) {
+        buf = data->str;
+        len = (int64_t)strlen(data->str);
+    } else {
+        dv_low_io_throw("低级写失败", "数据必须是 bytes 或字符串", EINVAL);
+        return;
+    }
+#ifdef _WIN32
+    wrote = (int64_t)_write(fd, buf, (unsigned int)len);
+#else
+    wrote = (int64_t)write(fd, buf, (size_t)len);
+#endif
+    if (wrote < 0) {
+        int err = errno;
+        dv_low_io_throw("低级写失败", "写入句柄失败", err);
+        return;
+    }
+    result->type = 1;
+    result->i64 = wrote;
+}
+
+void dv_low_close(LightValue* result, LightValue* handle) {
+    int fd;
+    int rc;
+    if (!result) return;
+    dv_null(result);
+    handle = handle ? dv_deref(handle) : NULL;
+    if (!handle || handle->type != 1) {
+        dv_low_io_throw("低级关闭失败", "句柄必须是整数", EINVAL);
+        return;
+    }
+    fd = (int)handle->i64;
+    if (fd < 0) {
+        dv_low_io_throw("低级关闭失败", "非法句柄", EBADF);
+        return;
+    }
+#ifdef _WIN32
+    if (!dv_low_fd_valid(fd)) {
+        dv_low_io_throw("低级关闭失败", "非法句柄", EBADF);
+        return;
+    }
+    errno = 0;
+    rc = _close(fd);
+    dv_low_fd_remove(fd);
+#else
+    errno = 0;
+    rc = close(fd);
+#endif
+    if (rc != 0) {
+        int err = errno;
+        dv_low_io_throw("低级关闭失败", "关闭句柄失败", err ? err : EBADF);
+        return;
+    }
+}
+
 /* ---------- 排序列表(序列, 反向=False, 键=None) ---------- */
 /* 键比较分类：0=NULL/不可比，1=数值(含 bool/decimal)，2=字符串，3=其它。 */
 static int dv_sort_key_class(LightValue* v) {
