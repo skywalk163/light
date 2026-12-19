@@ -2772,6 +2772,20 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 callee_value = self.get_var(func_name)
             return self._gen_function_value_call(callee_value, args, arg_asts, expr)
 
+        # T-1108：类方法内**无 `己.` 前缀**调用同类兄弟段落。
+        # 转译腿口径（code_generator.py:4639-4641）：类方法体内，裸名调用若命中本类
+        # 方法名且没被局部变量/内建截胡，发射 `self.<名>(...)`。原生腿此前只认
+        # `己.方法名`（parser 拍平成 self.名），裸名一路落到「未定义的段落」——
+        # lightharness src/代理.light 的 `造工具调用帧(...)`、
+        # stdlib/代理运行时.light 的 `类型是字符串(值)` 都是这一形态。
+        if (self._method_result_ptr is not None
+                and isinstance(expr.name, (ast.Identifier, ast.SegmentName))
+                and self._current_class
+                and self._class_defines_method(self._current_class, func_name)):
+            self_dv = self.get_var('己')
+            if self_dv is not None:
+                return self._gen_self_method_call(func_name, args, arg_asts)
+
         self._reject_unknown_call(func_name, expr)
 
     def _emit_args_writeback(self, args_arr: str, arg_asts, num_args: int) -> None:
@@ -3251,6 +3265,22 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 self.emit(f'{file_reg} = call i32 @dv_is_dir(ptr {path_ptr})')
                 cmp = self.new_register()
                 self.emit(f'{cmp} = icmp ne i32 {file_reg}, 0')
+                return self._create_bool_dv(cmp), 'dv'
+            return self._create_bool_dv('false'), 'dv'
+
+        # T-1108：路径存在 —— os.path.exists 语义（文件、目录、符号链接目标任一存在即真；
+        # 断链/权限失败为假）。复用 dv_file_exists（access(F_OK)），与 Python 腿
+        # stdlib/builtins.py:174 `os.path.exists` 一致；别名 os_path_exists
+        # （path_exists 已被上方 文件存在 分支占用，不重复登记以免语义分叉）。
+        if name in ('路径存在', 'os_path_exists'):
+            if args:
+                a0 = self._deref_value(args[0])
+                path_ptr = self.new_register()
+                self.emit(f'{path_ptr} = extractvalue {LIGHTVALUE_STRUCT} {a0}, 3')
+                exists_reg = self.new_register()
+                self.emit(f'{exists_reg} = call i32 @dv_file_exists(ptr {path_ptr})')
+                cmp = self.new_register()
+                self.emit(f'{cmp} = icmp ne i32 {exists_reg}, 0')
                 return self._create_bool_dv(cmp), 'dv'
             return self._create_bool_dv('false'), 'dv'
 
@@ -8058,6 +8088,24 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f"原生后端暂不支持表达式「{type_name}」"
             f"（源码行 {self._stmt_source_line(expr)}）：{self._FALLBACK_HINT}"
         )
+
+    def _ends_with_terminator(self, stmts):
+        """T-1108：循环外的 `跳过/跳出` 是 pass（对齐转译腿 code_generator.py:2194-2203）。
+
+        基类无条件把 Break/Continue 当块终止，于是 `尝试 ... 捕获 错误: 跳过。`
+        （捕获块外层没有循环）被当成已终止：`_gen_typed_try` 不再补 br，而
+        `跳过` 在循环外本就不发射任何指令 ⇒ LLVM 报「基本块缺少终止指令」。
+        这里只对 break/continue 增加循环上下文门禁（有循环 label 栈才算终止），
+        其余形态（返回/if 全分支终止等）沿用基类递归。
+        """
+        if not stmts:
+            return False
+        last = stmts[-1]
+        if isinstance(last, ast.BreakStatement):
+            return bool(self._loop_break_labels)
+        if isinstance(last, ast.ContinueStatement):
+            return bool(self._loop_continue_labels)
+        return super()._ends_with_terminator(stmts)
 
     def _reject_unknown_call(self, name: str, expr, kind: str = '段落'):
         """C3-1：调用了未定义的段落/函数：列出本模块已定义候选，不许静默编成 0。
