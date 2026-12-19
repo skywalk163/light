@@ -320,12 +320,24 @@ def test_remove_tree_native(ascii_tmp):
 ''' % p
     src2 = _write_probe(ascii_tmp, "rmtree_again.light", probe2)
     exe2 = ascii_tmp / "rmtree_again.exe"
-    # 先编译（helper 编译+运行合一；这里用一个不触发运行的方式单独编译）
-    # 直接调用 compiler 产出 exe，再单独运行观测退出码。
-    from llvm.compiler import compile_light_typed  # noqa: E402
-    out_exe = compile_light_typed(str(src2), str(exe2), optimize_level=0)
-    assert out_exe and os.path.exists(out_exe)
-    proc = subprocess.run([out_exe], capture_output=True, env=_env(), timeout=60)
+    # 编译也走子进程并显式注入工具链 env（hive verify 的干净环境无 INCLUDE，
+    # 进程内 compile_light_typed 会找不到 stdio.h —— 与其它用例统一口径）。
+    _compile_code = (
+        "import sys,os;"
+        "sys.path.insert(0,%r);sys.path.insert(0,%r);"
+        "from llvm.compiler import compile_light_typed;"
+        "e=compile_light_typed(%r,%r,optimize_level=0);"
+        "print('OK',os.path.getsize(e))" % (_ROOT, os.path.join(_ROOT, "src"),
+                                            str(src2), str(exe2))
+    )
+    cp = subprocess.run([sys.executable, "-c", _compile_code],
+                        capture_output=True, timeout=300, env=_env(), cwd=_ROOT)
+    assert cp.returncode == 0, (
+        "编译 再删 探针失败:\n%s\n%s"
+        % (cp.stdout.decode("utf-8", "replace")[:800],
+           cp.stderr.decode("utf-8", "replace")[:800]))
+    assert exe2.exists()
+    proc = subprocess.run([str(exe2)], capture_output=True, env=_env(), timeout=60)
     assert proc.returncode != 0, "删目录树失败未抛错"
     err = proc.stderr.decode("utf-8", "replace")
     assert "删目录树失败" in err and "不存在" in err, err
