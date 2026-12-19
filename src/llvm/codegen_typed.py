@@ -822,6 +822,12 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_getattr_default(ptr, ptr, ptr, ptr)',
             # T-1072：取可选(容器, 键[, 默认]) 运行时支撑（dict→按键类型严格匹配，非 dict→成员，失败回落默认）
             f'declare void @dv_take_optional(ptr, ptr, ptr, ptr)',
+            # T-1082：五个原生内建补齐（对齐 stdlib/builtins.py 同名语义）
+            f'declare void @dv_deep_copy(ptr, ptr)',
+            f'declare void @dv_home_dir(ptr)',
+            f'declare void @dv_remove_tree(ptr, ptr)',
+            f'declare void @dv_handle_stat(ptr, ptr)',
+            f'declare void @dv_sort_list_ex(ptr, ptr, ptr, ptr)',
             f'declare void @dv_random_bytes(ptr, i64)',
             f'declare void @dv_decode_str(ptr, ptr, ptr)',
             # R122-A1：_light_bytes_split 运行时支撑（bytes 版切分，语义对齐转译腿 helper）
@@ -4129,6 +4135,43 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                     return self._call_dv_func('dv_take_optional', args[0], args[1], args[2]), 'dv'
                 return self._call_dv_func('dv_take_optional', args[0], args[1], 'ptr null'), 'dv'
             return self._call_dv_func('dv_null'), 'dv'
+
+        # T-1082：深拷贝(原) —— 对齐 stdlib/builtins.py:884（copy.deepcopy），
+        # 递归复制所有嵌套 dict/list，结果与原彻底脱钩；标量按值返回。
+        # 复用 runtime 的 dv_deep_clone（对 LIST/DICT/STRING/BYTES/FUNCTION 递归深拷）。
+        if name in ('深拷贝', 'deep_copy', 'deepcopy'):
+            if args:
+                return self._call_dv_func('dv_deep_copy', args[0]), 'dv'
+            return self._call_dv_func('dv_null'), 'dv'
+
+        # T-1082：主目录() —— 对齐 stdlib/内置核心系统.light:10：
+        # Windows 取 USERPROFILE（空则 HOME），POSIX 取 HOME。零参。
+        if name in ('主目录', 'home_dir', 'home'):
+            return self._call_dv_func('dv_home_dir'), 'dv'
+
+        # T-1082：删目录树(路径) —— 对齐 stdlib/builtins.py:2063（shutil.rmtree），
+        # 递归删除目录树；不存在/权限失败抛 运行时错误（不静默忽略）。返回 null。
+        if name in ('删目录树', 'remove_tree', 'rmtree'):
+            if args:
+                return self._call_dv_func('dv_remove_tree', args[0]), 'dv'
+            return self._call_dv_func('dv_null'), 'dv'
+
+        # T-1082：句柄状态(句柄) —— 对齐 stdlib/builtins.py:1849（os.fstat），
+        # 从句柄取 dict（键集与 文件状态/dv_file_stat 一致）；失败/非法句柄返回 null。
+        if name in ('句柄状态', 'handle_stat', 'fd_stat', 'fstat'):
+            if args:
+                return self._call_dv_func('dv_handle_stat', args[0]), 'dv'
+            return self._call_dv_func('dv_null'), 'dv'
+
+        # T-1082：排序列表(序列, 反向=False, 键=None) —— 对齐 stdlib/builtins.py:2087
+        # （sorted），返回新列表不原地改；第 2 参 反向(bool)，第 3 参 键(段函数值)。
+        # runtime dv_sort_list_ex(set, seq, reverse, key)，缺省 reverse=false / key=null。
+        if name in ('排序列表', 'sorted_list', 'sorted'):
+            if args:
+                rev = args[1] if len(args) >= 2 else self._create_bool_dv('0')
+                key = args[2] if len(args) >= 3 else self._call_dv_func('dv_null')
+                return self._call_dv_func('dv_sort_list_ex', args[0], rev, key), 'dv'
+            return self._call_dv_func('dv_list_new'), 'dv'
 
         if name in ('转文本', 'to_string', '转字符串', '转串', 'str'):
             if args:
@@ -7853,6 +7896,10 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         'list_sort': {'reverse': 1},
         '排序': {'reverse': 1},
         '列表排序': {'reverse': 1},
+        # T-1082：排序列表(序列, 反向, 键) 与 Python sorted(reverse=,key=) 对齐。
+        '排序列表': {'reverse': 1, '键': 2, 'key': 2},
+        'sorted_list': {'reverse': 1, '键': 2, 'key': 2},
+        'sorted': {'reverse': 1, 'key': 2},
     }
 
     # 转译后端的正确调用方式，所有拒绝文案共用一份，避免文案漂移

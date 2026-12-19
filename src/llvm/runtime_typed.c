@@ -15843,3 +15843,306 @@ void dv_process_terminate(LightValue* result, LightValue* proc) {
     dv_np_reap(p, 500);
     dv_np_result_bool(result, ok);
 }
+
+/* ================================================================
+ * T-1082：原生内建补齐五件套（深拷贝/主目录/删目录树/句柄状态/排序列表）。
+ * 语义对齐 stdlib/builtins.py 同名函数与 stdlib/内置核心*.light 纯光明真身。
+ * ================================================================ */
+
+/* 深拷贝(原)：递归复制所有嵌套 dict/list，结果与原彻底脱钩；标量按值返回。
+ * 复用 dv_deep_clone（对 LIST/DICT/TUPLE 递归、STRING/BYTES/FUNCTION 深拷，
+ * 其余标量按值），先解 REF 再克隆。 */
+void dv_deep_copy(LightValue* result, LightValue* v) {
+    if (!result) return;
+    dv_null(result);
+    if (!v) return;
+    v = dv_deref(v);
+    dv_deep_clone(result, v);
+}
+
+/* 主目录()：对齐 stdlib/内置核心系统.light:10（builtins.py:2190 真身）——
+ * 先取 USERPROFILE，空则回落 HOME（两平台同口径，与纯光明实现逐字一致）。
+ * 两者皆缺返回 null（对齐 环境变量 的缺键语义）。 */
+void dv_home_dir(LightValue* result) {
+    if (!result) return;
+    const char* v = getenv("USERPROFILE");
+    if (!v || !*v) v = getenv("HOME");
+    if (!v || !*v) { dv_null(result); return; }
+    dv_str(result, v);
+}
+
+/* 删目录树：递归删除目录树（文件+子目录），不跟随符号链接（删链接本身），
+ * 不存在/权限失败抛 运行时错误（不静默忽略）；路径为文件时抛错（对齐
+ * shutil.rmtree 的 NotADirectoryError 口径）。 */
+static int dv_rmtree_rec(const char* path) {
+    if (!path || !*path) return -1;
+#ifdef _WIN32
+    {   /* Windows：FindFirstFile 枚举，子目录递归、其余 DeleteFile；
+         * 重解析点（符号链接/junction）按链接本身删，不跟随。 */
+        char pattern[4096];
+        snprintf(pattern, sizeof(pattern), "%s\\*", path);
+        WIN32_FIND_DATAA fd;
+        HANDLE h = FindFirstFileA(pattern, &fd);
+        if (h == INVALID_HANDLE_VALUE) {
+            return (GetLastError() == ERROR_FILE_NOT_FOUND) ? 0 : -1;
+        }
+        int rc = 0;
+        do {
+            if (strcmp(fd.cFileName, ".") == 0 || strcmp(fd.cFileName, "..") == 0) continue;
+            char child[4096];
+            snprintf(child, sizeof(child), "%s\\%s", path, fd.cFileName);
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) {
+                int ok = (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+                       ? RemoveDirectoryA(child) : DeleteFileA(child);
+                if (!ok) rc = -1;
+            } else if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                if (dv_rmtree_rec(child) != 0) rc = -1;
+            } else {
+                if (!DeleteFileA(child)) rc = -1;
+            }
+        } while (FindNextFileA(h, &fd));
+        FindClose(h);
+        if (rc != 0) return -1;
+        return RemoveDirectoryA(path) ? 0 : -1;
+    }
+#else
+    {   /* POSIX：lstat 不跟随符号链接；链接/文件 unlink，子目录递归后 rmdir。 */
+        struct stat st;
+        if (lstat(path, &st) != 0) return -1;
+        if (S_ISLNK(st.st_mode) || !S_ISDIR(st.st_mode)) return unlink(path);
+        DIR* d = opendir(path);
+        if (!d) return -1;
+        struct dirent* e;
+        int rc = 0;
+        while ((e = readdir(d)) != NULL) {
+            if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
+            char child[4096];
+            snprintf(child, sizeof(child), "%s/%s", path, e->d_name);
+            if (dv_rmtree_rec(child) != 0) rc = -1;  /* 尽力删完，但仍记失败 */
+        }
+        closedir(d);
+        if (rc != 0) return -1;
+        return rmdir(path);
+    }
+#endif
+}
+
+static void dv_rmtree_throw(const char* path, const char* why) {
+    LightValue ex; dv_null(&ex);
+    char msg[512];
+    snprintf(msg, sizeof(msg), "删目录树失败: %s (%s)",
+             why ? why : "未知错误", path ? path : "");
+    dv_create_exception_with_cause(&ex, "运行时错误", msg, NULL);
+    dv_throw_exception(&ex);
+    dv_free(&ex);
+}
+
+void dv_remove_tree(LightValue* result, LightValue* path) {
+    if (!result) return;
+    dv_null(result);
+    path = path ? dv_deref(path) : NULL;
+    if (!path || path->type != 3 || !path->str || !*path->str) {
+        dv_rmtree_throw(NULL, "路径非法");
+        return;
+    }
+    struct stat st;
+    if (stat(path->str, &st) != 0) { dv_rmtree_throw(path->str, "不存在"); return; }
+    if (!S_ISDIR(st.st_mode)) { dv_rmtree_throw(path->str, "不是目录"); return; }
+    if (dv_rmtree_rec(path->str) != 0) { dv_rmtree_throw(path->str, "删除失败"); return; }
+}
+
+/* 句柄状态：从已打开句柄取元数据 dict（键集与 dv_file_stat 完全一致）。
+ * 接受整数 fd（type 1，低级打开/os.open 口径）与 LV_TYPE_FILE（FILE* → fileno），
+ * 失败/非法句柄返回 null，不抛（对齐 builtins.py:1849 的 try/except → None）。 */
+static void dv_stat_dict_from_stat(LightValue* result, const struct stat* st) {
+    dv_dict_new(result);
+    LightValue k, v;
+#define DV_HSTAT_SET_INT(KEY, VAL) \
+    do { dv_str(&k, KEY); dv_int(&v, (int64_t)(VAL)); \
+         dv_dict_set(result, result, &k, &v); dv_free(&k); dv_free(&v); } while (0)
+#define DV_HSTAT_SET_FLOAT(KEY, VAL) \
+    do { dv_str(&k, KEY); dv_float(&v, (double)(VAL)); \
+         dv_dict_set(result, result, &k, &v); dv_free(&k); dv_free(&v); } while (0)
+#define DV_HSTAT_SET_STR(KEY, VAL) \
+    do { dv_str(&k, KEY); dv_str(&v, (VAL)); \
+         dv_dict_set(result, result, &k, &v); dv_free(&k); dv_free(&v); } while (0)
+    DV_HSTAT_SET_INT("st_size", st->st_size);
+    DV_HSTAT_SET_FLOAT("st_mtime", (double)st->st_mtime);
+    DV_HSTAT_SET_FLOAT("st_atime", (double)st->st_atime);
+    DV_HSTAT_SET_FLOAT("st_ctime", (double)st->st_ctime);
+    DV_HSTAT_SET_INT("st_mode", st->st_mode);
+    DV_HSTAT_SET_INT("st_ino", st->st_ino);
+    DV_HSTAT_SET_INT("st_nlink", st->st_nlink);
+    DV_HSTAT_SET_INT("st_uid", st->st_uid);
+    DV_HSTAT_SET_INT("st_gid", st->st_gid);
+    DV_HSTAT_SET_INT("st_dev", st->st_dev);
+    {
+        char un[256] = {0}, gn[256] = {0};
+#ifndef _WIN32
+        struct passwd* pw = getpwuid(st->st_uid);
+        if (pw && pw->pw_name) snprintf(un, sizeof(un), "%s", pw->pw_name);
+        struct group* gr = getgrgid(st->st_gid);
+        if (gr && gr->gr_name) snprintf(gn, sizeof(gn), "%s", gr->gr_name);
+#endif
+        DV_HSTAT_SET_STR("st_user", un);
+        DV_HSTAT_SET_STR("st_group", gn);
+    }
+#undef DV_HSTAT_SET_STR
+#undef DV_HSTAT_SET_INT
+#undef DV_HSTAT_SET_FLOAT
+}
+
+void dv_handle_stat(LightValue* result, LightValue* handle) {
+    if (!result) return;
+    dv_null(result);
+    handle = handle ? dv_deref(handle) : NULL;
+    if (!handle) return;
+    int fd = -1;
+    if (handle->type == 1) {                       /* 整数 fd（低级打开口径） */
+        fd = (int)handle->i64;
+    } else if (handle->type == LV_TYPE_FILE && handle->str) { /* 打开文件句柄 */
+        FILE* fp = (FILE*)handle->str;
+        fflush(fp);
+#ifdef _WIN32
+        fd = _fileno(fp);
+#else
+        fd = fileno(fp);
+#endif
+    } else {
+        return;                                     /* 非法句柄 → null */
+    }
+    if (fd < 0) return;
+    struct stat st;
+    if (fstat(fd, &st) != 0) return;                /* 失败 → null，不抛 */
+    dv_stat_dict_from_stat(result, &st);
+}
+
+/* ---------- 排序列表(序列, 反向=False, 键=None) ---------- */
+/* 键比较分类：0=NULL/不可比，1=数值(含 bool/decimal)，2=字符串，3=其它。 */
+static int dv_sort_key_class(LightValue* v) {
+    v = dv_deref(v);
+    if (!v) return 0;
+    switch (v->type) {
+        case 1: case 2: case 5: case LV_TYPE_DECIMAL: return 1;
+        case 3: return 2;
+        default: return 3;
+    }
+}
+
+static double dv_sort_num(LightValue* v) {
+    v = dv_deref(v);
+    if (!v) return 0.0;
+    if (v->type == LV_TYPE_DECIMAL && v->str) return atof(v->str);
+    return dv_to_f64(v);
+}
+
+/* 同类键比较（调用前已确认两类同 class）：-1/0/1。 */
+static int dv_sort_cmp_same(LightValue* a, LightValue* b, int cls) {
+    a = dv_deref(a); b = dv_deref(b);
+    if (cls == 1) {
+        double fa = dv_sort_num(a), fb = dv_sort_num(b);
+        return fa < fb ? -1 : (fa > fb ? 1 : 0);
+    }
+    if (cls == 2) {
+        const char* sa = (a && a->str) ? a->str : "";
+        const char* sb = (b && b->str) ? b->str : "";
+        return strcmp(sa, sb);
+    }
+    char* sa = dv_to_string(a); char* sb = dv_to_string(b);
+    int c = strcmp(sa ? sa : "", sb ? sb : "");
+    dv_buf_free_raw(sa); dv_buf_free_raw(sb);
+    return c;
+}
+
+typedef struct { LightValue* elem; LightValue* key; int idx; } DvSortItem;
+
+/* 稳定归并排序：相等键保持原序（reverse 亦然，对齐 Python sorted 的稳定性）。 */
+static void dv_sort_items_merge(DvSortItem* a, DvSortItem* tmp, int lo, int mid, int hi, int cls, int rev) {
+    int i = lo, j = mid, k = lo;
+    while (i < mid && j < hi) {
+        int c = dv_sort_cmp_same(a[i].key, a[j].key, cls);
+        if (rev) c = -c;
+        /* c<=0 取左侧 → 相等时保序（稳定） */
+        tmp[k++] = (c <= 0) ? a[i++] : a[j++];
+    }
+    while (i < mid) tmp[k++] = a[i++];
+    while (j < hi) tmp[k++] = a[j++];
+    for (i = lo; i < hi; i++) a[i] = tmp[i];
+}
+static void dv_sort_items_msort(DvSortItem* a, DvSortItem* tmp, int lo, int hi, int cls, int rev) {
+    if (hi - lo <= 1) return;
+    int mid = lo + (hi - lo) / 2;
+    dv_sort_items_msort(a, tmp, lo, mid, cls, rev);
+    dv_sort_items_msort(a, tmp, mid, hi, cls, rev);
+    dv_sort_items_merge(a, tmp, lo, mid, hi, cls, rev);
+}
+
+static void dv_sort_type_error(void) {
+    LightValue ex; dv_null(&ex);
+    dv_create_exception_with_cause(&ex, "运行时错误",
+        "排序列表: 不可比较的类型（数值与字符串等混合类型不可排序）", NULL);
+    dv_throw_exception(&ex);
+    dv_free(&ex);
+}
+
+void dv_sort_list_ex(LightValue* result, LightValue* seq, LightValue* reverse, LightValue* key) {
+    if (!result) return;
+    dv_list_new(result);
+    seq = seq ? dv_deref(seq) : NULL;
+    if (!seq || (seq->type != 4 && seq->type != LV_TYPE_TUPLE)) {
+        if (seq && seq->type != 0) dv_clone(result, seq);  /* 非序列：按值返回 */
+        return;
+    }
+    int n = seq->list_size;
+    if (n <= 0) return;                              /* 空/单元素无需比较 */
+    if (n == 1) {
+        LightValue* c = (LightValue*)malloc(sizeof(LightValue));
+        dv_deep_clone(c, dv_deref(seq->list_data[0]));
+        dv_list_add_internal(result, c);
+        return;
+    }
+    int rev = reverse ? dv_to_bool(dv_deref(reverse)) : 0;
+    LightValue* keyfn = key ? dv_deref(key) : NULL;
+    int has_key = keyfn && keyfn->type == LV_TYPE_FUNCTION;
+
+    DvSortItem* items = (DvSortItem*)malloc((size_t)n * sizeof(DvSortItem));
+    DvSortItem* tmp = (DvSortItem*)malloc((size_t)n * sizeof(DvSortItem));
+    if (!items || !tmp) { free(items); free(tmp); return; }
+
+    int cls = -1;
+    for (int i = 0; i < n; i++) {
+        LightValue* e = dv_deref(seq->list_data[i]);
+        items[i].elem = (LightValue*)malloc(sizeof(LightValue));
+        dv_deep_clone(items[i].elem, e);
+        items[i].idx = i;
+        if (has_key) {
+            /* 键函数只读元素：直接传元素本体（struct 拷贝、不转移所有权），
+             * 绝不 dv_clone+dv_free——dv_clone 对 DICT 是浅拷贝（共享 list_data），
+             * dv_free 会释放共享存储，令键函数返回的 REF 悬空、排序键被破坏。
+             * 结果再 dv_deep_clone 到独立槽，彻底脱离临时/REF 生命周期。 */
+            LightValue argv[1]; argv[0] = *e;
+            LightValue kres; dv_null(&kres);
+            dv_call_value(&kres, keyfn, argv, 1);
+            items[i].key = (LightValue*)malloc(sizeof(LightValue));
+            dv_deep_clone(items[i].key, dv_deref(&kres));
+            dv_free(&kres);
+        } else {
+            items[i].key = items[i].elem;            /* 无键：按元素自身比较 */
+        }
+        int c = dv_sort_key_class(items[i].key);
+        if (cls < 0) cls = c;
+        else if (cls != c) { free(items); free(tmp); dv_sort_type_error(); return; }
+    }
+    if (cls == 0 || cls == 3) { free(items); free(tmp); dv_sort_type_error(); return; }
+
+    dv_sort_items_msort(items, tmp, 0, n, cls, rev);
+
+    dv_list_new(result);
+    for (int i = 0; i < n; i++) {
+        LightValue* c = (LightValue*)malloc(sizeof(LightValue));
+        dv_clone(c, items[i].elem);                  /* 新列表持有独立副本 */
+        dv_list_add_internal(result, c);
+    }
+    free(items);
+    free(tmp);
+}
