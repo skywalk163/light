@@ -365,7 +365,7 @@ def test_case_c_consumer_typo_diagnosis_and_corrected_variant(ascii_tmp):
 @pytest.mark.parametrize("rel,expect", [
     ("src/技能目录.light", "OK"),
     ("stdlib/路径护栏.light", "ERR"),
-    ("src/工具_bash.light", "ERR"),
+    ("src/工具_bash.light", "OK"),
     ("src/mcp客户端.light", "OK"),
 ])
 def test_lightharness_case_files(ascii_tmp, rel, expect):
@@ -375,14 +375,16 @@ def test_lightharness_case_files(ascii_tmp, rel, expect):
     kind, text = _compile_lightharness_file(lh, rel, ascii_tmp)
     assert kind == expect, "%s 期望 %s，实际 %s：\n%s" % (rel, expect, kind, text[-1500:])
     if rel == "stdlib/路径护栏.light":
-        # 首错前移：8 常量不再被误报（原首错 二进制），下一个真实缺口是 低级打开
+        # T-1102 补齐 低级打开族内建后首错前移：8 常量 + 低级打开 均不再误报，下一处缺口是 原子替换
         for gone in ("未定义的段落：二进制", "未定义的段落：只读", "未定义的段落：只写",
-                     "未定义的段落：截断", "未定义的段落：追加", "未定义的段落：独占", "未定义的段落：新建"):
+                     "未定义的段落：截断", "未定义的段落：追加", "未定义的段落：独占", "未定义的段落：新建",
+                     "未定义的段落：低级打开"):
             assert gone not in text, text[-1200:]
-        assert "未定义的段落：低级打开" in text, text[-1200:]
+        assert "未定义的段落：原子替换" in text, text[-1200:]
     if rel == "src/工具_bash.light":
-        # 案例 C 消费方笔误：lightharness 修正 工具执行.light:1665 后，首错前移到下一处缺口
+        # 案例 C 消费方笔误已修 + T-1102 支持全局函数变量调用后整文件编译通过
         assert "未定义的段落：连接文本" not in text, text[-1200:]
+        assert "未定义的段落：会话沙箱读取器" not in text, text[-1200:]
 
 
 def test_lightharness_case_c_source_evidence():
