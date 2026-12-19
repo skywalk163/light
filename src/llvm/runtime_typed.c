@@ -3918,10 +3918,70 @@ double dv_timestamp(void) {
     return (double)time(NULL);
 }
 
+#ifdef _WIN32
+/* Windows CRT localtime 对负时间戳返回 NULL（无法格式化 1970 年前时间）；
+   下面用「t=0 本地偏移 + 民用历换算」兜底，避免 strftime 读空指针崩溃。 */
+static int64_t dv_days_from_civil(int64_t y, unsigned m, unsigned d) {
+    y -= m <= 2;
+    const int64_t era = (y >= 0 ? y : y - 399) / 400;
+    const unsigned yoe = (unsigned)(y - era * 400);
+    const unsigned doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+    const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + (int64_t)doe - 719468;
+}
+
+static void dv_civil_from_days(int64_t z, int* yy, unsigned* mm, unsigned* dd) {
+    z += 719468;
+    const int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+    const unsigned doe = (unsigned)(z - era * 146097);
+    const unsigned yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    const int64_t y = (int64_t)yoe + era * 400;
+    const unsigned doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    const unsigned mp = (5 * doy + 2) / 153;
+    *dd = doy - (153 * mp + 2) / 5 + 1;
+    *mm = mp + (mp < 10 ? 3 : (unsigned)-9);
+    *yy = (int)(y + (*mm <= 2 ? 1 : 0));
+}
+
+static void dv_format_time_fallback(time_t t, struct tm* out) {
+    int64_t off = 0;
+    time_t zero = 0;
+    struct tm* t0 = localtime(&zero);
+    if (t0) {
+        off = dv_days_from_civil(t0->tm_year + 1900, (unsigned)t0->tm_mon + 1, (unsigned)t0->tm_mday) * 86400
+              + t0->tm_hour * 3600 + t0->tm_min * 60 + t0->tm_sec;
+    }
+    int64_t local = (int64_t)t + off;
+    int64_t days = local / 86400;
+    int64_t rem = local % 86400;
+    if (rem < 0) { rem += 86400; days -= 1; }
+    int yy; unsigned mm, dd;
+    dv_civil_from_days(days, &yy, &mm, &dd);
+    memset(out, 0, sizeof(*out));
+    out->tm_year = yy - 1900;
+    out->tm_mon = (int)mm - 1;
+    out->tm_mday = (int)dd;
+    out->tm_hour = (int)(rem / 3600);
+    out->tm_min = (int)((rem % 3600) / 60);
+    out->tm_sec = (int)(rem % 60);
+    out->tm_wday = (int)(((days % 7) + 7 + 4) % 7);
+    out->tm_yday = (int)(days - dv_days_from_civil(yy, 1, 1));
+    out->tm_isdst = -1;
+}
+#endif
+
 char* dv_format_time(double ts, const char* fmt) {
     if (!fmt) fmt = "%Y-%m-%d %H:%M:%S";
     time_t t = (time_t)ts;
     struct tm* tm_info = localtime(&t);
+#ifdef _WIN32
+    struct tm fallback;
+    if (!tm_info) {
+        dv_format_time_fallback(t, &fallback);
+        tm_info = &fallback;
+    }
+#endif
+    if (!tm_info) return dv_strdup("");
     char buffer[256];
     strftime(buffer, sizeof(buffer), fmt, tm_info);
     return dv_strdup(buffer);
@@ -5219,6 +5279,40 @@ char* light_list_to_json(const char* list, int indent) {
  * 系统操作
  * ================================================================ */
 
+#ifdef _WIN32
+/* Windows CRT `_putenv_s(name, "")` 会删除变量，无法表达「值为空串的已存在变量」；
+   用覆盖表保存空值变量名，让 环境变量/环境枚举 与 POSIX `setenv(name, "", 1)` 三态一致。 */
+#define DV_ENV_EMPTY_MAX 128
+static char* dv_env_empty_names[DV_ENV_EMPTY_MAX];
+static int dv_env_empty_count = 0;
+
+static int dv_env_empty_find(const char* name) {
+    if (!name) return -1;
+    for (int i = 0; i < dv_env_empty_count; i++) {
+        if (dv_env_empty_names[i] && _stricmp(dv_env_empty_names[i], name) == 0) return i;
+    }
+    return -1;
+}
+
+static void dv_env_empty_add(const char* name) {
+    if (!name || dv_env_empty_find(name) >= 0) return;
+    if (dv_env_empty_count >= DV_ENV_EMPTY_MAX) return;
+    size_t n = strlen(name) + 1;
+    char* copy = (char*)malloc(n);
+    if (!copy) return;
+    memcpy(copy, name, n);
+    dv_env_empty_names[dv_env_empty_count++] = copy;
+}
+
+static void dv_env_empty_remove(const char* name) {
+    int idx = dv_env_empty_find(name);
+    if (idx < 0) return;
+    free(dv_env_empty_names[idx]);
+    dv_env_empty_names[idx] = dv_env_empty_names[--dv_env_empty_count];
+    dv_env_empty_names[dv_env_empty_count] = NULL;
+}
+#endif
+
 /* R154-A（L-213 根治）：缺 key 用 **NULL 指针** 表达“缺失”，不再用空串冒充。
    为什么不能用返回值字符串表达缺失：`""` 是合法的环境变量值（`export X=`），
    与“变量根本不存在”是两种状态。旧实现缺 key 返 dv_strdup("")，调用方
@@ -5233,6 +5327,9 @@ char* light_list_to_json(const char* list, int indent) {
 char* dv_getenv(const char* name) {
     if (!name) return NULL;
     const char* val = getenv(name);
+#ifdef _WIN32
+    if (!val && dv_env_empty_find(name) >= 0) return dv_strdup("");
+#endif
     return val ? dv_strdup(val) : NULL;
 }
 
@@ -5340,6 +5437,12 @@ void dv_list_join(LightValue* result, LightValue* list, LightValue* sep) {
 int dv_setenv(const char* name, const char* value) {
     if (!name || !value) return -1;
 #ifdef _WIN32
+    if (value[0] == '\0') {
+        int rc = _putenv_s(name, "") == 0 ? 0 : -1;
+        if (rc == 0) dv_env_empty_add(name);
+        return rc;
+    }
+    dv_env_empty_remove(name);
     return _putenv_s(name, value) == 0 ? 0 : -1;
 #else
     return setenv(name, value, 1);
@@ -12757,6 +12860,23 @@ void dv_env_list(LightValue* result) {
         dv_free(&pair);
         free(name);
     }
+#ifdef _WIN32
+    /* 补上空值变量（_putenv_s("") 已把它们从 _environ 删除，但语义上仍存在）。 */
+    for (int i = 0; i < dv_env_empty_count; i++) {
+        if (!dv_env_empty_names[i]) continue;
+        if (getenv(dv_env_empty_names[i]) != NULL) continue;
+        LightValue pair, k, v;
+        dv_list_new(&pair);
+        dv_str(&k, dv_env_empty_names[i]);
+        dv_str(&v, "");
+        dv_list_append(&pair, &pair, &k);
+        dv_list_append(&pair, &pair, &v);
+        dv_list_append(result, result, &pair);
+        dv_free(&k);
+        dv_free(&v);
+        dv_free(&pair);
+    }
+#endif
 }
 
 /* R147-A 二阶段：文件句柄随机访问原语（f.seek / f.tell）。
