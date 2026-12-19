@@ -3483,6 +3483,40 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return self._create_int_dv(ret_i64), 'dv'
             return self._create_int_dv('0'), 'dv'
 
+        # T-1122：重命名(源, 目标) / 复制文件(源, 目标) —— 对齐 lightharness
+        # stdlib/builtins.py:2066 重命名（os.rename）与 :2054 复制文件
+        # （shutil.copy2）。runtime 已有 dv_rename_file / dv_copy_file 及 declare；
+        # 返回 0 成功 / 非 0 失败（与删除文件/创建目录一致），不改动文件系统语义。
+        if name in ('重命名', 'rename', 'os_rename', '重命名文件'):
+            if len(args) >= 2:
+                a0 = self._deref_value(args[0])
+                src_ptr = self.new_register()
+                self.emit(f'{src_ptr} = extractvalue {LIGHTVALUE_STRUCT} {a0}, 3')
+                a1 = self._deref_value(args[1])
+                dst_ptr = self.new_register()
+                self.emit(f'{dst_ptr} = extractvalue {LIGHTVALUE_STRUCT} {a1}, 3')
+                ret = self.new_register()
+                self.emit(f'{ret} = call i32 @dv_rename_file(ptr {src_ptr}, ptr {dst_ptr})')
+                ret_i64 = self.new_register()
+                self.emit(f'{ret_i64} = sext i32 {ret} to i64')
+                return self._create_int_dv(ret_i64), 'dv'
+            return self._create_int_dv('-1'), 'dv'
+
+        if name in ('复制文件', 'copy_file', 'copyfile'):
+            if len(args) >= 2:
+                a0 = self._deref_value(args[0])
+                src_ptr = self.new_register()
+                self.emit(f'{src_ptr} = extractvalue {LIGHTVALUE_STRUCT} {a0}, 3')
+                a1 = self._deref_value(args[1])
+                dst_ptr = self.new_register()
+                self.emit(f'{dst_ptr} = extractvalue {LIGHTVALUE_STRUCT} {a1}, 3')
+                ret = self.new_register()
+                self.emit(f'{ret} = call i32 @dv_copy_file(ptr {src_ptr}, ptr {dst_ptr})')
+                ret_i64 = self.new_register()
+                self.emit(f'{ret_i64} = sext i32 {ret} to i64')
+                return self._create_int_dv(ret_i64), 'dv'
+            return self._create_int_dv('-1'), 'dv'
+
         if name in ('列出目录', 'list_dir', 'dir_list'):
             if args:
                 a0 = self._deref_value(args[0])
