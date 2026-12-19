@@ -3521,6 +3521,37 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 self.emit(f'{end_lab}:')
             return self._create_null_dv(), 'dv'
 
+        # T-1105：原子替换（os.replace 语义）。与 Python 腿 stdlib/builtins.py
+        # 的 `原子替换(源, 目标)` 对齐：目标已存在时原子覆盖、源不存在/父目录
+        # 不存在时抛异常（不静默假成功）。底层复用 dv_replace_file（Windows
+        # MoveFileExA(..., MOVEFILE_REPLACE_EXISTING) / POSIX rename），不做
+        # 「先删目标再改名」的非原子两段式。
+        if name in ('原子替换', 'atomic_replace'):
+            if len(args) >= 2:
+                a0 = self._deref_value(args[0])
+                src_ptr = self.new_register()
+                # R147-A：解引用 REF 实参（字符串字段读取）。
+                self.emit(f'{src_ptr} = extractvalue {LIGHTVALUE_STRUCT} {a0}, 3')
+                a1 = self._deref_value(args[1])
+                dst_ptr = self.new_register()
+                self.emit(f'{dst_ptr} = extractvalue {LIGHTVALUE_STRUCT} {a1}, 3')
+                ret = self.new_register()
+                self.emit(f'{ret} = call i32 @dv_replace_file(ptr {src_ptr}, ptr {dst_ptr})')
+                failed = self.new_register()
+                self.emit(f'{failed} = icmp ne i32 {ret}, 0')
+                fail_lab = self.new_label('atomic_replace_fail')
+                end_lab = self.new_label('atomic_replace_end')
+                self.emit(f'br i1 {failed}, label %{fail_lab}, label %{end_lab}')
+                self.emit(f'{fail_lab}:')
+                exc_slot = self._new_dv_slot()
+                class_const = self.gen_string_constant('IOException')
+                msg_const = self.gen_string_constant('无法原子替换：os.replace 失败')
+                self.emit(f'call void @dv_create_exception_with_cause(ptr {exc_slot}, ptr {class_const}, ptr {msg_const}, ptr null)')
+                self.emit(f'call void @dv_throw_exception(ptr {exc_slot})')
+                self.emit(f'br label %{end_lab}')
+                self.emit(f'{end_lab}:')
+            return self._create_null_dv(), 'dv'
+
         # T-1034：当前进程号原生内建（stdlib/os.light 的 getpid 转发这里）。
         # 返回 i64 正整数（POSIX getpid / Windows _getpid），对齐 Python os.getpid。
         if name in ('进程号', 'getpid', 'get_pid'):
