@@ -15947,7 +15947,9 @@ void dv_remove_tree(LightValue* result, LightValue* path) {
     }
     struct stat st;
     if (stat(path->str, &st) != 0) { dv_rmtree_throw(path->str, "不存在"); return; }
-    if (!S_ISDIR(st.st_mode)) { dv_rmtree_throw(path->str, "不是目录"); return; }
+    /* T-1082 补丁：MSVC/UCRT 头不定义 S_ISDIR（llvm-mingw 才有），Windows 下只有这行
+     * 在 #ifdef 之外。改用 S_IFDIR 位判断，与本文件 dv_is_dir 同口径（MSVC 也定义 S_IFDIR）。 */
+    if (!(st.st_mode & S_IFDIR)) { dv_rmtree_throw(path->str, "不是目录"); return; }
     if (dv_rmtree_rec(path->str) != 0) { dv_rmtree_throw(path->str, "删除失败"); return; }
 }
 
