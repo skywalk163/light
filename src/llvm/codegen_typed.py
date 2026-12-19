@@ -4717,6 +4717,23 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                                           self._create_str_dv(self.gen_string_constant(" \t\n\r\v\f"))), 'dv'
             return self._create_str_dv(self.gen_string_constant("")), 'dv'
 
+        # T-1118：字符串对齐方法分派——runtime 已有 dv_str_rjust/ljust/center，
+        # 此前缺 builtin 分支导致 `文本.rjust(...)` 落到 dv_call_method 静默返回空。
+        if name in ('rjust', '右对齐', 'str_rjust',
+                    'ljust', '左对齐', 'str_ljust',
+                    'center', '居中', 'str_center'):
+            if len(args) >= 2:
+                if name in ('rjust', '右对齐', 'str_rjust'):
+                    align_fn = 'dv_str_rjust'
+                elif name in ('ljust', '左对齐', 'str_ljust'):
+                    align_fn = 'dv_str_ljust'
+                else:
+                    align_fn = 'dv_str_center'
+                fill = (args[2] if len(args) >= 3 else
+                        self._create_str_dv(self.gen_string_constant(" ")))
+                return self._call_dv_func(align_fn, args[0], args[1], fill), 'dv'
+            return self._create_str_dv(self.gen_string_constant("")), 'dv'
+
         if name in ('字符串重复', '重复', 'str_repeat', 'repeat'):
             if len(args) >= 2:
                 return self._call_dv_func('dv_str_repeat', args[0], args[1]), 'dv'
