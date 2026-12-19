@@ -877,6 +877,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare i32 @dv_makedirs(ptr)',
             f'declare i32 @dv_rename_file(ptr, ptr)',
             f'declare i32 @dv_copy_file(ptr, ptr)',
+            f'declare i32 @dv_copy_dir(ptr, ptr)',
+            f'declare void @dv_find_dir_list(ptr, ptr, ptr, i64)',
             f'declare i32 @dv_is_file(ptr)',
             f'declare i32 @dv_is_dir(ptr)',
             # T-1113：IEEE 754 负零（-0.0）判定
@@ -3517,6 +3519,47 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return self._create_int_dv(ret_i64), 'dv'
             return self._create_int_dv('-1'), 'dv'
 
+        # T-1123：复制目录(源, 目标) —— 对齐 stdlib/builtins.py:2060
+        # 复制目录（shutil.copytree 最小集合），递归复制目录树，返回 0/-1。
+        if name in ('复制目录', 'copy_dir', 'copytree'):
+            if len(args) >= 2:
+                a0 = self._deref_value(args[0])
+                src_ptr = self.new_register()
+                self.emit(f'{src_ptr} = extractvalue {LIGHTVALUE_STRUCT} {a0}, 3')
+                a1 = self._deref_value(args[1])
+                dst_ptr = self.new_register()
+                self.emit(f'{dst_ptr} = extractvalue {LIGHTVALUE_STRUCT} {a1}, 3')
+                ret = self.new_register()
+                self.emit(f'{ret} = call i32 @dv_copy_dir(ptr {src_ptr}, ptr {dst_ptr})')
+                ret_i64 = self.new_register()
+                self.emit(f'{ret_i64} = sext i32 {ret} to i64')
+                return self._create_int_dv(ret_i64), 'dv'
+            return self._create_int_dv('-1'), 'dv'
+
+        # T-1123：查找目录列表(路径, 样式=None, 递归=False) —— 对齐
+        # stdlib/builtins.py:2135：样式缺省/空 -> 条目名列表（dv_list_dir）；
+        # 样式非空 -> fnmatch 匹配文件名返回完整路径，递归=真遍历子目录只收文件。
+        if name in ('查找目录列表', 'find_dir_list', 'list_dir_match'):
+            a0 = args[0] if args else self._create_str_dv(self.gen_string_constant('.'))
+            a0 = self._deref_value(a0)
+            path_ptr = self.new_register()
+            self.emit(f'{path_ptr} = extractvalue {LIGHTVALUE_STRUCT} {a0}, 3')
+            pat_arg = 'ptr null'
+            if len(args) >= 2:
+                pat_slot = self._store_dv(args[1])
+                pat_arg = f'ptr {pat_slot}'
+            rec_i64 = '0'
+            if len(args) >= 3:
+                rec_slot = self._store_dv(args[2])
+                rec_i32 = self.new_register()
+                self.emit(f'{rec_i32} = call i32 @dv_to_bool(ptr {rec_slot})')
+                rec_i64_reg = self.new_register()
+                self.emit(f'{rec_i64_reg} = sext i32 {rec_i32} to i64')
+                rec_i64 = rec_i64_reg
+            res_slot = self._new_dv_slot()
+            self.emit(f'call void @dv_find_dir_list(ptr {res_slot}, ptr {path_ptr}, {pat_arg}, i64 {rec_i64})')
+            return self._load_dv(res_slot), 'dv'
+
         if name in ('列出目录', 'list_dir', 'dir_list'):
             if args:
                 a0 = self._deref_value(args[0])
@@ -4357,7 +4400,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # T-1082：深拷贝(原) —— 对齐 stdlib/builtins.py:884（copy.deepcopy），
         # 递归复制所有嵌套 dict/list，结果与原彻底脱钩；标量按值返回。
         # 复用 runtime 的 dv_deep_clone（对 LIST/DICT/STRING/BYTES/FUNCTION 递归深拷）。
-        if name in ('深拷贝', 'deep_copy', 'deepcopy'):
+        if name in ('深拷贝', 'deep_copy', 'deepcopy', '冻结', 'freeze'):
             if args:
                 return self._call_dv_func('dv_deep_copy', args[0]), 'dv'
             return self._call_dv_func('dv_null'), 'dv'
@@ -4399,7 +4442,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return self._call_dv_func('dv_repr', args[0]), 'dv'
             return self._create_str_dv(self.gen_string_constant(''))
 
-        if name in ('转文本', 'to_string', '转字符串', '转串', 'str'):
+        if name in ('转文本', 'to_string', '转字符串', '转串', 'str', '文本'):
             if args:
                 # L-072 两腿口径：src 腿 `内置核心转换.转字符串` 对 dict/list 走
                 # `JSON核心.序列化(值, 0)`（双引号、中文不转义、紧凑），其余走 str()。

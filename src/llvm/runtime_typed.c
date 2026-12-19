@@ -16690,3 +16690,145 @@ void dv_sort_list_ex(LightValue* result, LightValue* seq, LightValue* reverse, L
     free(items);
     free(tmp);
 }
+
+/* ================================================================
+ * T-1123：复制目录 / 查找目录列表 原生原语
+ * ================================================================ */
+
+static void dv_find_push_str(LightValue* result, const char* s) {
+    LightValue* e = (LightValue*)malloc(sizeof(LightValue));
+    if (!e) return;
+    dv_str(e, s);
+    dv_list_add_internal(result, e);
+}
+
+static int dv_copy_dir_impl(const char* src, const char* dst) {
+#ifdef _WIN32
+    char search[1024];
+    snprintf(search, sizeof(search), "%s\\*", src);
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(search, &fd);
+    if (h == INVALID_HANDLE_VALUE) return -1;
+    int rc = 0;
+    do {
+        if (strcmp(fd.cFileName, ".") == 0 || strcmp(fd.cFileName, "..") == 0) continue;
+        char sc[1024], dc[1024];
+        snprintf(sc, sizeof(sc), "%s\\%s", src, fd.cFileName);
+        snprintf(dc, sizeof(dc), "%s\\%s", dst, fd.cFileName);
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            if (dv_makedirs(dc) != 0 || dv_copy_dir_impl(sc, dc) != 0) rc = -1;
+        } else {
+            if (dv_copy_file(sc, dc) != 0) rc = -1;
+        }
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+    return rc;
+#else
+    DIR* d = opendir(src);
+    if (!d) return -1;
+    int rc = 0;
+    struct dirent* e;
+    while ((e = readdir(d)) != NULL) {
+        if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
+        char sc[1024], dc[1024];
+        snprintf(sc, sizeof(sc), "%s/%s", src, e->d_name);
+        snprintf(dc, sizeof(dc), "%s/%s", dst, e->d_name);
+        if (dv_is_dir(sc)) {
+            if (dv_makedirs(dc) != 0 || dv_copy_dir_impl(sc, dc) != 0) rc = -1;
+        } else {
+            if (dv_copy_file(sc, dc) != 0) rc = -1;
+        }
+    }
+    closedir(d);
+    return rc;
+#endif
+}
+
+int dv_copy_dir(const char* src, const char* dst) {
+    if (!src || !dst || !*src || !*dst) return -1;
+    if (!dv_is_dir(src)) return -1;
+    if (dv_makedirs(dst) != 0 && !dv_is_dir(dst)) return -1;
+    return dv_copy_dir_impl(src, dst);
+}
+
+static void dv_find_dir_walk(const char* dir, const char* pattern, LightValue* result) {
+#ifdef _WIN32
+    char search[1024];
+    snprintf(search, sizeof(search), "%s\\*", dir);
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(search, &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do {
+        if (strcmp(fd.cFileName, ".") == 0 || strcmp(fd.cFileName, "..") == 0) continue;
+        char full[1024];
+        snprintf(full, sizeof(full), "%s\\%s", dir, fd.cFileName);
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            dv_find_dir_walk(full, pattern, result);
+        } else if (dv_glob_match_impl(pattern, fd.cFileName)) {
+            dv_find_push_str(result, full);
+        }
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+#else
+    DIR* d = opendir(dir);
+    if (!d) return;
+    struct dirent* e;
+    while ((e = readdir(d)) != NULL) {
+        if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
+        char full[1024];
+        snprintf(full, sizeof(full), "%s/%s", dir, e->d_name);
+        if (dv_is_dir(full)) {
+            dv_find_dir_walk(full, pattern, result);
+        } else if (dv_is_file(full) && dv_glob_match_impl(pattern, e->d_name)) {
+            dv_find_push_str(result, full);
+        }
+    }
+    closedir(d);
+#endif
+}
+
+static void dv_find_dir_top(const char* dir, const char* pattern, LightValue* result) {
+#ifdef _WIN32
+    char search[1024];
+    snprintf(search, sizeof(search), "%s\\*", dir);
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(search, &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do {
+        if (strcmp(fd.cFileName, ".") == 0 || strcmp(fd.cFileName, "..") == 0) continue;
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        if (!dv_glob_match_impl(pattern, fd.cFileName)) continue;
+        char full[1024];
+        snprintf(full, sizeof(full), "%s\\%s", dir, fd.cFileName);
+        dv_find_push_str(result, full);
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+#else
+    DIR* d = opendir(dir);
+    if (!d) return;
+    struct dirent* e;
+    while ((e = readdir(d)) != NULL) {
+        if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
+        if (!dv_glob_match_impl(pattern, e->d_name)) continue;
+        char full[1024];
+        snprintf(full, sizeof(full), "%s/%s", dir, e->d_name);
+        if (!dv_is_file(full)) continue;
+        dv_find_push_str(result, full);
+    }
+    closedir(d);
+#endif
+}
+
+void dv_find_dir_list(LightValue* result, const char* path, LightValue* pattern, int64_t recursive) {
+    if (!result) return;
+    dv_list_new(result);
+    if (!path || !*path) return;
+    LightValue* pv = pattern ? dv_deref(pattern) : NULL;
+    if (!pv || pv->type != 3 || !pv->str) {
+        dv_free(result);
+        dv_list_dir(result, path);
+        return;
+    }
+    if (recursive) dv_find_dir_walk(path, pv->str, result);
+    else dv_find_dir_top(path, pv->str, result);
+}
