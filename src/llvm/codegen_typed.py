@@ -879,6 +879,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare i32 @dv_copy_file(ptr, ptr)',
             f'declare i32 @dv_is_file(ptr)',
             f'declare i32 @dv_is_dir(ptr)',
+            # T-1113：IEEE 754 负零（-0.0）判定
+            f'declare i32 @dv_is_negative_zero(ptr)',
             # R147-A：文件系统 16 段地板原语（stat/realpath/二进制/环境枚举，
             # 对齐 src 腿 builtin_map:542/543/551/511/512 + builtins.py）
             f'declare void @dv_file_stat(ptr, ptr)',
@@ -2512,6 +2514,14 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # （模板.light 的 _找子 用 -1 当哨兵 → 判断永假 → 渲染死循环）。
         # 补 0 - operand（走既有 dv_sub，与二元减法同口径）。
         if expr.operator == '-':
+            # T-1113：浮点一元负号必须保留符号位。`0 - 0.0` 在 IEEE 754 下仍是
+            # +0.0（零减零），会让 `-0.0` 字面量丢掉负号、是负零 恒假；fneg 直接
+            # 翻转符号位（-0.0 可被正确识别，与转译腿 Python `-x` 语义一致）。
+            if self._infer_expr_type(expr.operand) == 'FLOAT':
+                f = self._extract_f64(reg)
+                neg = self.new_register()
+                self.emit(f'{neg} = fneg double {f}')
+                return self._create_float_dv_fast(neg), 'dv'
             zero_dv = self._create_int_dv('0')
             zero_slot = self._store_dv(zero_dv)
             reg_slot = self._store_dv(reg)
@@ -4954,6 +4964,20 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             return self._gen_type_predicate(args, ('float',))
         if name in ('是布尔', 'is_bool'):
             return self._gen_type_predicate(args, ('bool',))
+
+        # T-1113：是负零 —— IEEE 754 负零（-0.0）判定。对齐纯光明真身
+        # stdlib/内置核心判型.light:116-121（仅 float 且 ==0.0 且文本以 "-" 开头）
+        # 与转译腿内联 lambda（copysign(1.0, v) < 0）。+0.0 / 整数 0 / 非零 /
+        # 非浮点（含字符串 "-0.00"）一律假，不抛错。
+        if name in ('是负零', 'is_negative_zero'):
+            if args:
+                slot = self._store_dv(args[0])
+                r = self.new_register()
+                self.emit(f'{r} = call i32 @dv_is_negative_zero(ptr {slot})')
+                cmp = self.new_register()
+                self.emit(f'{cmp} = icmp ne i32 {r}, 0')
+                return self._create_bool_dv(cmp), 'dv'
+            return self._create_bool_dv('false'), 'dv'
 
         # R127-C · S1 三内建补齐：是字母/是空白（对齐 stdlib/内置核心判型.light 的
         # str.isalpha/str.isspace 整串语义；ASCII 判定，Unicode 砍线见 runtime 注释）。

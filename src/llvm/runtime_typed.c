@@ -4266,6 +4266,16 @@ int dv_delete_file(const char* path) {
 #include <dirent.h>
 #endif
 
+/* T-1113：IEEE 754 负零（-0.0）判定。对齐纯光明真身
+   stdlib/内置核心判型.light:116-121 与转译腿 lambda（copysign(1.0, v) < 0）。
+   仅浮点 -0.0 为真；+0.0 / 整数 0 / 非零 / 非浮点一律假（不抛错）。 */
+int dv_is_negative_zero(LightValue* v) {
+    if (!v) return 0;
+    v = dv_deref(v);
+    if (!v || v->type != 2) return 0;
+    return (v->f64 == 0.0 && signbit((double)v->f64)) ? 1 : 0;
+}
+
 void dv_list_dir(LightValue* result, const char* path) {
     dv_list_new(result);
     if (!path) return;
