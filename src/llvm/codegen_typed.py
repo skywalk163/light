@@ -652,6 +652,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_list_set(ptr, ptr, i64, ptr)',
             f'declare i64 @dv_list_index_of(ptr, ptr)',
             f'declare i64 @dv_list_contains(ptr, ptr)',
+            # T-1113：repr(x) —— Python repr 口径（与 转字符串 区分：字符串带引号/转义）
+            f'declare void @dv_repr(ptr, ptr)',
             f'declare void @dv_list_reverse(ptr, ptr)',
             f'declare void @dv_list_sort(ptr, ptr)',
             f'declare void @dv_list_clear(ptr, ptr)',
@@ -2396,6 +2398,26 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             self.emit(f'{final} = icmp ne i32 {cmp_reg}, 0')
             return self._create_bool_dv(final), 'dv'
 
+        # 成员判断：`A 在 B`（in）/ `A 不在 B`（not in）/ `A 包含 B`（包含）。
+        # 转译腿口径（code_generator.py:1417-1426）：`包含` 是唯一交换操作数的
+        # 比较运算符（`A 包含 B` → `B in A`）。底层 dv_list_contains 已是多态
+        # 成员判断（list 查元素 / dict 查键 / str 查子串），与 Python `in` 对齐。
+        if op in ('in', 'not in', '@@contains@@'):
+            if op == '@@contains@@':
+                container, item = left_dv, right_dv
+            else:
+                container, item = right_dv, left_dv
+            slot_c = self._store_dv(container)
+            slot_i = self._store_dv(item)
+            hit = self.new_register()
+            self.emit(f'{hit} = call i64 @dv_list_contains(ptr {slot_c}, ptr {slot_i})')
+            cmp = self.new_register()
+            if op == 'not in':
+                self.emit(f'{cmp} = icmp eq i64 {hit}, 0')
+            else:
+                self.emit(f'{cmp} = icmp ne i64 {hit}, 0')
+            return self._create_bool_dv(cmp), 'dv'
+
         if op == '连接':
             return self._call_dv_func('dv_concat', left_dv, right_dv), 'dv'
 
@@ -2432,7 +2454,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         raise NotImplementedError(
             f"原生后端暂不支持二元运算符「{op}」"
             f"（源码行 {self._stmt_source_line(expr)}）。"
-            f"已支持：加/减/乘/除/模/幂/连接/比较/逻辑/位与/位或/位异或。{self._FALLBACK_HINT}"
+            f"已支持：加/减/乘/除/模/幂/连接/比较/逻辑/位与/位或/位异或/成员判断(在/不在/包含)。{self._FALLBACK_HINT}"
         )
 
     def _i64_to_f64(self, i64_reg: str) -> str:
@@ -4322,6 +4344,14 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return self._call_dv_func('dv_sort_list_ex', args[0], rev, key), 'dv'
             return self._call_dv_func('dv_list_new'), 'dv'
 
+        # T-1113：repr(x) —— Python repr 口径（字符串带引号/转义、None、True/False、
+        # 列表/字典递归）。转译腿直接发 CPython 内建 repr（code_generator 无映射）；
+        # lightharness stdlib/代理运行时.light 的错误诊断文案依赖它。
+        if name in ('repr', '转表示'):
+            if args:
+                return self._call_dv_func('dv_repr', args[0]), 'dv'
+            return self._create_str_dv(self.gen_string_constant(''))
+
         if name in ('转文本', 'to_string', '转字符串', '转串', 'str'):
             if args:
                 # L-072 两腿口径：src 腿 `内置核心转换.转字符串` 对 dict/list 走
@@ -4444,7 +4474,10 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return self._call_dv_func('dv_substr', args[0], f'i64 {start_i64}', f'i64 -1'), 'dv'
             return self._create_str_dv(self.gen_string_constant("")), 'dv'
 
-        if name in ('截取', 'substr', 'substring'):
+        # T-1113：`字符串截取` 与 `截取` 同义（转译腿 builtin_map：
+        # 字符串截取 -> _light_builtin.截取；lightharness src/遥测.light、重复提醒.light
+        # 以裸名调用），补别名到同一分支，避免再报「未定义的段落：字符串截取」。
+        if name in ('截取', '字符串截取', 'substr', 'substring'):
             if len(args) >= 3:
                 # .light 官方语义：截取(文本, 起始, 结束) = 文本[起始:结束]（end 语义）；
                 # dv_substr 签名是 (str, start, len) → 传 end - start，负值 clamp 为 0

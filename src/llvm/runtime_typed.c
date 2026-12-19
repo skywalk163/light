@@ -1506,6 +1506,126 @@ char* dv_to_string(LightValue* v) {
     return dv_to_string_depth(v, 0);
 }
 
+/* T-1113：repr(x) —— Python repr 口径。与 dv_to_string 的差异：
+ *  · str 带引号并转义（含 ' 且不含 " 时用双引号，对齐 CPython 选引号规则）；
+ *  · None → None；bool → True/False（dv_to_string 顶层是 空 / 真 / 假）；
+ *  · list/dict 递归 repr（元素字符串带引号）；bytes 复用 dv_bytes_repr。
+ * 供 lightharness stdlib/代理运行时.light 的错误诊断文案使用。 */
+static char* dv_repr_quoted(const char* s) {
+    size_t n = s ? strlen(s) : 0;
+    size_t i, pos = 0;
+    int has_sq = 0, has_dq = 0;
+    char quote = '\'';
+    char* out;
+    static const char hexd[] = "0123456789abcdef";
+    for (i = 0; i < n; i++) {
+        if (s[i] == '\'') has_sq = 1;
+        if (s[i] == '"') has_dq = 1;
+    }
+    if (has_sq && !has_dq) quote = '"';
+    out = dv_owned_alloc(n * 4 + 8);
+    if (!out) return dv_strdup("''");
+    out[pos++] = quote;
+    for (i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)s[i];
+        if (c == (unsigned char)quote || c == '\\') {
+            out[pos++] = '\\';
+            out[pos++] = (char)c;
+        } else if (c == '\n') { out[pos++] = '\\'; out[pos++] = 'n'; }
+        else if (c == '\t') { out[pos++] = '\\'; out[pos++] = 't'; }
+        else if (c == '\r') { out[pos++] = '\\'; out[pos++] = 'r'; }
+        else if (c < 0x20 || c == 0x7f) {
+            out[pos++] = '\\';
+            out[pos++] = 'x';
+            out[pos++] = hexd[(c >> 4) & 0xF];
+            out[pos++] = hexd[c & 0xF];
+        } else {
+            out[pos++] = (char)c;
+        }
+    }
+    out[pos++] = quote;
+    out[pos] = '\0';
+    return out;
+}
+
+static char* dv_repr_depth(LightValue* v, int depth) {
+    char buf[128];
+    v = dv_deref(v);
+    if (!v) return dv_strdup("None");
+    if (depth > DV_TO_STR_MAX_DEPTH) return dv_strdup("...");
+    switch (v->type) {
+        case 0: return dv_strdup("None");
+        case 1:
+            snprintf(buf, sizeof(buf), "%lld", (long long)v->i64);
+            return dv_strdup(buf);
+        case 2:
+            /* Python repr(1.0) == '1.0'，%g 会退化成 '1'，此处补 .0。 */
+            snprintf(buf, sizeof(buf), "%g", (double)v->f64);
+            if (!strchr(buf, '.') && !strchr(buf, 'e') && !strchr(buf, 'E')
+                    && !strchr(buf, 'n') && !strchr(buf, 'i')) {
+                size_t l = strlen(buf);
+                if (l + 3 < sizeof(buf)) {
+                    buf[l] = '.';
+                    buf[l + 1] = '0';
+                    buf[l + 2] = '\0';
+                }
+            }
+            return dv_strdup(buf);
+        case 3: return dv_repr_quoted(v->str ? v->str : "");
+        case 5: return dv_strdup(v->boolean ? "True" : "False");
+        case LV_TYPE_BYTES: return dv_bytes_repr(v);
+        case LV_TYPE_DECIMAL: return dv_strdup(v->str ? v->str : "");
+        case LV_TYPE_CLASS: return dv_strdup(v->str ? v->str : "");
+        case 4:
+        case 7: {
+            int n = v->list_size;
+            int cnt = (v->type == 7) ? n * 2 : n;
+            int i;
+            size_t total = 0, pos = 0;
+            char** parts;
+            char* out;
+            if (cnt <= 0 || !v->list_data) {
+                return dv_strdup(v->type == 7 ? "{}" : "[]");
+            }
+            parts = (char**)malloc(sizeof(char*) * cnt);
+            if (!parts) return dv_strdup(v->type == 7 ? "{}" : "[]");
+            for (i = 0; i < cnt; i++) {
+                parts[i] = dv_repr_depth(v->list_data[i], depth + 1);
+                if (!parts[i]) parts[i] = dv_strdup("");
+                total += strlen(parts[i]) + 2;
+            }
+            out = dv_owned_alloc(total + 4);
+            if (!out) {
+                for (i = 0; i < cnt; i++) dv_buf_free_raw(parts[i]);
+                free(parts);
+                return dv_strdup(v->type == 7 ? "{}" : "[]");
+            }
+            out[pos++] = (v->type == 7) ? '{' : '[';
+            for (i = 0; i < cnt; i++) {
+                size_t el = strlen(parts[i]);
+                memcpy(out + pos, parts[i], el);
+                pos += el;
+                if (i < cnt - 1) {
+                    if (v->type == 7 && (i % 2) == 0) { out[pos++] = ':'; out[pos++] = ' '; }
+                    else { out[pos++] = ','; out[pos++] = ' '; }
+                }
+            }
+            out[pos++] = (v->type == 7) ? '}' : ']';
+            out[pos] = '\0';
+            for (i = 0; i < cnt; i++) dv_buf_free_raw(parts[i]);
+            free(parts);
+            return out;
+        }
+        default: return dv_strdup("");
+    }
+}
+
+void dv_repr(LightValue* result, LightValue* v) {
+    char* s = dv_repr_depth(v, 0);
+    dv_str(result, s);
+    if (s) dv_buf_free_raw(s);
+}
+
 
 /* ================================================================
  * 算术运算（类型提升：int + float → float）
