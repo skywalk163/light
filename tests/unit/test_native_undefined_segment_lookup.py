@@ -381,16 +381,16 @@ def test_lightharness_case_files(ascii_tmp, rel, expect):
             assert gone not in text, text[-1200:]
         assert "未定义的段落：低级打开" in text, text[-1200:]
     if rel == "src/工具_bash.light":
-        # 案例 C 消费方笔误：编译器准确报错
-        assert "未定义的段落：连接文本" in text, text[-1200:]
+        # 案例 C 消费方笔误：lightharness 修正 工具执行.light:1665 后，首错前移到下一处缺口
+        assert "未定义的段落：连接文本" not in text, text[-1200:]
 
 
 def test_lightharness_case_c_source_evidence():
-    """案例 C 证据：lightharness 工具执行.light:1665 写了 连接文本，同文件 :1572 是 具连接文本。"""
+    """案例 C 证据：lightharness 工具执行.light 的 连接文本 笔误已在主线改正为 具连接文本。"""
     lh = _find_lightharness()
     if lh is None:
         pytest.skip("缺少 sibling lightharness 工作树（设置 LIGHTHARNESS 或放到同级目录）")
     src = (lh / "src" / "工具执行.light").read_text(encoding="utf-8")
     assert "段落 具连接文本(表, 分隔):" in src
-    assert '返回 "<" + 连接文本(型参, "|") + ">"' in src
-    assert '返回 具连接文本(型参, "|")' in src  # 邻近调用点是正确写法
+    assert '返回 "<" + 具连接文本(型参, "|") + ">"' in src
+    assert '返回 "<" + 连接文本(型参, "|") + ">"' not in src
