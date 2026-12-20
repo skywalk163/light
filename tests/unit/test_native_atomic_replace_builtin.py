@@ -16,7 +16,8 @@ POSIX `rename`），失败抛 `IOException`（可被 `尝试/捕获` 接住）�
 - 结构门禁：分派/声明/runtime 函数在位，既有 `替换文件` 分派未被破坏，两文件 LF；
 - 原生真编译 + 真跑：目标不存在、目标已存在（原子覆盖）、源不存在抛错、
   目标父目录不存在抛错、目录源抛错、中文/空格路径，与源码腿（Python 腿）
-  逐行对拍，并在进程外核对文件系统终态；
+  逐行对拍，并在进程外核对文件系统终态（Windows 需 MSVC/SDK 头，缺工具链
+  时仅跳过原生真跑；结构门禁与源码腿对拍仍全量执行）；
 - Python 腿基线：`stdlib/builtins.py:原子替换` 与 `os.replace` 行为矩阵对拍。
 """
 from __future__ import annotations
@@ -34,6 +35,8 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 for _p in (_ROOT, os.path.join(_ROOT, "src")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
+
+from tests.unit.test_T6B_时间系统内建_原生腿 import _find_msvc_env  # noqa: E402
 
 _HELPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_t6b_native_helper.py")
 _CODEGEN = os.path.join(_ROOT, "src", "llvm", "codegen_typed.py")
@@ -53,6 +56,13 @@ def _env():
         if root is not None and (root / "include").is_dir():
             env.setdefault("LIGHT_CLANG", str(root / "bin" / "clang.exe"))
             env["INCLUDE"] = str(root / "include")
+    if os.name == "nt" and not env.get("INCLUDE"):
+        # 与 test_T6B / test_R131 同口径：CI 未注入 INCLUDE 时自动定位 MSVC+SDK
+        inc, lib = _find_msvc_env()
+        if inc:
+            env["INCLUDE"] = inc
+        if lib:
+            env["LIB"] = lib
     return env
 
 
@@ -120,7 +130,8 @@ def test_structure_codegen_runtime_and_lf():
     assert "declare i32 @dv_replace_file(ptr, ptr)" in cg
     # runtime 原语：跨平台覆盖语义
     assert "int dv_replace_file(const char* src, const char* dst)" in rt
-    assert "MoveFileExA(src, dst, MOVEFILE_REPLACE_EXISTING)" in rt
+    assert "MoveFileExW(wsrc, wdst, MOVEFILE_REPLACE_EXISTING)" in rt, \
+        "Windows 必须用 UTF-16 宽字符路径（MoveFileExW），否则中文路径按 ANSI 代码页失败"
     assert "return rename(src, dst);" in rt
     # LF 行尾（工作区若被 CRLF 检出，以 git HEAD blob 为准）
     for path in (Path(_CODEGEN), Path(_RUNTIME), Path(__file__)):
@@ -224,6 +235,11 @@ def _check_fs(p: dict):
 
 
 # ---------------------------------------------------------------- 原生真跑 vs 源码腿
+@pytest.mark.skipif(
+    os.name == "nt" and not _find_msvc_env()[0],
+    reason="本机未安装 MSVC/Windows SDK 头，无法编译原生运行时（非功能跳过；"
+           "结构门禁与源码腿对拍照常执行，CI 有 SDK 时本例真跑）",
+)
 def test_atomic_replace_native_matches_source_leg(ascii_tmp):
     native_dir = ascii_tmp / "native"
     src_dir = ascii_tmp / "source"
