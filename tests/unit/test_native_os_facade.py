@@ -42,6 +42,14 @@ for _p in (_ROOT, os.path.join(_ROOT, "src")):
 
 from tests.unit.test_T6B_时间系统内建_原生腿 import _find_msvc_env  # noqa: E402
 
+# 本机若未装 MSVC/Windows SDK，原生腿无法编译 runtime_typed.c（clang 找不到
+# stdio.h）；这不是 os 门面功能故障。源码腿/结构门禁仍全量执行，有 SDK 的 CI
+# 上原生用例照常真跑。
+_NATIVE_SKIP = pytest.mark.skipif(
+    os.name == "nt" and not _find_msvc_env()[0],
+    reason="未定位到 MSVC/Windows SDK 头，无法编译原生运行时",
+)
+
 _HELPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_t6b_native_helper.py")
 
 
@@ -249,8 +257,11 @@ class Test源码级守:
         j = rt.find("\n}", i)
         assert j > i
         body = rt[i:j]
-        assert "MoveFileExA" in body and "MOVEFILE_REPLACE_EXISTING" in body, \
-            "Windows 侧必须是覆盖式 MoveFileExA（CRT rename 目标存在会失败）"
+        # T-1138 把 UTF-8 路径改为 MoveFileExW；两个形状都必须是覆盖式 API，
+        # 兼容 T-1138 合入前后的基线（CRT rename 目标存在会失败）。
+        assert ("MoveFileExW" in body or "MoveFileExA" in body) \
+            and "MOVEFILE_REPLACE_EXISTING" in body, \
+            "Windows 侧必须是覆盖式 MoveFileExW/A（CRT rename 目标存在会失败）"
         assert "rename(src, dst)" in body, "POSIX 侧必须走 rename(2) 原子覆盖"
 
     def test_runtime_dv_getpid跨平台实现(self):
@@ -266,6 +277,7 @@ class Test源码级守:
 
 # ── 三、原生腿行为：replace ──────────────────────────────────────────────────
 
+@_NATIVE_SKIP
 class Test原生腿replace:
     def test_覆盖已有目标且失败抛异常可捕获(self, ascii_tmp):
         text = _replace_probe_text(ascii_tmp)
@@ -293,6 +305,7 @@ class Test原生腿replace:
 # ── 四、getpid：与真实进程号同口径（两腿各自等于被拉起进程的 pid） ─────────
 
 class TestGetpid真实进程号:
+    @_NATIVE_SKIP
     def test_原生exe_getpid等于自身进程pid(self, ascii_tmp):
         src = _write_probe(ascii_tmp, "probe_pid.light", _PID_PROBE)
         exe = ascii_tmp / "probe_pid.exe"
@@ -323,6 +336,7 @@ class TestGetpid真实进程号:
         assert pid == proc.pid, "src 腿 getpid()=%d 与真实进程 pid=%d 不一致" % (pid, proc.pid)
         assert "same=yes" in lines
 
+    @_NATIVE_SKIP
     def test_两腿pid均为正整数(self, ascii_tmp):
         src = _write_probe(ascii_tmp, "probe_pid_pos.light", _PID_PROBE)
         nat = _native_run_file(src, ascii_tmp / "probe_pid_pos.exe")
@@ -332,6 +346,7 @@ class TestGetpid真实进程号:
 
 # ── 五、回归：os 门面 getenv/setenv 行为不被破坏 ─────────────────────────────
 
+@_NATIVE_SKIP
 def test_原生腿_os门面setenv后getenv可取回(ascii_tmp):
     text = textwrap.dedent('''\
         从 os 导入 setenv, getenv
