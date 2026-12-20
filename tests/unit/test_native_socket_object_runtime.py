@@ -179,7 +179,9 @@ def test_native_socket_constants_and_runtime(ascii_tmp):
   设 got 为 srv.recv(2)
   打印("TCP=" + 转字符串(got))
   c.setsockopt(IPPROTO_TCP, TCP_NODELAY, 1)
-  打印("NODELAY_OK=" + 转字符串(c.getsockopt(IPPROTO_TCP, TCP_NODELAY) == 1))
+  # Darwin 的 TCP_NODELAY 回读是内核标志位（本机实测 4），Python 腿
+  # getsockopt 同样返回 4；跨平台判据只能是「非零=已开启」。
+  打印("NODELAY_OK=" + 转字符串(c.getsockopt(IPPROTO_TCP, TCP_NODELAY) != 0))
   设 u1 为 造套接字(AF_INET, SOCK_DGRAM)
   u1.bind(("127.0.0.1", 0))
   设 u2 为 造套接字(AF_INET, SOCK_DGRAM)

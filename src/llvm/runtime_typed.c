@@ -3667,6 +3667,9 @@ void dv_dict_get(LightValue* result, LightValue* dict, LightValue* key) {
        时 `字典获取(字典获取(外,"k"), "x")` 的内层结果是 REF（type=8），
        不解引用会被误判为非字典返回空。 */
     dict = dv_deref(dict);
+    /* T-1139：键同样要解 REF —— `类实例.字段` 读回是 REF，直接拿去做键
+       （`字典[己.字段]`）会查不到，表现为句柄表取空/静默返回 null。 */
+    key = dv_deref(key);
     if (dict->type != 7) {
         dv_null(result);
         return;
@@ -15802,11 +15805,13 @@ static DvNativeProcess* dv_np_proc_register(DvNativeProcess* p) {
 }
 
 static DvNativeStream* dv_np_as_stream(LightValue* v) {
+    v = dv_deref(v);
     if (!v || v->type != DV_LV_STREAM || !v->str) return NULL;
     return (DvNativeStream*)v->str;
 }
 
 static DvNativeProcess* dv_np_as_proc(LightValue* v) {
+    v = dv_deref(v);
     if (!v || v->type != DV_LV_PROCESS || !v->str) return NULL;
     return (DvNativeProcess*)v->str;
 }
@@ -15844,6 +15849,7 @@ static void dv_np_result_bytes(LightValue* result, const char* p, size_t n) {
 }
 
 static int64_t dv_np_lv_i64(LightValue* v, int64_t dflt) {
+    v = dv_deref(v);
     if (!v) return dflt;
     if (v->type == 1) return v->i64;
     if (v->type == 5) return v->boolean ? 1 : 0;
@@ -15852,6 +15858,7 @@ static int64_t dv_np_lv_i64(LightValue* v, int64_t dflt) {
 }
 
 static const char* dv_np_lv_str(LightValue* v) {
+    v = dv_deref(v);
     if (!v || (v->type != 3 && v->type != LV_TYPE_BYTES)) return NULL;
     return v->str;
 }
@@ -16225,6 +16232,14 @@ void dv_process_spawn(LightValue* result, LightValue* argv,
                       LightValue* env, LightValue* text_mode) {
     if (!result) return;
     dv_null(result);
+    /* T-1139：门面/类构造把形参再传进来时可能是 REF（type=8）。
+     * argv/env 的类型判断与 cwd 取值都必须先解引用，否则 env/cwd 被静默丢掉。 */
+    argv = dv_deref(argv);
+    stdin_mode = dv_deref(stdin_mode);
+    stdout_mode = dv_deref(stdout_mode);
+    stderr_mode = dv_deref(stderr_mode);
+    cwd = dv_deref(cwd);
+    env = dv_deref(env);
     if (!argv || argv->type != 4 || argv->list_size <= 0) return;
     int in_pipe = (dv_np_lv_i64(stdin_mode, 0) == 1);
     int out_pipe = (dv_np_lv_i64(stdout_mode, 0) == 1);
