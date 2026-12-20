@@ -2712,8 +2712,12 @@ int dv_str_isspace(const char* s) {
  *   否则 a 去尾斜杠 + '/' + b（a 已有尾斜杠不再补）。
  */
 void dv_path_join(LightValue* result, LightValue* a, LightValue* b) {
-    if (a->type != 3 || !a->str) { dv_clone(result, b); return; }
-    if (b->type != 3 || !b->str) { dv_clone(result, a); return; }
+    /* T-1129：dict/列表下标取值返回 REF（type=8），路径内建必须先解引用，
+     * 否则 type!=3 走空串回落（连接路径(当前, 盒["值"]) 误返回当前目录）。 */
+    a = dv_deref(a);
+    b = dv_deref(b);
+    if (!a || a->type != 3 || !a->str) { dv_clone(result, b); return; }
+    if (!b || b->type != 3 || !b->str) { dv_clone(result, a); return; }
     const char* sa = a->str;
     const char* sb = b->str;
     if (sb[0] == '/') { dv_clone(result, b); return; }
@@ -10645,6 +10649,7 @@ static int dv_mkdir_one(const char* path) {
 void dv_path_dirname(LightValue* result, LightValue* path) {
     if (!result) return;
     dv_null(result);
+    path = dv_deref(path);
     if (!path || path->type != 3 || !path->str) { dv_str(result, ""); return; }
     const char* s = path->str;
     const char* last = NULL;
@@ -10672,6 +10677,7 @@ void dv_path_dirname(LightValue* result, LightValue* path) {
 void dv_path_basename(LightValue* result, LightValue* path) {
     if (!result) return;
     dv_null(result);
+    path = dv_deref(path);
     if (!path || path->type != 3 || !path->str) { dv_str(result, ""); return; }
     const char* s = path->str;
     const char* last = NULL;
@@ -10733,6 +10739,7 @@ static void dv_normpath(char* out, size_t outsz, const char* s) {
 void dv_abspath(LightValue* result, LightValue* path) {
     if (!result) return;
     dv_null(result);
+    path = dv_deref(path);
     if (!path || path->type != 3 || !path->str) { dv_str(result, ""); return; }
     const char* s = path->str;
     int is_abs = 0;

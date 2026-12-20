@@ -4518,9 +4518,12 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return result, 'dv'
             return self._create_str_dv(self.gen_string_constant("")), 'dv'
 
-        if name == '连接':
-            a = args[0] if len(args) > 0 else self._create_int_dv('0')
-            b = args[1] if len(args) > 1 else self._create_int_dv('0')
+        # T-1129：仅单实参 `.连接(x)`（接收者+1参数=2）走字符串拼接；双实参
+        # `.连接(主机, 端口)`（args=3）等须落回 dv_call_method 调真实对象方法，
+        # 与 Python 腿 code_generator.py:4899 的 len(expr.args)==1 收窄口径一致。
+        if name == '连接' and len(args) == 2:
+            a = args[0]
+            b = args[1]
             return self._call_dv_func('dv_concat', a, b), 'dv'
 
         if name in ('正弦', 'sin'):
