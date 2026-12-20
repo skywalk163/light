@@ -3708,8 +3708,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # T-1105：原子替换（os.replace 语义）。与 Python 腿 stdlib/builtins.py
         # 的 `原子替换(源, 目标)` 对齐：目标已存在时原子覆盖、源不存在/父目录
         # 不存在时抛异常（不静默假成功）。底层复用 dv_replace_file（Windows
-        # MoveFileExA(..., MOVEFILE_REPLACE_EXISTING) / POSIX rename），不做
-        # 「先删目标再改名」的非原子两段式。
+        # UTF-8→UTF-16 后 MoveFileExW(..., MOVEFILE_REPLACE_EXISTING)，支持中文
+        # 路径；POSIX rename），不做「先删目标再改名」的非原子两段式。
         if name in ('原子替换', 'atomic_replace'):
             if len(args) >= 2:
                 a0 = self._deref_value(args[0])

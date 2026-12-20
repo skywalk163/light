@@ -73,7 +73,9 @@ def _native_run(src_text, timeout=240):
     try:
         with tempfile.TemporaryDirectory(prefix="_r131c_") as d:
             src = os.path.join(d, "main.light")
-            with open(src, "w", encoding="utf-8") as f:
+            # Windows 默认 newline 转换会把探针写成 CRLF，触发解析器对 \r 的
+            # 已知差异（另卡治理）；这里固定 LF，三 OS 输入一致。
+            with open(src, "w", encoding="utf-8", newline="\n") as f:
                 f.write(src_text)
             exe = os.path.join(d, "main")
             proc = subprocess.run(
@@ -98,7 +100,9 @@ def _python_run(src_text, timeout=120):
     try:
         with tempfile.TemporaryDirectory(prefix="_r131c_py_") as d:
             src = os.path.join(d, "main.light")
-            with open(src, "w", encoding="utf-8") as f:
+            # Windows 默认 newline 转换会把探针写成 CRLF，触发解析器对 \r 的
+            # 已知差异（另卡治理）；这里固定 LF，三 OS 输入一致。
+            with open(src, "w", encoding="utf-8", newline="\n") as f:
                 f.write(src_text)
             proc = subprocess.run(
                 [sys.executable, os.path.join("cli", "light.py"), "run", src],
@@ -256,7 +260,9 @@ def _python_raw(src_text, timeout=120):
     try:
         with tempfile.TemporaryDirectory(prefix="_r138x_py_") as d:
             src = os.path.join(d, "main.light")
-            with open(src, "w", encoding="utf-8") as f:
+            # Windows 默认 newline 转换会把探针写成 CRLF，触发解析器对 \r 的
+            # 已知差异（另卡治理）；这里固定 LF，三 OS 输入一致。
+            with open(src, "w", encoding="utf-8", newline="\n") as f:
                 f.write(src_text)
             proc = subprocess.run(
                 [sys.executable, os.path.join("cli", "light.py"), "run", src],
@@ -286,7 +292,9 @@ def _native_raw(src_text, timeout=240):
     try:
         with tempfile.TemporaryDirectory(prefix="_r138x_") as d:
             src = os.path.join(d, "main.light")
-            with open(src, "w", encoding="utf-8") as f:
+            # Windows 默认 newline 转换会把探针写成 CRLF，触发解析器对 \r 的
+            # 已知差异（另卡治理）；这里固定 LF，三 OS 输入一致。
+            with open(src, "w", encoding="utf-8", newline="\n") as f:
                 f.write(src_text)
             exe = os.path.join(d, "main")
             proc = subprocess.run(

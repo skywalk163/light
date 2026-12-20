@@ -51,7 +51,9 @@ def _跑(源码):
     with tempfile.TemporaryDirectory() as d:
         源码 = 源码.replace("{临时目录}", d.replace("\\", "/"))
         入口 = os.path.join(d, "探针.light")
-        with open(入口, "w", encoding="utf-8") as f:
+        # Windows 上 open(...,"w") 默认把 \n 写成 \r\n；编译器对 \r 敏感的
+        # 归一问题由单独的 CRLF 治理卡处理，这里固定 LF 保证跨 OS 同一输入。
+        with open(入口, "w", encoding="utf-8", newline="\n") as f:
             f.write(源码)
         p = subprocess.run(
             [sys.executable, "-m", "cli.light", "run", 入口],

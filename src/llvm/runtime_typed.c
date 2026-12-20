@@ -4456,18 +4456,28 @@ int dv_rename_file(const char* old_path, const char* new_path) {
     return rename(old_path, new_path);
 }
 
-/* T-1034：os.replace 原生原语 —— 覆盖式改名（对齐 Python os.replace）。
+/* T-1034 / T-1138：os.replace 原生原语 —— 覆盖式改名（对齐 Python os.replace）。
    · POSIX：rename(2) 同文件系统原子替换，目标存在则原子覆盖；
    · Windows：CRT rename() 目标存在会失败（EEXIST），Python os.replace 在 Windows
-     走 MoveFileExW(MOVEFILE_REPLACE_EXISTING)，这里用等价的 MoveFileExA
-     （运行时字符串口径是 UTF-8 字节直传 CRT；与 dv_atomic_write 同口径）。
-   返回 0 成功、-1 失败（路径为空或系统调用失败）。不抛异常，异常由 codegen
-   侧（stdlib/os.light 的 replace 经 `替换文件` 内建）按 IOException 抛出。 */
+     走 MoveFileExW(MOVEFILE_REPLACE_EXISTING)。运行时字符串口径为 UTF-8 字节，
+     MoveFileExA 按系统 ANSI 代码页解释，中文/空格路径会误判为路径不存在而失败；
+     因此先用 dv_path_to_wide(CP_UTF8) 转成 UTF-16 再调 MoveFileExW，与
+     dv_file_exists / dv_mkdir 等既有 Windows 文件原语同口径。
+   返回 0 成功、-1 失败（路径为空、转码失败或系统调用失败）。不抛异常，异常由
+   codegen 侧（原子替换内建 / stdlib/os.light 的 replace 经 `替换文件` 内建）
+   按 IOException 抛出。 */
 int dv_replace_file(const char* src, const char* dst) {
     if (!src || !dst) return -1;
 #ifdef _WIN32
-    if (MoveFileExA(src, dst, MOVEFILE_REPLACE_EXISTING)) return 0;
-    return -1;
+    WCHAR* wsrc = dv_path_to_wide(src);
+    WCHAR* wdst = dv_path_to_wide(dst);
+    int ok = 0;
+    if (wsrc && wdst) {
+        ok = MoveFileExW(wsrc, wdst, MOVEFILE_REPLACE_EXISTING) ? 1 : 0;
+    }
+    free(wsrc);
+    free(wdst);
+    return ok ? 0 : -1;
 #else
     return rename(src, dst);
 #endif
