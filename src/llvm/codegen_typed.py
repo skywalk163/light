@@ -3225,10 +3225,14 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # fgets 读一行、去尾 \r\n，EOF/空行返回 ""；对齐 stdlib/builtins.py 读取行。
         # 不涉及 readline/读取一行 文件句柄方法分支（见下方 file_readline）。
         if name in ('输入', 'input', '读取行', 'read_line'):
-            slot = self._new_dv_slot()
-            self.emit(f'call void @dv_input(ptr {slot})')
-            reg = self._load_dv(slot)
-            return reg, 'dv'
+            # T-1139：`读取行/read_line` 只有**裸调用**才是 stdin 内建；
+            # 方法形态 `流.read_line()` 的 args[0] 是接收者，不能被这里截走
+            # （否则会去读父进程 stdin，返回空串，管道内容永远读不到）。
+            if not (name in ('读取行', 'read_line') and args):
+                slot = self._new_dv_slot()
+                self.emit(f'call void @dv_input(ptr {slot})')
+                reg = self._load_dv(slot)
+                return reg, 'dv'
 
         if name in ('时间戳', '时间', '_dv_timestamp'):
             dbl = self.new_register()

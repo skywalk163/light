@@ -433,8 +433,8 @@ class PythonCodeGenerator:
 
 
 
-            '读取': 'input',
-            '输入': 'input',
+            '读取': 'lambda *a: input(*a).rstrip("\\r\\n")',
+            '输入': 'lambda *a: input(*a).rstrip("\\r\\n")',
             '长': 'len',
             '长度': 'len',
             # 码点（字符 <-> 码位），原生腿在 src/llvm/runtime_typed.c 用 dv_ord/dv_chr 实现
@@ -1715,7 +1715,7 @@ class PythonCodeGenerator:
         self._add_line("    import types")
         self._add_line("    _light_builtin = types.ModuleType('_light_builtin')")
         self._add_line("    _light_builtin.打印 = print")
-        self._add_line("    _light_builtin.读取行 = lambda: sys.stdin.readline().rstrip('\\n')")
+        self._add_line("    _light_builtin.读取行 = lambda: sys.stdin.readline().rstrip('\\r\\n')")
         self._add_line("    _light_builtin.读取N字节 = lambda n: sys.stdin.read(n)")
         self._add_line("    _light_builtin.写入输出 = lambda t: (sys.stdout.write(t), sys.stdout.flush()) and None")
         self._add_line("    _light_builtin.打印输出 = lambda t: print(t, flush=True)")
