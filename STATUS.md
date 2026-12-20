@@ -12,7 +12,7 @@
 
 - 全量门禁（2026-12-01，`tests/unit`，0.4.4 发版前）：**262 failed / 5372 passed / 276 skipped / 2 xfailed / 1 error / 290 subtests passed**；失败集合与 0.4.3 基线逐条一致（`new_reds=0`），集中在 native/llvm 后端、多模块同名、对象池等历史存量。历史快照：2026-10-26 R167 全量门 `-n 0` 连跑两轮，见 [tests/ci_baseline_failures.txt](tests/ci_baseline_failures.txt)。口径补充：本行数字来自 **Windows 本机** `python -m pytest -q tests/unit`；而链接的基线文件是 **2026-10-26 freebsd15 全量零失败快照**（9421 collected / 0 failed），不是本行 262 的明细。
 - 用例数口径：junit `<skipped>` 记 98 = 88 skipped + 10 xfailed；`failed` / `errors` 按 pytest 汇总行，不按 junit 元素数（口径写在基线文件头）。
-- 标准库：`stdlib/*.light` 顶层模块 **119 个**（口径 `ls stdlib/*.light | wc -l`；本页数值为 2026-11-10 在本分支实算，子目录模块不计入）。
+- 标准库：`stdlib/*.light` 顶层模块 **121 个**（口径 `ls stdlib/*.light | wc -l`；本页数值为 2026-12-20 在本分支实算，子目录模块不计入）。
 - 版本号单一真源：`tests/unit/test_version_single_source.py` 覆盖 `pyproject.toml` / `src/version.py` / CLI 兜底串（T-0228，2026-11-02 恢复全绿）。
 - 后端与工具链：转译腿、原生腿、C 后端代码生成，CLI / LSP / 包管理见 [docs/API_REFERENCE.md](docs/API_REFERENCE.md)；验证方式为各模块定向 pytest，阶段记录见 `docs/ROADMAP.md`。
 
@@ -29,7 +29,7 @@
 > 五个方向各一行，边界文档为 [docs/MVP_SURFACE.md](docs/MVP_SURFACE.md)（尚未合并，合并后以该文件为准）。
 
 - 语言内核：L0–L2 中文关键字与分层语法，规格 [docs/L1_白话体语法规范_v4.0.md](docs/L1_白话体语法规范_v4.0.md)。
-- 标准库：`stdlib/*.light` 顶层 119 模块，索引 [docs/STDLIB_REFERENCE.md](docs/STDLIB_REFERENCE.md)。
+- 标准库：`stdlib/*.light` 顶层 121 模块，索引 [docs/STDLIB_REFERENCE.md](docs/STDLIB_REFERENCE.md)。
 - 运行后端：转译腿 `light run`、原生腿 `--target native`，边界 [docs/原生腿能力边界.md](docs/原生腿能力边界.md)。
 - 工具链：CLI `light` / `lightc`、包管理 `light install` / `light publish`，用法 [docs/API_REFERENCE.md](docs/API_REFERENCE.md)。
 - 上手路径：[docs/getting-started.md](docs/getting-started.md) 与 `docs/AI编程指南.md`（语法坑位以该指南为准，本页不复制）。

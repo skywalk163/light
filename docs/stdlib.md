@@ -1,8 +1,8 @@
 # 标准库
 
-光明提供丰富的中文标准库，位于 `stdlib/` 目录，包含 **119 个 .light 模块**（实测 `ls stdlib/*.light`；每个模块通常有对应的 .py Python 腿实现）。本页速查表**覆盖全部 119 个模块**，与 `stdlib/` 目录逐一对应。原生腿能力 **711 项**（builtin 411 + runtime 262），见 `docs/原生腿能力清单.json`。
+光明提供丰富的中文标准库，位于 `stdlib/` 目录，包含 **121 个 .light 模块**（实测 `ls stdlib/*.light`；每个模块通常有对应的 .py Python 腿实现）。本页速查表**覆盖全部 121 个模块**，与 `stdlib/` 目录逐一对应。原生腿能力 **1161 项**（builtin 741 + runtime 420），见 `docs/原生腿能力清单.json`。
 
-## 模块速查表（119 个 `.light` 模块，按类别）
+## 模块速查表（121 个 `.light` 模块，按类别）
 
 ### 基础核心
 | 模块 | 核心功能 |
@@ -114,6 +114,8 @@
 | `errno` | **原生腿替身**：errno 常量做成零参取值段（`EAGAIN()`/`EINTR()`…），不支持 `errno.EAGAIN` 属性写法 |
 | `selectors` | **原生腿替身**：`DefaultSelector` + `新建选择器/注册/注销/select/轮询`；`EVENT_READ()`/`EVENT_WRITE()` 为零参取值段，不支持 Python 的 SelectorKey 对象模型 |
 | `socket` | **原生腿替身**：`AF_INET()`/`SOCK_STREAM()` 等常量段 + 连接收发；Python 腿仍是真 `socket` |
+| `subprocess` | **原生腿替身**：真流式 Popen（启动进程/活管道 stdin·stdout·stderr/流式读写/wait 超时/kill）；Python 腿仍是真 `subprocess` |
+| `threading` | **原生腿替身**：最小 threading 门面（Lock/Thread/local；原生腿非原子互斥已如实登记）；Python 腿仍是真 `threading` |
 
 ### 并发与异步
 | 模块 | 核心功能 |
@@ -182,7 +184,7 @@
 > **使用方式**：`从 模块名 导入 函数名` 或 `导入 模块名`。所有模块名和函数名均为中文。
 > **`内置核心*` 七个模块**是 `stdlib/builtins.py` 地板函数的纯光明真身（供原生腿解析与字节级对拍），
 > 日常写代码**直接调用内置名**（`长()`/`转整数()`/`截取()`…）即可，不需要 `导入`。
-> **原生腿替身**（`os` / `errno` / `selectors` / `socket`）只在原生腿生效，Python 腿拿到的是真 Python 模块，
+> **原生腿替身**（`os` / `errno` / `selectors` / `socket` / `subprocess` / `threading`）只在原生腿生效，Python 腿拿到的是真 Python 模块，
 > 且属性形态（`os.sep`）不支持，必须走段落调用（`os.getenv(...)`）。
 > **原生腿 vs Python 腿**：`.light` 文件是原生腿（LLVM 编译）真实现；`.py` 文件是 Python 腿实现。Python 腿导入时优先 `.py`，除非 `.light` 文件头声明「纯光明实现」。
 

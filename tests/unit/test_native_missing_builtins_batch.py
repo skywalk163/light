@@ -127,7 +127,7 @@ def test_structure_codegen_and_runtime_contract():
     cg = Path(_CODEGEN).read_text(encoding="utf-8")
     rt = Path(_RUNTIME).read_text(encoding="utf-8")
     for branch in (
-        "if name in ('深拷贝', 'deep_copy', 'deepcopy'):",
+        "if name in ('深拷贝', 'deep_copy', 'deepcopy', '冻结', 'freeze'):",
         "if name in ('主目录', 'home_dir', 'home'):",
         "if name in ('删目录树', 'remove_tree', 'rmtree'):",
         "if name in ('句柄状态', 'handle_stat', 'fd_stat', 'fstat'):",

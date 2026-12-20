@@ -200,29 +200,30 @@ def test_跨平台junit随run上传留证():
 
 
 # ── 4. 4 处可执行 || true 的审计口径 ──────────────────────────────────────
-def test_可执行软放行正好4处且都有test_f兜底():
+def test_可执行软放行正好5处且都有test_f兜底():
     lines = _read(CI_YML).splitlines()
     idx = [i for i, l in enumerate(lines) if "|| true" in l and not l.lstrip().startswith("#")]
-    assert len(idx) == 4, f"可执行 || true 应为 4 处（实测 {len(idx)}），口径变了要重审整张卡"
+    assert len(idx) == 5, f"可执行 || true 应为 5 处（实测 {len(idx)}），口径变了要重审整张卡"
     for i in idx:
         window = "\n".join(lines[i:i + 3])
         assert "test -f " in window, f"第 {i + 1} 行的 || true 后面没有 junit 存在性兜底"
 
 
-def test_全文19次但15次只是注释():
+def test_全文21次但16次只是注释():
     lines = _read(CI_YML).splitlines()
     total = [l for l in lines if "|| true" in l]
     comments = [l for l in total if l.lstrip().startswith("#")]
-    assert len(total) == 19, "card 口径：全文 19 次出现"
-    assert len(comments) == 15, "card 口径：15 次只在注释里、不产生放行效果"
-    assert len(total) - len(comments) == 4
+    assert len(total) == 21, "card 口径：全文 21 次出现"
+    assert len(comments) == 16, "card 口径：16 次只在注释里、不产生放行效果"
+    assert len(total) - len(comments) == 5
 
 
-def test_known_issues写明19与4的口径():
+def test_known_issues写明21与5的口径():
     doc = _read(KNOWN)
-    assert "19 次" in doc and "15 次" in doc and "4 处" in doc
+    assert "21 次" in doc and "16 次" in doc and "5 处" in doc
     for step in ("End-to-End Tests", "Root Directory Tests (Linux)",
-                 "Root Directory Tests (Cross-platform)", "Pure-Light Tests"):
+                 "Root Directory Tests (Cross-platform)", "Pure-Light Tests",
+                 "覆盖率门禁（核心四文件·70% 硬门槛）"):
         assert step in doc, f"审计表缺少步骤：{step}"
     assert "ci_canary" in doc
 

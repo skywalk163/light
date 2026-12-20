@@ -31,7 +31,7 @@
 | 📈 **真实模型 pass@1 补齐** | Runner 接 OpenAI 兼容端点；20 题 × 两臂 × 最多 3 轮复跑：with_entry 85%（旧 65%）、no_entry 55%（旧 40%）；模型版本不同，不把差值全归因语言改动 |
 | 🛠 **CLI 文档纠偏** | `docs/user_guide.md` §3.1 改为真实子命令口径；`docs/LightAgentBench说明.md` 补齐模型模式与两臂边界 |
 | 🤖 **Agent 友善三修（0.4.3 起）** | `ai check --json` 相对路径按调用方 cwd 解析；臆造赋值关键字落 D122 + 整行 `fix_edits`；LightAgentBench 判据与 prompt 对齐并新增 3 条静默错判回归题 |
-| 🔎 **机器可查的名字与诊断** | `light ai builtins --json 转整数` 查签名/模块，拼错给最近名；`spec/light.spec.json` 收录 44 条 L/D 诊断码，三层语法卡随之刷新 |
+| 🔎 **机器可查的名字与诊断** | `light ai builtins --json 转整数` 查签名/模块，拼错给最近名；`spec/light.spec.json` 收录 49 条 L/D 诊断码，三层语法卡随之刷新 |
 | 🧠 **智能原语与中文语法共存（0.4.2 起）** | `观察/规划/决策/执行/记忆` 五个双字标识符 + 23 条口语变体弹性映射，**不新增关键字、L0 零改动** |
 | 🔌 **弹性层默认关闭** | 文件头 `# @智能弹性 开` 或 `LIGHT_SMART_ELASTIC=1` 才生效；字符串/注释/L3-L4 嵌入块逐字节透传 |
 | 🔍 **编译期结构化轨迹** | sidecar `*.smart-trace.json`：`tool_call / decision_point / side_effect / duration`，零运行时开销 |

@@ -6,10 +6,10 @@
 
 ## 链接
 
-- [机器可读规格](spec/light.spec.json): 关键字、L0 核心字表、stdlib 导出、44 条诊断码的单一来源，文档与它冲突时以它为准
+- [机器可读规格](spec/light.spec.json): 关键字、L0 核心字表、stdlib 导出、49 条诊断码的单一来源，文档与它冲突时以它为准
 - [名字查询](cli/light.py): `light ai builtins --json 转整数` 查签名/模块；查不到时返回编辑距离最近名，别猜函数名
 - [AI 编程指南](docs/AI编程指南.md): 给 AI 的语法速查、避坑 14 条与 `light ai check --json` 闭环用法
-- [标准库速查](docs/STDLIB_REFERENCE.md): 119 个模块（顶层 `stdlib/*.light`；含子目录 124）的导出函数名与签名
+- [标准库速查](docs/STDLIB_REFERENCE.md): 121 个模块（顶层 `stdlib/*.light`；含子目录 126）的导出函数名与签名
 - [L0 核心字表](docs/language/l0-core.md): 44 个核心字及语义
 - [最小可用面](docs/MVP_SURFACE.md): 先写这层，保过率最高
 - [基准脚本](benchmarks/run_benchmarks.py): 性能对比怎么跑

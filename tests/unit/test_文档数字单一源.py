@@ -70,7 +70,7 @@ def test_README_不再写_60_加():
     with open(os.path.join(_ROOT, 'README.md'), encoding='utf-8') as f:
         text = f.read()
     assert '60+个模块' not in text
-    assert '119 个模块' in text
+    assert '121 个模块' in text
 
 
 def test_原生腿能力快照不超过_30_天():

@@ -553,6 +553,14 @@
     "颜色处理": {
       "状态": "可编译",
       "阻断": "可编译"
+    },
+    "subprocess": {
+      "状态": "不可编译",
+      "阻断": "原生腿门面依赖 runtime 进程/管道句柄（dv_process_* / dv_stream_*），Python 腿仍导入真 subprocess；可按需补登记"
+    },
+    "threading": {
+      "状态": "不可编译",
+      "阻断": "原生腿最小门面依赖 runtime 线程原语，Python 腿仍导入真 threading；可按需补登记"
     }
   },
   "CLI路径状态表": [

@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|
 | KI-R94-01 | Windows 高负载下 xdist worker 被杀（node down → INTERNALERROR / 挂死） | `resolved (R95)`（误杀面结构性关闭；残余=上游 xdist 高负载脆弱性，已规避） | R95 轮负责人 | [R95-backlog-job-object.md](./R95-backlog-job-object.md) | 否 |
 | KI-R94-02 | W-13 滑动窗口派发时序断言（阈值放宽换来的绿） | `resolved (R95)`（去抖动化完成，已从台账销账） | R95 轮负责人 | 已闭环 | 否 |
-| KI-R94-03 | CI 对 Windows/macOS 的红绿都不计数（4 处 `|| true` + job 级 `continue-on-error` + 验收不走台账） | `accepted-risk`（默认软放行但**计数**进跨平台闸门；`ci_canary` 可解除放行证明有牙） | T-0789 / doubao-win | 见下方「T-0789 审计结论」，入口 `.github/workflows/ci.yml` + `tests/ci_judge_env_reds.py` | 否 |
+| KI-R94-03 | CI 对 Windows/macOS 的红绿都不计数（5 处 `|| true` + job 级 `continue-on-error` + 验收不走台账） | `accepted-risk`（默认软放行但**计数**进跨平台闸门；`ci_canary` 可解除放行证明有牙） | T-0789 / doubao-win | 见下方「T-0789 审计结论」，入口 `.github/workflows/ci.yml` + `tests/ci_judge_env_reds.py` | 否 |
 | KI-T0860-01 | xfail 可永久绿：`tests/unit` 的声明式 xfail 只挂轮次代号 `R13C`，既无 issue 也无到期日；`strict=False` 的过期条目不会被任何人催 | `open`（机制已落地：`tools/ci/xfail_debt.py --check` 静态校验 + 过期判红，CI 已接；2 条存量欠账挂 L-264/L-265，2027-03-31 到期） | T-0860 / trae-mac | `tools/ci/xfail_debt.py --check`（`--apply` 手动把过期 `strict=False` 转 `strict=True`）；缺陷本体见 `../功能对标/语言缺陷账.md` L-264 / L-265 | 否 |
 | KI-T0863-01 | 死代码信号被 `.flake8` 的 `F401/F841/F811` 显式静音；核心四文件覆盖率 70% 门只在 `.gitea` 副本，GitHub 侧只有全仓 25% 且上一步软判 | `open`（机制已落地：`tools/ci/dead_code.py` 基线棘轮 + CI 硬判；覆盖率口径收敛为 `scripts/check_coverage.py` 四文件 70%，全仓 25% 降级为大盘参考） | T-0863 / trae-mac | `python tools/ci/dead_code.py --check`；`python scripts/check_coverage.py --min 70` | 否 |
 
@@ -18,11 +18,11 @@
 
 ### 1. 全文口径（先对齐数字）
 
-`|| true` 在 `.github/workflows/ci.yml` 全文出现 **19 次**，其中 **15 次只在注释/说明里**
-（YAML 注释与文件头论证），**真正跟在命令末尾的只有 4 处**。本表只审计这 4 处可执行行；
-注释里的 15 次不产生任何放行效果，不能拿来充当「已审计」的证据。
+`|| true` 在 `.github/workflows/ci.yml` 全文出现 **21 次**，其中 **16 次只在注释/说明里**
+（YAML 注释与文件头论证），**真正跟在命令末尾的只有 5 处**。本表只审计这 5 处可执行行；
+注释里的 16 次不产生任何放行效果，不能拿来充当「已审计」的证据。
 
-### 2. 4 处可执行 `|| true` 逐条结论
+### 2. 5 处可执行 `|| true` 逐条结论
 
 | # | 步骤（ci.yml） | 作用域 | 现状判据 | 结论 |
 |---|---|---|---|---|
@@ -30,9 +30,10 @@
 | 2 | `Root Directory Tests (Linux)` | 根目录 27 个文件 | `|| true` → `test -f .ci/root.xml` → Linux 基线与 `--soft-classname 'tests.test_*'` | **保留软**（历史口径）：junit 必产，classname 命中 soft 只报不拦；collect error 不被豁免 |
 | 3 | `Root Directory Tests (Cross-platform)` | 根目录 7 个文件 | `|| true` → `test -f .ci/root_other.xml` → 跨平台闸门 | **保留软**：跨平台闸门计红，且 `test -f` 只能证明「产出了」，通过与否交给闸门 |
 | 4 | `Pure-Light Tests (explicit, soft)` | 9 个纯光明文件 | `|| true` → `test -f .ci/light_soft.xml` → Linux 基线闸门 | **保留软**（历史口径）：junit 必产，失败进闸门统计 |
+| 5 | `覆盖率门禁（核心四文件·70% 硬门槛）` | 12 个核心测试文件 | `|| true` → `test -f .coverage` → `coverage json` → 70% 硬门槛 | **保留软**（T-0861 接线）：测试红绿由其它步骤计数，本步只对覆盖率硬判；`.coverage` 缺失或 70% 不达标仍判红 |
 
 另有一处**非 `|| true` 的软分支**：`lint` 的 `flake8 ... || rc=$?`——它按退出码分流
-（0=无违规、1=有违规不阻塞、>1=崩溃判红），不属于本表 4 处，但同样不是「无判据放行」。
+（0=无违规、1=有违规不阻塞、>1=崩溃判红），不属于本表 5 处，但同样不是「无判据放行」。
 
 ### 3. Windows / macOS 的红绿怎么计数（本卡真正的牙）
 
