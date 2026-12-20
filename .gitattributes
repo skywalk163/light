@@ -12,3 +12,47 @@ __pycache__/ linguist-vendored
 dist/ linguist-generated
 build/ linguist-generated
 *.egg-info/ linguist-generated
+
+# ── 行尾治理（T-1140）──────────────────────────────────────────────
+# Windows 上 core.autocrlf=true 会把所有文本检出为 CRLF，而编译器/契约用例
+# 要求源码、示例、测试文件为 LF。统一让 git 识别为文本的文件以 LF 检出/入库；
+# Linguist 规则仍按上面保留，不因 eol 规则改变。
+* text=auto eol=lf
+
+# 常见文本后缀显式钉死 LF（避免 auto 判定受个别文件内容影响）
+*.light text eol=lf linguist-language=Python
+*.py text eol=lf linguist-vendored
+*.md text eol=lf
+*.txt text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+*.cfg text eol=lf
+*.ini text eol=lf
+*.csv text eol=lf
+*.ndjson text eol=lf
+*.xml text eol=lf
+*.svg text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.sh text eol=lf
+Makefile text eol=lf
+LICENSE text eol=lf
+
+# Windows 脚本保留 CRLF（cmd/powershell 的历史口径，不参与 T0854 契约）
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# 历史 blob 中刻意含 CRLF、或被 git 按二进制处理的固定夹具保持原样，
+# 避免 renormalize 夹带无关内容改动。
+benchmarks/light-lang-bench/02-tests/fixtures/crlf.ndjson -text
+src/keywords.py -text
+tools/ci/llvm_stdlib_readiness_baseline.json -text
+tools/ci/native_run_readiness_baseline.json -text
+任务书/CI修复计划_R13.md -text
