@@ -81,6 +81,7 @@ typedef intptr_t ssize_t;
 #include <sys/file.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <arpa/inet.h>
 #include <sys/select.h>
 #include <netdb.h>
@@ -96,6 +97,9 @@ typedef intptr_t ssize_t;
    Windows 走 <process.h> 的 _beginthreadex（见 D1 段内 #include <process.h>）。 */
 #include <pthread.h>
 #endif
+
+/* T-1126：socket 超时状态清理（定义在 T-0955 socket 对象段；文件关闭分派处亦调用）。 */
+static void dv_sock_timeout_clear(int fd);
 
 /* ================================================================
  * 类型定义
@@ -2202,6 +2206,15 @@ void dv_println(LightValue* v) {
     dv_buf_free_raw(s);
 }
 
+/* T-1126：写入错误(文本) —— 对齐 lightharness Python 腿 builtins.py 语义：
+ * 写 stderr 并立即 flush（不加换行）。UTF-8 字节直写，Windows/POSIX 同口径。 */
+void dv_write_error(LightValue* v) {
+    char* s = dv_to_string(v);
+    if (s) fprintf(stderr, "%s", s);
+    fflush(stderr);
+    dv_buf_free_raw(s);
+}
+
 void dv_print_int(LightValue* result, int64_t n) {
     printf("%lld\n", (long long)n);
     result->type = 1;
@@ -4216,6 +4229,7 @@ void dv_file_close(LightValue* result, LightValue* handle) {
 #else
             close(fd);
 #endif
+            dv_sock_timeout_clear(fd);
         }
         handle->i64 = -1;
         return;
@@ -8719,8 +8733,43 @@ int dv_socket_create(int domain, int type) {
 #else
         g_socket_error_code = errno;
 #endif
+    } else {
+        dv_sock_timeout_clear(fd);
     }
     return fd;
+}
+
+/* T-1126：socket 选项/协议常量运行期真值（按当前编译目标 C 头文件宏取值）。
+ * 供 stdlib/socket.light 零参段调用；不存在的平台常量返回 -1（由门面转 空）。 */
+int64_t dv_socket_const(const char* name) {
+    if (!name) return -1;
+    if (strcmp(name, "AF_INET") == 0) return (int64_t)AF_INET;
+    if (strcmp(name, "AF_INET6") == 0) return (int64_t)AF_INET6;
+#ifndef _WIN32
+#ifdef AF_UNIX
+    if (strcmp(name, "AF_UNIX") == 0) return (int64_t)AF_UNIX;
+#endif
+#endif
+    if (strcmp(name, "SOCK_STREAM") == 0) return (int64_t)SOCK_STREAM;
+    if (strcmp(name, "SOCK_DGRAM") == 0) return (int64_t)SOCK_DGRAM;
+    if (strcmp(name, "SOL_SOCKET") == 0) return (int64_t)SOL_SOCKET;
+    if (strcmp(name, "SO_REUSEADDR") == 0) return (int64_t)SO_REUSEADDR;
+#ifdef SO_REUSEPORT
+    if (strcmp(name, "SO_REUSEPORT") == 0) return (int64_t)SO_REUSEPORT;
+#endif
+    if (strcmp(name, "SO_KEEPALIVE") == 0) return (int64_t)SO_KEEPALIVE;
+    if (strcmp(name, "SO_BROADCAST") == 0) return (int64_t)SO_BROADCAST;
+    if (strcmp(name, "SO_RCVBUF") == 0) return (int64_t)SO_RCVBUF;
+    if (strcmp(name, "SO_SNDBUF") == 0) return (int64_t)SO_SNDBUF;
+#ifdef TCP_NODELAY
+    if (strcmp(name, "TCP_NODELAY") == 0) return (int64_t)TCP_NODELAY;
+#endif
+    if (strcmp(name, "IPPROTO_IP") == 0) return (int64_t)IPPROTO_IP;
+    if (strcmp(name, "IPPROTO_TCP") == 0) return (int64_t)IPPROTO_TCP;
+#ifdef IPPROTO_UDP
+    if (strcmp(name, "IPPROTO_UDP") == 0) return (int64_t)IPPROTO_UDP;
+#endif
+    return -1;
 }
 
 int dv_socket_connect(int fd, const char* host, int port) {
@@ -8899,6 +8948,58 @@ void dv_tuple_new(LightValue* result);
 void dv_tuple_append(LightValue* result, LightValue* tuple, LightValue* elem);
 void dv_tuple_get(LightValue* result, LightValue* tuple, int64_t index);
 
+/* T-1126：socket 超时状态表（gettimeout 对齐 Python：None=空 / 0.0 / 秒）。
+ * 只在 settimeout/setblocking 更新，socket 创建/accept/socketpair/close 清理。 */
+static int* g_sock_to_fd = NULL;
+static double* g_sock_to_sec = NULL;
+static unsigned char* g_sock_to_has = NULL;
+static int g_sock_to_len = 0;
+static int g_sock_to_cap = 0;
+
+static int dv_sock_timeout_find(int fd) {
+    if (fd < 0) return -1;
+    for (int i = 0; i < g_sock_to_len; i++) {
+        if (g_sock_to_fd[i] == fd) return i;
+    }
+    return -1;
+}
+
+static void dv_sock_timeout_set(int fd, int has, double sec) {
+    if (fd < 0) return;
+    int idx = dv_sock_timeout_find(fd);
+    if (idx < 0) {
+        if (g_sock_to_len >= g_sock_to_cap) {
+            int ncap = g_sock_to_cap ? g_sock_to_cap * 2 : 32;
+            int* nfd = (int*)realloc(g_sock_to_fd, sizeof(int) * (size_t)ncap);
+            if (!nfd) return;
+            g_sock_to_fd = nfd;
+            double* nsec = (double*)realloc(g_sock_to_sec, sizeof(double) * (size_t)ncap);
+            if (!nsec) return;
+            g_sock_to_sec = nsec;
+            unsigned char* nhas = (unsigned char*)realloc(g_sock_to_has, sizeof(unsigned char) * (size_t)ncap);
+            if (!nhas) return;
+            g_sock_to_has = nhas;
+            g_sock_to_cap = ncap;
+        }
+        idx = g_sock_to_len++;
+        g_sock_to_fd[idx] = fd;
+    }
+    g_sock_to_has[idx] = (unsigned char)(has ? 1 : 0);
+    g_sock_to_sec[idx] = sec;
+}
+
+static void dv_sock_timeout_clear(int fd) {
+    int idx = dv_sock_timeout_find(fd);
+    if (idx < 0) return;
+    int last = g_sock_to_len - 1;
+    if (idx != last) {
+        g_sock_to_fd[idx] = g_sock_to_fd[last];
+        g_sock_to_sec[idx] = g_sock_to_sec[last];
+        g_sock_to_has[idx] = g_sock_to_has[last];
+    }
+    g_sock_to_len = last;
+}
+
 static int dv_sockobj_fd(LightValue* v) {
     if (!v) return -1;
     LightValue* d = dv_deref(v);
@@ -8999,6 +9100,7 @@ void dv_sockobj_settimeout(LightValue* result, LightValue* fd_v, LightValue* sec
     if (!sv || sv->type == 0) {
         /* settimeout(None)：阻塞模式 + 清除超时 */
         dv_socket_set_nonblocking(fd, 0);
+        dv_sock_timeout_set(fd, 0, 0.0);
 #ifdef _WIN32
         DWORD ms = 0;
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, (const char*)&ms, sizeof(ms));
@@ -9015,9 +9117,11 @@ void dv_sockobj_settimeout(LightValue* result, LightValue* fd_v, LightValue* sec
     if (secs <= 0.0) {
         /* Python settimeout(0)：非阻塞 */
         dv_socket_set_nonblocking(fd, 1);
+        dv_sock_timeout_set(fd, 1, 0.0);
         return;
     }
     dv_socket_set_nonblocking(fd, 0);
+    dv_sock_timeout_set(fd, 1, secs);
 #ifdef _WIN32
     DWORD ms = (DWORD)(secs * 1000.0 + 0.5);
     if (ms < 1) ms = 1;
@@ -9033,6 +9137,22 @@ void dv_sockobj_settimeout(LightValue* result, LightValue* fd_v, LightValue* sec
 #endif
 }
 
+void dv_sockobj_gettimeout(LightValue* result, LightValue* fd_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("OSError", EBADF, "gettimeout");
+        return;
+    }
+    int idx = dv_sock_timeout_find(fd);
+    if (idx < 0 || !g_sock_to_has[idx]) {
+        dv_null(result);
+        return;
+    }
+    dv_float(result, g_sock_to_sec[idx]);
+}
+
 void dv_sockobj_setblocking(LightValue* result, LightValue* fd_v, LightValue* flag_v) {
     if (!result) return;
     dv_null(result);
@@ -9044,7 +9164,49 @@ void dv_sockobj_setblocking(LightValue* result, LightValue* fd_v, LightValue* fl
     int blocking = dv_to_bool(flag_v) ? 1 : 0;
     if (dv_socket_set_nonblocking(fd, blocking ? 0 : 1) != 0) {
         dv_sockobj_throw_errno("OSError", dv_sockobj_errno(), "setblocking");
+        return;
     }
+    if (blocking) {
+        dv_sock_timeout_set(fd, 0, 0.0);
+    } else {
+        dv_sock_timeout_set(fd, 1, 0.0);
+    }
+}
+
+/* T-1126：getsockopt —— 读回整数型选项（SO_REUSEADDR/SO_RCVBUF/TCP_NODELAY 等）。
+ * 归一化口径与 setsockopt 一致，兼容旧门面硬编码字面量。 */
+void dv_sockobj_getsockopt(LightValue* result, LightValue* fd_v, LightValue* level_v,
+                           LightValue* opt_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("OSError", EBADF, "getsockopt");
+        return;
+    }
+    int level = (int)dv_to_i64(level_v);
+    int opt = (int)dv_to_i64(opt_v);
+#ifdef _WIN32
+    if (level == 65535 || level == SOL_SOCKET) level = SOL_SOCKET;
+    if (level == 1) level = SOL_SOCKET;
+#else
+    if (level == 65535) level = SOL_SOCKET;
+#endif
+    if (level == SOL_SOCKET) {
+        if (opt == 2) opt = SO_REUSEADDR;
+#ifdef SO_REUSEPORT
+        else if (opt == 15) opt = SO_REUSEPORT;
+#endif
+        else if (opt == 9) opt = SO_KEEPALIVE;
+        else if (opt == 32) opt = SO_BROADCAST;
+    }
+    int ival = 0;
+    socklen_t ilen = (socklen_t)sizeof(ival);
+    if (getsockopt(fd, level, opt, (char*)&ival, &ilen) != 0) {
+        dv_sockobj_throw_errno("OSError", dv_sockobj_errno(), "getsockopt");
+        return;
+    }
+    dv_int(result, (int64_t)ival);
 }
 
 void dv_sockobj_setsockopt(LightValue* result, LightValue* fd_v, LightValue* level_v,
@@ -9164,6 +9326,7 @@ void dv_sockobj_accept(LightValue* result, LightValue* fd_v) {
     /* 对齐 Python socket.accept()：无论监听套接字是否非阻塞，返回的新连接
      * 默认是阻塞模式（macOS/BSD 的 accept 会继承 O_NONBLOCK，此处显式复位）。 */
     dv_socket_set_nonblocking(nfd, 0);
+    dv_sock_timeout_clear(nfd);
     char host[64];
     snprintf(host, sizeof(host), "%s", inet_ntoa(addr.sin_addr));
     LightValue addr_t;
@@ -9331,7 +9494,159 @@ void dv_sockobj_close(LightValue* result, LightValue* fd_v) {
     if (!result) return;
     dv_null(result);
     int fd = dv_sockobj_fd(fd_v);
-    if (fd >= 0) dv_socket_close(fd);
+    if (fd >= 0) {
+        dv_socket_close(fd);
+        dv_sock_timeout_clear(fd);
+    }
+}
+
+/* T-1126：recvfrom(上限) -> [bytes, [host, port]] */
+void dv_sockobj_recvfrom(LightValue* result, LightValue* fd_v, LightValue* max_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    if (fd < 0) {
+        dv_sockobj_throw_errno("OSError", EBADF, "recvfrom");
+        return;
+    }
+    int max_bytes = (int)dv_to_i64(max_v);
+    if (max_bytes <= 0) max_bytes = 4096;
+    if (max_bytes > 16777216) max_bytes = 16777216;
+    char* buf = (char*)malloc((size_t)max_bytes + 1);
+    if (!buf) {
+        dv_bytes_assign(result, "", 0);
+        return;
+    }
+    struct sockaddr_in addr;
+    socklen_t alen = (socklen_t)sizeof(addr);
+    memset(&addr, 0, sizeof(addr));
+    ssize_t n = recvfrom(fd, buf, (size_t)max_bytes, 0, (struct sockaddr*)&addr, &alen);
+    if (n < 0) {
+#ifndef _WIN32
+        if (errno == EINTR) { free(buf); dv_bytes_assign(result, "", 0); return; }
+#endif
+        int e = dv_sockobj_errno();
+        free(buf);
+        const char* cls = dv_sockobj_is_wouldblock(e) ? "BlockingIOError" : "OSError";
+        dv_sockobj_throw_errno(cls, e, "recvfrom");
+        return;
+    }
+    LightValue bv;
+    dv_bytes_assign(&bv, buf, (int64_t)n);
+    free(buf);
+    char host[64];
+    snprintf(host, sizeof(host), "%s", inet_ntoa(addr.sin_addr));
+    LightValue addr_t;
+    dv_sockobj_make_addr(&addr_t, host, (int)ntohs(addr.sin_port));
+    dv_tuple_new(result);
+    dv_tuple_append(result, result, &bv);
+    dv_tuple_append(result, result, &addr_t);
+    dv_free(&bv);
+    dv_free(&addr_t);
+}
+
+/* T-1126：sendto(bytes, (host, port)) -> 实际发送字节数 */
+void dv_sockobj_sendto(LightValue* result, LightValue* fd_v, LightValue* data_v,
+                       LightValue* addr_v) {
+    if (!result) return;
+    dv_null(result);
+    int fd = dv_sockobj_fd(fd_v);
+    char host[256];
+    int port = 0;
+    if (fd < 0 || dv_sockobj_parse_addr(addr_v, host, sizeof(host), &port) != 0) {
+        dv_sockobj_throw_errno("OSError", EINVAL, "sendto");
+        return;
+    }
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons((u_short)port);
+    if (inet_pton(AF_INET, host, &addr.sin_addr) != 1) {
+        addr.sin_addr.s_addr = inet_addr(host);
+    }
+    int64_t len = 0;
+    const char* data = dv_sockobj_data_bytes(data_v, &len);
+    ssize_t n = sendto(fd, data, (size_t)len, 0, (struct sockaddr*)&addr, sizeof(addr));
+    if (n < 0) {
+        int e = dv_sockobj_errno();
+        const char* cls = dv_sockobj_is_wouldblock(e) ? "BlockingIOError" : "OSError";
+        dv_sockobj_throw_errno(cls, e, "sendto");
+        return;
+    }
+    dv_int(result, (int64_t)n);
+}
+
+/* T-1126：socketpair(domain, type) -> (fd_listen_side, fd_peer_side)。
+ * POSIX 走 socketpair(2)；Windows 无原生 socketpair，按 CPython 同策略用
+ * 127.0.0.1:0 的 loopback TCP 监听+连接+accept 仿真，四平台统一返回两 fd。 */
+void dv_sockobj_socketpair(LightValue* result, LightValue* domain_v, LightValue* type_v) {
+    if (!result) return;
+    dv_null(result);
+    int domain = (int)dv_to_i64(domain_v);
+    int type = (int)dv_to_i64(type_v);
+    int fds[2] = {-1, -1};
+#ifdef _WIN32
+    (void)domain;
+    dv_winsock_init();
+    int lfd = (int)socket(AF_INET, SOCK_STREAM, 0);
+    if (lfd < 0) {
+        dv_sockobj_throw_errno("OSError", WSAGetLastError(), "socketpair");
+        return;
+    }
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    addr.sin_port = 0;
+    if (bind(lfd, (struct sockaddr*)&addr, sizeof(addr)) != 0) {
+        int e = WSAGetLastError(); closesocket((SOCKET)lfd);
+        dv_sockobj_throw_errno("OSError", e, "socketpair");
+        return;
+    }
+    socklen_t alen = (socklen_t)sizeof(addr);
+    if (getsockname(lfd, (struct sockaddr*)&addr, &alen) != 0 || listen(lfd, 1) != 0) {
+        int e = WSAGetLastError(); closesocket((SOCKET)lfd);
+        dv_sockobj_throw_errno("OSError", e, "socketpair");
+        return;
+    }
+    int cfd = (int)socket(AF_INET, SOCK_STREAM, 0);
+    if (cfd < 0) {
+        int e = WSAGetLastError(); closesocket((SOCKET)lfd);
+        dv_sockobj_throw_errno("OSError", e, "socketpair");
+        return;
+    }
+    if (connect(cfd, (struct sockaddr*)&addr, sizeof(addr)) != 0) {
+        int e = WSAGetLastError();
+        closesocket((SOCKET)cfd); closesocket((SOCKET)lfd);
+        dv_sockobj_throw_errno("OSError", e, "socketpair");
+        return;
+    }
+    int sfd = (int)accept(lfd, NULL, NULL);
+    if (sfd < 0) {
+        int e = WSAGetLastError();
+        closesocket((SOCKET)cfd); closesocket((SOCKET)lfd);
+        dv_sockobj_throw_errno("OSError", e, "socketpair");
+        return;
+    }
+    closesocket((SOCKET)lfd);
+    fds[0] = cfd;
+    fds[1] = sfd;
+#else
+    if (socketpair(domain, type, 0, fds) != 0) {
+        dv_sockobj_throw_errno("OSError", errno, "socketpair");
+        return;
+    }
+#endif
+    dv_sock_timeout_clear(fds[0]);
+    dv_sock_timeout_clear(fds[1]);
+    LightValue a, b;
+    dv_int(&a, (int64_t)fds[0]);
+    dv_int(&b, (int64_t)fds[1]);
+    dv_tuple_new(result);
+    dv_tuple_append(result, result, &a);
+    dv_tuple_append(result, result, &b);
+    dv_free(&a);
+    dv_free(&b);
 }
 
 /* ================================================================

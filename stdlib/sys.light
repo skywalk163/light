@@ -14,8 +14,10 @@
 #     特殊形态由原生 codegen 做了链级改写（见 codegen_typed T6B 注）。
 #
 # 能力边界：
-#   - 平台() 用路径分隔符反推（win32/posix 两档），同 stdlib/操作系统.light
-#     的 本机平台 口径；这里不复用导入，避免原生腿跨模块展开面变大。
+#   - 平台() 用内建 poller后端() 判别（"WSAPoll"=Windows → "win32"，其余 → "posix"）。
+#     不复用 `连接路径` 分隔符：原生腿 Windows 上 `连接路径` 返回 "/" 会把 Windows
+#     误判成 posix（同 stdlib/errno.light 的 是视窗() 口径）；覆盖 Windows/Linux/
+#     FreeBSD/macOS 四个常见系统。
 #   - 退出(码) 委托内置 退出程序；退出 是常驻行为，无返回值。
 #   - 版本/版本信息 是光明内建 sys 的自述值，不是 Python 解释器版本。
 
@@ -35,8 +37,8 @@
   返回 9223372036854775807
 
 段落 platform():
-  设 样本 为 连接路径("甲", "乙")
-  如果 字符串包含(样本, "\\"):
+  设 后端 为 poller后端()
+  如果 后端 等于 "WSAPoll":
     返回 "win32"
   结束。
   返回 "posix"

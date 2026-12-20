@@ -35,8 +35,9 @@
 #     段名 bind/listen/accept/set_nonblocking/shutdown/get_peer_addr 转发。
 #     注意：仅补齐「门面可达」，**不等于** HTTP服务端 整体转可编——那还依赖
 #     accept 后的连接处理 / 非阻塞事件循环等上层（R128 F 线结论仍成立）。
-#   - **仍不可用**：setsockopt / getpeername 的完整选项面（getsockname 取本端
-#     地址亦缺）；这些运行时无对应 C 绑定，留白登记为缺口，不做空壳段落。
+#   - **T-1126 更新**：socket 对象式 API（setsockopt/getsockopt/getpeername/
+#     getsockname/gettimeout/recvfrom/sendto/socketpair 等）已在 codegen/runtime
+#     全量补齐；本文件门面提供常量零参段与 socketpair 工厂。
 #
 # 命名纪律（同 time.light 注 1）：多模块合并进同一 codegen 时同名段落 →
 # LLVM 符号重定义。本模块对外只暴露 **ASCII 段名**（socket/AF_INET/…）与
@@ -44,24 +45,15 @@
 # 模块的同名段落撞名的风险由「零 src/ 改动」约束下的最小面原则承担：
 # 这里只用 6 个中文名且均为网络语义，撞名面最小。
 
-# LH-15（T-0202）：socket 选项/协议常量整组透出。
-#   - 旧版只导出 6 个常量，SO_REUSEPORT / TCP_NODELAY 拿不到，做高性能服务
-#     （多进程共享监听端口、关 Nagle）只能绕道 FFI。本轮补齐一组：
-#       SOL_SOCKET / SO_REUSEADDR / SO_REUSEPORT / SO_KEEPALIVE / SO_BROADCAST
-#       TCP_NODELAY / IPPROTO_IP / IPPROTO_TCP / IPPROTO_UDP。
-#   - 平台差异（诚实声明）：原生腿是「零参取值段」，值是**写死的 POSIX/Linux
-#     规范字面量**，不是运行时查询——C 运行时暂无「取 socket 选项常量」的绑定
-#     （setsockopt 本身也尚未接线，见本文件头「仍不可用」）。跨平台真值以
-#     Python 腿 `stdlib/Socket.py` 为准（getattr(socket, 名, None) 动态取）。
-#   - SO_REUSEPORT 在 Windows 不存在：Python 腿取不到时返回 空(None)，
-#     绝不静默返回 0（0 会让 setsockopt 设错选项且无声）。原生腿这里仍给
-#     POSIX 字面量 15，仅用于「导出可达/导入不炸」的门面语义，不代表 Windows
-#     上真能用。
-#   - 命名澄清（LH-15 旧记录对不上名）：光明里这个模块就叫 `socket`（原生腿，
-#     本文件）/ `Socket`（Python 腿，stdlib/Socket.py 顶层路由到 lightpub）。
-#     没有 `套接字` 这个模块——照着旧记录写 `从 套接字 导入 ...` 会 ImportError。
-导出 socket AF_INET AF_INET6 SOCK_STREAM SOCK_DGRAM SOL_SOCKET SO_REUSEADDR
-导出 SO_REUSEPORT SO_KEEPALIVE SO_BROADCAST TCP_NODELAY IPPROTO_IP IPPROTO_TCP IPPROTO_UDP
+# LH-15 / T-1126：socket 选项/协议常量整组透出（运行期按编译平台 C 头文件宏取值）。
+#   - 常量零参段一律委托原生内建 socket_常量("名") → runtime_typed.c::dv_socket_const
+#     使用 AF_INET/SOL_SOCKET/SO_RCVBUF/TCP_NODELAY 等宏，Windows/POSIX 真值不再写死；
+#     某平台不存在（如 Windows 的 AF_UNIX/SO_REUSEPORT）返回 -1，门面转 空(None)，
+#     与 Python 腿 getattr(socket, 名, None) 同口径。Python 腿仍导入真 Python socket。
+#   - T-1126 补齐 AF_UNIX / SO_RCVBUF / SO_SNDBUF / socketpair，配合 socket 对象式
+#     运行时 API 让 lightharness stdlib/套接字.light 的跨腿门面可用。
+导出 socket socketpair AF_INET AF_INET6 AF_UNIX SOCK_STREAM SOCK_DGRAM SOL_SOCKET SO_REUSEADDR
+导出 SO_REUSEPORT SO_KEEPALIVE SO_BROADCAST SO_RCVBUF SO_SNDBUF TCP_NODELAY IPPROTO_IP IPPROTO_TCP IPPROTO_UDP
 导出 创建 连接 发送 recv 读取 关闭 取错误 取错误码 设置接收超时
 # R147-A（R131 漏登补登）：服务端原语落地。C 层 dv_socket_bind/listen/accept/
 # shutdown/set_nonblocking/get_peer_addr + IR declare 早已就位，缺的只是 codegen
@@ -70,47 +62,64 @@
 导出 bind listen accept set_nonblocking shutdown get_peer_addr
 
 段落 AF_INET():
-  返回 2
+  返回 socket_常量("AF_INET")
 
 段落 AF_INET6():
-  返回 10
+  返回 socket_常量("AF_INET6")
+
+段落 AF_UNIX():
+  设 值 为 socket_常量("AF_UNIX")
+  如果 值 < 0:
+    返回 空
+  返回 值
 
 段落 SOCK_STREAM():
-  返回 1
+  返回 socket_常量("SOCK_STREAM")
 
 段落 SOCK_DGRAM():
-  返回 2
+  返回 socket_常量("SOCK_DGRAM")
 
 段落 SOL_SOCKET():
-  返回 65535
+  返回 socket_常量("SOL_SOCKET")
 
 段落 SO_REUSEADDR():
-  返回 2
+  返回 socket_常量("SO_REUSEADDR")
 
-# ---- LH-15（T-0202）新增常量零参取值段（POSIX/Linux 规范字面量，见上方说明）----
 段落 SO_REUSEPORT():
-  返回 15
+  设 值 为 socket_常量("SO_REUSEPORT")
+  如果 值 < 0:
+    返回 空
+  返回 值
 
 段落 SO_KEEPALIVE():
-  返回 9
+  返回 socket_常量("SO_KEEPALIVE")
 
 段落 SO_BROADCAST():
-  返回 32
+  返回 socket_常量("SO_BROADCAST")
+
+段落 SO_RCVBUF():
+  返回 socket_常量("SO_RCVBUF")
+
+段落 SO_SNDBUF():
+  返回 socket_常量("SO_SNDBUF")
 
 段落 TCP_NODELAY():
-  返回 1
+  返回 socket_常量("TCP_NODELAY")
 
 段落 IPPROTO_IP():
-  返回 0
+  返回 socket_常量("IPPROTO_IP")
 
 段落 IPPROTO_TCP():
-  返回 6
+  返回 socket_常量("IPPROTO_TCP")
 
 段落 IPPROTO_UDP():
-  返回 17
+  返回 socket_常量("IPPROTO_UDP")
 
 段落 socket(域, 类型):
   返回 socket_create(域, 类型)
+
+段落 socketpair(域, 类型):
+  返回 socket_create_pair(域, 类型)
 
 段落 创建(域, 类型):
   返回 socket_create(域, 类型)

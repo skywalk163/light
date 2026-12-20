@@ -627,6 +627,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare i32 @dv_ge(ptr, ptr)',
             f'declare void @dv_println(ptr)',
             f'declare void @dv_print(ptr)',
+            f'declare void @dv_write_error(ptr)',
             f'declare void @dv_input(ptr)',
             f'declare void @dv_concat(ptr, ptr, ptr)',
             f'declare i64 @dv_str_len(ptr)',
@@ -1010,6 +1011,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare ptr @dv_socket_last_error()',
             f'declare i32 @dv_socket_last_error_code()',
             f'declare ptr @dv_socket_get_peer_addr(i32)',
+            f'declare i64 @dv_socket_const(ptr)',
             # T-0955：socket 对象式方法（Python socket API）与 selectors 对象式 API
             f'declare void @dv_sockobj_fileno(ptr, ptr)',
             f'declare void @dv_sockobj_settimeout(ptr, ptr, ptr)',
@@ -1025,6 +1027,11 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_sockobj_sendall(ptr, ptr, ptr)',
             f'declare void @dv_sockobj_recv(ptr, ptr, ptr)',
             f'declare void @dv_sockobj_shutdown(ptr, ptr, ptr)',
+            f'declare void @dv_sockobj_getsockopt(ptr, ptr, ptr, ptr)',
+            f'declare void @dv_sockobj_gettimeout(ptr, ptr)',
+            f'declare void @dv_sockobj_recvfrom(ptr, ptr, ptr)',
+            f'declare void @dv_sockobj_sendto(ptr, ptr, ptr, ptr)',
+            f'declare void @dv_sockobj_socketpair(ptr, ptr, ptr)',
             f'declare void @dv_selectors_register(ptr, ptr, ptr, ptr, ptr)',
             f'declare void @dv_selectors_unregister(ptr, ptr, ptr)',
             f'declare void @dv_selectors_select(ptr, ptr, ptr)',
@@ -2975,6 +2982,33 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # 两参形态（无默认值）缺失时返回 空 —— 与 Python 抛 AttributeError 不同，
         # 已在 docs/原生腿能力边界.md §5 登记。
         if name in ('getattr',):
+            # T-1126：模块属性 getattr(已导入模块, "名"[, 默认]) —— 原生腿模块只有
+            # 段落没有属性值。若第一参是已导入模块、第二参是字符串字面量，则按模块
+            # 门面解析：零参段直接调用返回值；有参段/类返回函数值/类值；找不到再回落
+            # dv_getattr_default。用于跨腿读 sys.platform / socket 常量与工厂。
+            if arg_asts is not None and len(arg_asts) >= 2:
+                _ga0 = arg_asts[0]
+                _ga1 = arg_asts[1]
+                if (isinstance(_ga0, ast.Identifier)
+                        and _ga0.name in self._imported_modules
+                        and _ga0.name not in self._local_vars
+                        and _ga0.name not in self._current_func_params
+                        and isinstance(_ga1, ast.StringLiteral)
+                        and not getattr(_ga1, 'is_bytes', False)):
+                    _gmod = _ga0.name
+                    _gmem = str(_ga1.value)
+                    if self._class_in_module(_gmem, _gmod):
+                        return self._gen_class_value(_gmem), 'dv'
+                    if self._seg_reg_key(_gmem, _gmod) in self._segments:
+                        _gparams = self._segments[self._seg_reg_key(_gmem, _gmod)] or []
+                        if len(_gparams) == 0:
+                            _gprev = self._current_module
+                            self._current_module = _gmod
+                            try:
+                                return self._gen_typed_segment_call(_gmem, [], None)
+                            finally:
+                                self._current_module = _gprev
+                        return self._gen_qualified_segment_function_value(_gmod, _gmem), 'dv'
             # 第 2 参是 `const char*` 成员名：必须先 extractvalue 出 str 指针再传，
             # 直接传 LightValue* 会让 C 侧把结构体头当字符串读（恒取不到成员）。
             if len(args) >= 2:
@@ -3155,6 +3189,14 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 slot = self._store_dv(args[0])
                 return self._load_dv(slot), 'dv'
             return self._call_dv_func('dv_null'), 'dv'
+
+        if name in ('写入错误', 'write_error'):
+            # T-1126：对齐 Python 腿 builtins.py 写入错误(文本)：写 stderr 并 flush。
+            if args:
+                for _warg in args:
+                    _wslot = self._store_dv(_warg)
+                    self.emit(f'call void @dv_write_error(ptr {_wslot})')
+            return self._create_int_dv('0'), 'dv'
 
         if name in ('输出', '打印'):
             # R147-A：多参打印。原实现只发 args[0]，args[1:] 被静默丢弃，与 src 腿
@@ -5413,6 +5455,25 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 return self._create_str_dv(addr_ptr), 'dv'
             return self._create_str_dv(self.gen_string_constant("")), 'dv'
 
+        # T-1126：socket 常量运行期真值（C 头文件宏，四平台自适配）
+        if name in ('socket_常量', 'socket_const'):
+            if args:
+                _cptr = self._extract_ptr_from_dv(args[0])
+                _cret = self.new_register()
+                self.emit(f'{_cret} = call i64 @dv_socket_const(ptr {_cptr})')
+                return self._create_int_dv(_cret), 'dv'
+            return self._create_int_dv('-1'), 'dv'
+
+        # T-1126：socketpair(域, 类型) -> (fd, fd)
+        if name in ('socket_create_pair', 'socketpair'):
+            if len(args) >= 2:
+                s0 = self._store_dv(args[0])
+                s1 = self._store_dv(args[1])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_socketpair(ptr {res}, ptr {s0}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
         # ---- T-0955：socket 对象式 API（Python socket 风格，接收者为 fd 整数）----
         # 运行时先例：LightValue* 实参由 codegen 存进临时槽后传槽指针。
         if name in ('fileno',):
@@ -5430,6 +5491,24 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 s3 = self._store_dv(args[3])
                 res = self._new_dv_slot()
                 self.emit(f'call void @dv_sockobj_setsockopt(ptr {res}, ptr {s0}, ptr {s1}, ptr {s2}, ptr {s3})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('getsockopt',):
+            if len(args) >= 3:
+                s0 = self._store_dv(args[0])
+                s1 = self._store_dv(args[1])
+                s2 = self._store_dv(args[2])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_getsockopt(ptr {res}, ptr {s0}, ptr {s1}, ptr {s2})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('gettimeout',):
+            if args:
+                s0 = self._store_dv(args[0])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_gettimeout(ptr {res}, ptr {s0})')
                 return self._load_dv(res), 'dv'
             return self._create_null_dv(), 'dv'
 
@@ -5533,6 +5612,26 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 s1 = self._store_dv(max_dv)
                 res = self._new_dv_slot()
                 self.emit(f'call void @dv_sockobj_recv(ptr {res}, ptr {s0}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('recvfrom',):
+            if args:
+                s0 = self._store_dv(args[0])
+                max_dv = args[1] if len(args) >= 2 else self._create_int_dv('4096')
+                s1 = self._store_dv(max_dv)
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_recvfrom(ptr {res}, ptr {s0}, ptr {s1})')
+                return self._load_dv(res), 'dv'
+            return self._create_null_dv(), 'dv'
+
+        if name in ('sendto',):
+            if len(args) >= 3:
+                s0 = self._store_dv(args[0])
+                s1 = self._store_dv(args[1])
+                s2 = self._store_dv(args[2])
+                res = self._new_dv_slot()
+                self.emit(f'call void @dv_sockobj_sendto(ptr {res}, ptr {s0}, ptr {s1}, ptr {s2})')
                 return self._load_dv(res), 'dv'
             return self._create_null_dv(), 'dv'
 
