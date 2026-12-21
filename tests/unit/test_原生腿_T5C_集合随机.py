@@ -248,33 +248,30 @@ def test_随机_安全类格式与边界_O0():
 
 
 def test_随机_空壳判红():
-    """恢复 decl-0 空壳：编译必须立红（原生腿不加载 .py 同名模块）。"""
-    空壳 = (
-        "# decl-0 空壳（测试判红用）\n"
-        "导出 随机整数。\n"
-    )
-    code = (
-        "从 随机 导入 随机整数\n"
-        "段落 主:\n"
-        "  输出(转文本(随机整数(1, 2)))\n"
-    )
+    """恢复 decl-0 空壳：编译必须立红（原生腿不加载 .py 同名模块）。
+
+    decl 0 空壳的判红判据要求“空壳 .light + 同名 .py 影子”同时存在：
+    原生腿据此在导入解析期抛 NativeImportError（见 llvm/compiler.py
+    _resolve_native_module / collect_modules）。随机整数 另有原生内建兜底，
+    因此只放空壳 .light 不会红；必须配 .py 影子才能验证「空壳不静默落回 .py」。
+    """
+    from llvm.compiler import NativeImportError, compile_light_typed
     with tempfile.TemporaryDirectory(prefix="_native_T5C_shadow_") as d:
         with open(os.path.join(d, "随机.light"), "w", encoding="utf-8",
                   newline="\n") as f:
-            f.write(空壳)
+            f.write("# decl-0 空壳（测试判红用）\n导出 随机整数。\n")
+        with open(os.path.join(d, "随机.py"), "w", encoding="utf-8",
+                  newline="\n") as f:
+            f.write("# 同名 Python 影子（原生腿不得加载）\n")
         src = os.path.join(d, "主.light")
         with open(src, "w", encoding="utf-8", newline="\n") as f:
-            f.write(code)
-        from llvm.compiler import compile_light_typed
-        with pytest.raises(Exception) as ei:
+            f.write(
+                "从 随机 导入 随机整数\n"
+                "段落 主:\n"
+                "  输出(转文本(随机整数(1, 2)))\n"
+            )
+        with pytest.raises(NativeImportError, match="decl 0 空壳"):
             compile_light_typed(src, os.path.join(d, "产物"), optimize_level=0)
-        msg = str(ei.value)
-        # 判红 = 编译期失败即可：空壳无函数体时表现为「未定义的段落」或
-        # LLVM IR 链接期 undefined symbol（_seg_f1 无定义），两者都说明
-        # 原生腿未回退到 .py 同名实现
-        assert ("未定义的段落" in msg or "语法错误" in msg
-                or "undefined" in msg or "Invalid" in msg), (
-            "空壳判红失败，异常信息: %r" % msg[:300])
 
 
 # =============================================================================

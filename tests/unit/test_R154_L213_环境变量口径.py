@@ -230,6 +230,63 @@ class R154_L213_os门面默认值(unittest.TestCase):
 
 # ── 三、源码级守（防回归到“只传 args[0]”） ─────────────────────────────────
 
+def _dv_getenv_body(rt):
+    """精确截取 dv_getenv 函数体（到首个 `\\n}` 为止），避免越界到 dv_str_join。"""
+    i = rt.find("char* dv_getenv(const char* name) {")
+    if i < 0:
+        return ""
+    j = rt.find("\n}", i)
+    return rt[i:j] if j > i else ""
+
+
+def _剥离Windows显式空值补偿(body):
+    """剔除受 `#ifdef _WIN32` 保护、且用 `dv_env_empty_find` 还原显式空值的分支。
+
+    Windows CRT 的 `getenv` 对“已存在但值为空串”的变量不像 POSIX 那样返回 `""`，
+    因此 `dv_getenv` 用 `dv_env_empty_find` 补偿，把“存在但为空”还原成合法空串
+    （区别于“缺失=NULL”）。这属于三态里的合法值，不是“缺 key 用空串冒充缺失”。
+    只有同时满足「在 #ifdef _WIN32 块内」「查询 dv_env_empty_find(name)」的
+    `dv_strdup("")` 才被豁免；其余任何位置出现都仍算回归。
+    """
+    lines = body.splitlines(keepends=True)
+    kept = []
+    i = 0
+    while i < len(lines):
+        if lines[i].strip() == "#ifdef _WIN32":
+            depth = 1
+            j = i + 1
+            while j < len(lines) and depth:
+                s = lines[j].strip()
+                if s.startswith("#if"):
+                    depth += 1
+                elif s == "#endif":
+                    depth -= 1
+                j += 1
+            block = "".join(lines[i:j])
+            if "dv_env_empty_find(name)" in block and 'dv_strdup("")' in block:
+                i = j
+                continue
+        kept.append(lines[i])
+        i += 1
+    return "".join(kept)
+
+
+def _缺key返NULL违规(rt):
+    """同一判据：缺 key 必须返 NULL，不得用空串冒充。
+
+    返回违规说明列表，空列表表示通过；源码级守与“反跑有牙”共用此判据。
+    """
+    body = _dv_getenv_body(rt)
+    if not body:
+        return ["runtime 找不到 dv_getenv 定义"]
+    errs = []
+    if "NULL" not in body:
+        errs.append("dv_getenv 缺 key 未用 NULL 表达缺失（L-213 回归）")
+    if 'dv_strdup("")' in _剥离Windows显式空值补偿(body):
+        errs.append('dv_getenv 仍在用空串冒充“缺失”')
+    return errs
+
+
 class R154_L213_源码级守(unittest.TestCase):
     """行为测试在两端都能过的情况下，源码级守钉死实现不能退回旧形态。
 
@@ -277,20 +334,22 @@ class R154_L213_源码级守(unittest.TestCase):
                       "缺 key 且无默认值时未把合并槽置为 null")
 
     def _getenv_body(self):
-        """精确截取 dv_getenv 函数体（到首个 `\\n}` 为止），避免越界到 dv_str_join。"""
         rt = self._runtime()
-        i = rt.find("char* dv_getenv(const char* name) {")
-        self.assertGreater(i, 0, "runtime 找不到 dv_getenv 定义")
-        j = rt.find("\n}", i)
-        self.assertGreater(j, i, "dv_getenv 函数体未闭合")
-        return rt[i:j]
+        body = _dv_getenv_body(rt)
+        self.assertTrue(body, "runtime 找不到 dv_getenv 定义")
+        return body
 
     def test_runtime_缺key返NULL(self):
-        """C 侧缺 key 必须返 NULL，不能继续用 dv_strdup("") 冒充。"""
-        body = self._getenv_body()
-        self.assertIn("NULL", body, "dv_getenv 缺 key 未用 NULL 表达缺失（L-213 回归）")
-        self.assertNotIn('dv_strdup("")', body,
-                         'dv_getenv 仍在用空串冒充“缺失”')
+        """C 侧缺 key 必须返 NULL，不能继续用 dv_strdup("") 冒充。
+
+        Windows CRT 对“显式设置的空环境变量”走 `dv_env_empty_find` 补偿分支
+        （存在但为空 ≠ 缺失），该分支受 `#ifdef _WIN32` 保护、不属于缺 key 冒充。
+        """
+        rt = self._runtime()
+        errs = _缺key返NULL违规(rt)
+        self.assertEqual(errs, [], "; ".join(errs))
+        self.assertIn("NULL", self._getenv_body(),
+                      "dv_getenv 缺 key 未用 NULL 表达缺失（L-213 回归）")
 
 
 # ── 四、反跑有牙 ─────────────────────────────────────────────────────────────
@@ -342,14 +401,14 @@ class R154_L213_反跑有牙(unittest.TestCase):
                '    const char* val = getenv(name);\n'
                '    return dv_strdup(val ? val : "");\n')
         mutated = rt[:i] + old + rt[j:]
-        mi = mutated.find("char* dv_getenv(const char* name) {")
-        mbody = mutated[mi:mutated.find("\n}", mi)]
+        mbody = _dv_getenv_body(mutated)
         # 同一判据施加在旧实现上必须失败（= 测试有牙）
         self.assertNotIn("NULL", mbody, "反跑装置失效：变异体仍含 NULL")
-        self.assertIn('dv_strdup("")', mbody,
+        self.assertIn('dv_strdup("")', _剥离Windows显式空值补偿(mbody),
                       "反跑装置没造出“空串冒充”形态")
-        self.assertNotIn('dv_strdup("")',
-                         rt[i:rt.find("\n}", i)],
+        self.assertTrue(_缺key返NULL违规(mutated),
+                        "反跑装置失效：旧实现竟被同一判据放行")
+        self.assertEqual(_缺key返NULL违规(rt), [],
                          "真实 runtime 仍在用空串冒充缺失")
 
 

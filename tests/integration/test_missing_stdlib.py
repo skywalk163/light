@@ -197,7 +197,10 @@ class TestMissingStdlibSrcInProcess(unittest.TestCase):
             '打印 是字节(1)。\n'
             '打印 是字符串("a")。'
         )
-        self.assertEqual(out.splitlines(),
+        # T-0791 起 src 腿 `打印` 按光明字面输出布尔（真/假）；兼容旧口径
+        # True/False，逐项归一化后仍严格校验每条类型谓词的结果。
+        布尔归一 = {'真': 'True', '假': 'False'}
+        self.assertEqual([布尔归一.get(行, 行) for 行 in out.splitlines()],
                          ['True', 'True', 'True', 'False', 'False', 'True'])
 
 
