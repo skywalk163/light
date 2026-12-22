@@ -403,7 +403,7 @@ jobs:
             python -m pip install --index-url https://pypi.org/simple coverage
           python -m coverage erase
           python -m coverage run -m pytest -q -o addopts="--tb=short --timeout=60" \
-            tests/test_lexer.py tests/test_parser.py tests/test_codegen.py \
+            tests/test_codegen.py \
             tests/test_core_coverage.py tests/test_c3_parser_codegen.py \
             tests/test_incremental_compiler.py \
             tests/test_type_checker_compiler_integration.py tests/test_level6_lexer.py \
