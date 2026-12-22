@@ -223,11 +223,10 @@ def test_native_socket_constants_and_runtime(ascii_tmp):
     }
     for key, val in expected.items():
         got = out.get(key)
-        assert got is not None, f"缺 {key}: {out}"
         if val is None:
-            assert got == "空", f"{key} 无平台常量应返回 空，实得 {got!r}"
+            assert got is not None and got == "空", f"{key} 无平台常量应返回 空，实得 {got!r}"
         else:
-            assert int(got) == int(val), f"{key}: 原生 {got} != Py {val} ({out})"
+            assert got is not None and int(got) == int(val), f"{key}: 原生 {got} != Py {val} ({out})"
     assert out.get("PLAT") == ("win32" if os.name == "nt" else "posix"), out
     for flag in ("REUSE_OK", "RCVBUF_OK", "SNDBUF_OK", "TO_SET", "TO_NONBLOCK", "TO_NONE", "NODELAY_OK"):
         assert out.get(flag) in ("真", "True"), f"{flag} 应为真: {out}"
