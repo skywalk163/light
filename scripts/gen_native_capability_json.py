@@ -507,6 +507,11 @@ _LINE_SNAPSHOT_FIELDS = {
 def _strip_line_snapshot(payload):
     """深拷贝并剥掉各表条目里的行号快照字段，只留语义内容。"""
     p = copy.deepcopy(payload)
+    # 元数据（生成日期/commit）与行号快照同口径：仅供人看、不参与判据。
+    # 生成发生在提交前、产物随新提交落盘，baseline_commit 必然滞后 HEAD 1 提交；
+    # 若把它当判据，任何新提交都会误红（实测：提交后必报 2 处语义漂移）。
+    p.pop('snapshot_date', None)
+    p.pop('baseline_commit', None)
     for table, fields in _LINE_SNAPSHOT_FIELDS.items():
         for e in p.get('tables', {}).get(table, {}).get('entries', []):
             for fld in fields:
