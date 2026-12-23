@@ -40,6 +40,7 @@ def test_对于在不是遍历写法要指路(源码):
     assert _介词说明 in 文案, f'没把两套介词并列写明白，实际是：{文案[:200]}'
 
 
+@pytest.mark.timeout(180)  # 需真执行产物（含 stdlib 导入），CI 覆盖统计下可能偏慢
 def test_遍历写法仍然可用():
     """指路不破坏既有正确写法。"""
     src = '设 和 为 0。\n遍历 甲 于 [1, 2, 3]：\n  和 为 和 加 甲。\n打印 和。\n'
@@ -645,6 +646,458 @@ class TestCodegenDeferAssertCoverage:
         _gen('''设 数据 为 [1, 2, 3]
 设 结果 为 数据 管道 排序
 ''')
+
+
+# =============================================================================
+# 覆盖率补测：导入语句变体（code_generator._generate_import_stmt）
+# =============================================================================
+
+class TestCodegenImportVariantCoverage:
+    """导入语句各变体：语言前缀 / 别名 / 多模块 / 从导入 / 自绑定"""
+
+    def test_python_import_plain(self):
+        _gen('导入 Python: os。')
+
+    def test_python_import_alias(self):
+        _gen('导入 Python: os 为 系统。')
+
+    def test_python_import_multi(self):
+        _gen('导入 Python: os, sys。')
+
+    def test_python_from_plain(self):
+        _gen('导入 Python: 从 数学 导入 平方根。')
+
+    def test_python_from_alias(self):
+        _gen('导入 Python: 从 数学 导入 平方根 为 开方。')
+
+    def test_c_import_plain(self):
+        _gen('导入 C: libm。')
+
+    def test_c_import_alias(self):
+        _gen('导入 C: libm 为 数学库。')
+
+    def test_c_from_plain(self):
+        _gen('导入 C: 从 libm 导入 sqrt。')
+
+    def test_c_from_alias(self):
+        _gen('导入 C: 从 libm 导入 sqrt 为 开方。')
+
+    def test_c_import_multi(self):
+        _gen('导入 C: libm, libc。')
+
+    def test_light_import_alias(self):
+        _gen('导入 数学 为 数。')
+
+    def test_light_from_alias(self):
+        _gen('从 数学 导入 平方根 为 开方。')
+
+    def test_light_import_multi(self):
+        _gen('导入 数学, 字符串处理。')
+
+    def test_light_import_xu(self):
+        _gen('导入 数学 出 平方根, 幂。')
+
+    def test_light_import_zi(self):
+        _gen('导入 数学 自 数学。')
+
+    def test_light_from_inverted(self):
+        _gen('导入 平方根 从 数学。')
+
+    def test_light_import_httpclient(self):
+        _gen('导入 HTTP客户端。')
+
+    def test_light_import_std_fs(self):
+        _gen('导入 标准文件系统。')
+
+
+# =============================================================================
+# 覆盖率补测：嵌入块 C / Go / Python-带标签（code_generator._generate_embed_block）
+# =============================================================================
+
+class TestCodegenEmbedCGoCoverage:
+    """引 C: / 引 Go: / 引 Python 带标签 嵌入块生成（只生成不执行，无需工具链）"""
+
+    def test_embed_c_block(self):
+        _gen('''引 C:
+int 加法(int a, int b) { return a + b; }
+结束引
+''')
+
+    def test_embed_go_block(self):
+        _gen('''引 Go:
+package main
+结束引
+''')
+
+    def test_embed_python_label(self):
+        _gen('''引 Python 自定义:
+x = 1
+结束引
+''')
+
+    def test_embed_moonbit_block(self):
+        _gen('''引 MoonBit:
+fn main() { print("hi") }
+结束引
+''')
+
+    def test_embed_sql_label(self):
+        _gen('''引 SQL 库甲:
+SELECT 1;
+结束引
+''')
+
+    def test_embed_regex_label(self):
+        _gen('''引 正则 名字:
+abc
+结束引
+''')
+
+    def test_embed_formula_label(self):
+        _gen('''引 公式 表达式:
+x**2
+结束引
+''')
+
+    def test_embed_pattern_label(self):
+        _gen('''引 模式 匹配器:
+abc
+结束引
+''')
+
+
+# =============================================================================
+# 覆盖率补测：语句 / 表达式边界（code_generator 未覆盖段）
+# =============================================================================
+
+class TestCodegenStmtEdgeCoverage2:
+    """导出 / 解构 / with / 索引赋值 / 抛 / 延迟 / C 风格 for / 等待 / 范围 / 推导式"""
+
+    def test_export_stmt(self):
+        _gen('导出 甲, 乙。')
+
+    def test_destructure_assign(self):
+        _gen('设 甲, 乙 为 解构 [1, 2]。')
+
+    def test_with_stmt(self):
+        _gen('''使用 资源 作为 句柄：
+  打印 句柄。
+''')
+
+    def test_with_close_stmt(self):
+        _gen('''使用后关闭 资源 作为 句柄：
+  打印 句柄。
+''')
+
+    def test_indexed_assign(self):
+        _gen('''设 表 为 [1, 2, 3]。
+表[0] 为 5。
+''')
+
+    def test_throw_stmt(self):
+        _gen('''段 主():
+  抛 错误("失败")
+主()
+''')
+
+    def test_c_for_stmt(self):
+        _gen('''循环(令 甲 = 0; 甲 < 10; 甲 = 甲 + 2) {
+  打印 甲。
+}
+''')
+
+    def test_await_call(self):
+        _gen('''异步 段落 取数据():
+  返回 "d"
+
+类 工人:
+  异步 段落 执行():
+    设 甲 为 等待 取数据()
+    返回 甲
+''')
+
+    def test_range_expr(self):
+        _gen('设 甲 为 范围 0 到 5。')
+
+    def test_list_comp(self):
+        _gen('设 甲 为 [x 之 x 在 范围 0 到 5]。')
+
+    def test_dict_comp(self):
+        _gen('设 甲 为 {x 之 x 在 范围 0 到 5}。')
+
+
+# =============================================================================
+# 覆盖率补测：类 / 方法 / 控制流 / 表达式 变体
+# =============================================================================
+
+class TestCodegenClassMethodEdgeCoverage:
+    """类定义与方法（初始化 / 静态 / 继承 / 异步 / 属性）"""
+
+    def test_class_init(self):
+        _gen('''类 点：
+  段 初始化(甲, 乙)：
+    己.甲 为 甲
+    己.乙 为 乙
+''')
+
+    def test_class_static_method(self):
+        _gen('''类 工具：
+  静态 段 加(甲, 乙)：
+    返回 甲 加 乙
+''')
+
+    def test_class_inheritance(self):
+        _gen('''类 子 继承 父：
+  段 方法()：
+    返回 1
+''')
+
+    def test_class_async_method(self):
+        _gen('''类 工：
+  异步 段 执行()：
+    返回 1
+''')
+
+    def test_class_property(self):
+        _gen('''类 工：
+  段 值()：
+    返回 1
+''')
+
+
+class TestCodegenControlFlowEdgeCoverage:
+    """控制流变体（elif / while / foreach / try-finally / try-catch）"""
+
+    def test_if_elif_else(self):
+        _gen('''设 甲 为 1。
+如果 甲 等于 1：
+  打印 1。
+否则如果 甲 等于 2：
+  打印 2。
+否则：
+  打印 3。
+''')
+
+    def test_while_loop(self):
+        _gen('''设 甲 为 0。
+当 甲 小于 3：
+  甲 为 甲 加 1。
+''')
+
+    def test_foreach_loop(self):
+        _gen('''遍历 甲 于 [1, 2, 3]：
+  打印 甲。
+''')
+
+    def test_try_finally(self):
+        _gen('''尝试：
+  打印 1。
+最终：
+  打印 2。
+''')
+
+    def test_try_catch(self):
+        _gen('''尝试：
+  打印 1。
+捕获 异常：
+  打印 2。
+''')
+
+
+class TestCodegenExprEdgeCoverage3:
+    """表达式变体（三元 / f-string / 切片 / 属性 / lambda / 解包 / 字面量）"""
+
+    def test_ternary(self):
+        _gen('设 甲 为 如果 真 那么 1 否则 2。')
+
+    def test_fstring(self):
+        _gen('设 甲 为 "值{1}"。')
+
+    def test_slice(self):
+        _gen('''设 甲 为 [1, 2, 3]。
+设 乙 为 甲[0:2]。
+''')
+
+    def test_attribute_access(self):
+        _gen('''设 甲 为 {名称: 1}。
+打印 甲.名称。
+''')
+
+    def test_lambda(self):
+        _gen('设 函数 为 (x) -> x 加 1。')
+
+    def test_unpack(self):
+        _gen('设 甲, 乙 为 [1, 2]。')
+
+    def test_none_literal(self):
+        _gen('设 甲 为 无。')
+
+    def test_bool_literal(self):
+        _gen('设 甲 为 真。')
+
+    def test_float_literal(self):
+        _gen('设 甲 为 3.14。')
+
+
+class TestCodegenMiscEdgeCoverage:
+    """输出拼接 / 泛型 / 入口调用 / 并行 / 解构 / 类型标注 / 类型别名"""
+
+    def test_output_concat(self):
+        _gen('''设 甲 为 "a"。
+设 乙 为 "b"。
+打印 甲 加 乙。
+''')
+
+    def test_output_concat_with_literal(self):
+        _gen('打印 "前缀" 加 1。')
+
+    def test_generic_class(self):
+        _gen('''类 栈[T]：
+  段 推(值)：
+    返回 值
+''')
+
+    def test_generic_paragraph(self):
+        _gen('''段落 首个[T] 接收 表：
+  返回 表[0]
+''')
+
+    def test_entry_invoked(self):
+        _gen('''段落 主()：
+  打印 1
+主()
+''')
+
+    def test_entry_not_invoked(self):
+        _gen('''段落 主()：
+  打印 1
+''')
+
+    def test_parallel_block(self):
+        _gen('''并行：
+  甲 为 1
+  乙 为 2
+''')
+
+    def test_destructure_bracket(self):
+        _gen('设 [甲, 乙] 为 [1, 2]。')
+
+    def test_destructure_multi(self):
+        _gen('设 甲, 乙, 丙 为 [1, 2, 3]。')
+
+    def test_method_self_param(self):
+        _gen('''类 工：
+  段 执行(自)：
+    返回 自
+''')
+
+    def test_type_annotation(self):
+        _gen('设 甲: 整数 为 1。')
+
+    def test_type_alias(self):
+        _gen('类型 序号 为 整数。')
+
+    def test_string_method(self):
+        _gen('''设 甲 为 "abc"。
+打印 甲.上()。
+''')
+
+
+class TestCodegenOperatorCoverage:
+    """运算符 / 字面量 / 方法调用变体"""
+
+    def test_comparison_ops(self):
+        _gen('''设 甲 为 1 小于 2。
+设 乙 为 1 大于等于 1。
+设 丙 为 1 不等于 2。
+''')
+
+    def test_logic_ops(self):
+        _gen('''设 甲 为 真 且 假。
+设 乙 为 真 或 假。
+设 丙 为 非 真。
+''')
+
+    def test_str_concat(self):
+        _gen('设 甲 为 "a" 加 "b"。')
+
+    def test_tuple_literal(self):
+        _gen('设 甲 为 (1, 2, 3)。')
+
+    def test_set_literal(self):
+        _gen('设 甲 为 集合(1, 2, 3)。')
+
+    def test_nested_list(self):
+        _gen('设 甲 为 [[1, 2], [3, 4]]。')
+
+    def test_dict_method(self):
+        _gen('''设 甲 为 {a: 1}。
+打印 甲.取值("a")。
+''')
+
+    def test_list_method(self):
+        _gen('''设 甲 为 [1, 2]。
+甲.追加(3)。
+''')
+
+    def test_string_split(self):
+        _gen('''设 甲 为 "a,b"。
+打印 甲.分割(",")。
+''')
+
+    def test_unary_minus(self):
+        _gen('设 甲 为 负 1。')
+
+    def test_not_op(self):
+        _gen('设 甲 为 非 真。')
+
+    def test_chained_call(self):
+        _gen('''设 甲 为 "abc"。
+打印 甲.上().下()。
+''')
+
+    def test_nested_call(self):
+        _gen('打印(长度([1, 2, 3]))。')
+
+    def test_negative_index(self):
+        _gen('''设 甲 为 [1, 2, 3]。
+打印 甲[负 1]。
+''')
+
+
+class TestCodegenComprehensionMultiCoverage:
+    """多重 generator 推导式（列表 / 集合 / 字典）"""
+
+    def test_list_comp_multi(self):
+        _gen('设 甲 为 [x 加 y 之 x 在 [1, 2] 之 y 在 [3, 4]]。')
+
+    def test_set_comp_multi(self):
+        _gen('设 甲 为 {x 加 y 之 x 在 [1, 2] 之 y 在 [3, 4]}。')
+
+    def test_dict_comp_multi(self):
+        _gen('设 甲 为 {x: y 之 x 在 [1] 之 y 在 [2]}。')
+
+
+class TestCodegenEntryInvocationCoverage:
+    """入口段落自动调用判定（generate(is_main=True)）"""
+
+    def _gen_main(self, src):
+        module = LightParser().parse(src)
+        py = PythonCodeGenerator().generate(module, is_main=True)
+        assert isinstance(py, str) and len(py) > 0, src
+        return py
+
+    def test_main_entry_invoked(self):
+        self._gen_main('段落 主()：\n  打印 1\n')
+
+    def test_main_entry_already_invoked(self):
+        self._gen_main('段落 主()：\n  打印 1\n主()\n')
+
+    def test_main_entry_with_arity(self):
+        self._gen_main('段落 主(甲)：\n  打印 甲\n')
+
+    def test_main_entry_async(self):
+        self._gen_main('异步 段落 主()：\n  打印 1\n')
 
 
 
