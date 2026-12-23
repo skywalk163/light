@@ -630,7 +630,8 @@ def compile_light_typed(source_path: str, output_path: str = None, verbose: bool
 
     ir_o = base_path + '.o'
     result = subprocess.run(
-        [clang, '-c', *opt_flags, *arch_flags, *debug_flags, *msvc_cflags, ll_path, '-o', ir_o],
+        [clang, '-c', *clang_ir_compat_flags(clang), *opt_flags, *arch_flags,
+         *debug_flags, *msvc_cflags, ll_path, '-o', ir_o],
         capture_output=True, text=True, encoding='utf-8', errors='replace'
     )
     if result.returncode != 0:
@@ -692,6 +693,39 @@ def compile_light_typed(source_path: str, output_path: str = None, verbose: bool
     return exe_path
 
 
+_CLANG_IR_COMPAT_CACHE = {}
+
+
+def clang_ir_compat_flags(clang_path: str):
+    """T-1243：LLVM/Apple clang < 15 解析 opaque `ptr` 类型 IR 需要的额外参数。
+
+    原生 codegen 统一发 `ptr`（opaque pointer）与 `-mllvm` 可用的类型化常量。
+    LLVM 15+ 默认开启 opaque pointer，无需参数；LLVM 14（macOS 自带 Apple
+    clang 14.0.0）必须显式传 `-mllvm -opaque-pointers`，否则报
+    `ptr type is only supported in -opaque-pointers mode`。
+
+    ⚠️ 该参数**只能**加在 `-x ir` / `.ll` 编译调用上；Apple clang 14 的 C
+    前端（runtime_typed.c）收到 `-mllvm -opaque-pointers` 会段错误（实测）。
+    """
+    if not clang_path:
+        return []
+    if clang_path in _CLANG_IR_COMPAT_CACHE:
+        return _CLANG_IR_COMPAT_CACHE[clang_path]
+    flags = []
+    try:
+        import subprocess as _sp
+        import re as _re
+        r = _sp.run([clang_path, '--version'], capture_output=True, timeout=20)
+        text = (r.stdout or b'').decode('utf-8', 'replace') + (r.stderr or b'').decode('utf-8', 'replace')
+        m = _re.search(r'(?:Apple clang version|clang version)\s+(\d+)', text)
+        if m and int(m.group(1)) < 15:
+            flags = ['-mllvm', '-opaque-pointers']
+    except Exception:
+        flags = []
+    _CLANG_IR_COMPAT_CACHE[clang_path] = flags
+    return flags
+
+
 def verify_ir_with_clang(ll_path: str, clang_path: str = None, verbose: bool = False) -> bool:
     """使用 clang 验证 LLVM IR 文件的语法和结构正确性
 
@@ -717,7 +751,8 @@ def verify_ir_with_clang(ll_path: str, clang_path: str = None, verbose: bool = F
         print("  验证 LLVM IR (clang -x ir)...")
 
     result = subprocess.run(
-        [clang_path, '-c', '-x', 'ir', ll_path, '-o', os.devnull],
+        [clang_path, '-c', '-x', 'ir', *clang_ir_compat_flags(clang_path),
+         ll_path, '-o', os.devnull],
         capture_output=True, text=True, encoding='utf-8', errors='replace'
     )
     if result.returncode != 0:
@@ -1694,7 +1729,8 @@ def compile_light_project(source_path: str, output_path: str = None, verbose: bo
 
     ir_o = base_path + '.o'
     result = subprocess.run(
-        [clang, '-c', *opt_flags, *arch_flags, *debug_flags, *msvc_cflags, ll_path, '-o', ir_o],
+        [clang, '-c', *clang_ir_compat_flags(clang), *opt_flags, *arch_flags,
+         *debug_flags, *msvc_cflags, ll_path, '-o', ir_o],
         capture_output=True, text=True, encoding='utf-8', errors='replace'
     )
     if result.returncode != 0:
