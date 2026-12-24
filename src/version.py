@@ -6,17 +6,17 @@
 """
 
 # 版本号
-__version__ = "0.4.4"
-VERSION = "0.4.4"
+__version__ = "0.4.5"
+VERSION = "0.4.5"
 VERSION_MAJOR = 0
 VERSION_MINOR = 4
-VERSION_PATCH = 4
+VERSION_PATCH = 5
 
 # 版本名称
-VERSION_NAME = "v0.4.4 Agent 友善版收口"
+VERSION_NAME = "v0.4.5 REPL 修复版"
 
 # 发布日期
-RELEASE_DATE = "2026-12-01"
+RELEASE_DATE = "2026-12-25"
 
 # 版本阶段: dev / alpha / beta / rc / stable
 RELEASE_STAGE = "stable"

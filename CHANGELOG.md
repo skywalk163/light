@@ -11,6 +11,38 @@
 > 也不代表 `v0.4.x` 之后的版本。**以后新 tag 一律用 `v0.4.x`。**
 > 历史 tag 仍保留可回溯；看到 `v7.0.0` 不必当成比 `v0.4.x` 更新。
 
+## [0.4.5] — 2026-12-25 — REPL 修复版：`light repl` 启动崩溃、banner 版本号接入唯一真源
+
+> 主题：0.4.4 发版后用户 `pip install guangming` 即撞上的阻断问题——
+> `python -m light repl` 100% 抛 `AttributeError: 'LightREPL' object has no attribute '_debug_engine'`。
+> 本版是纯修复补丁，无语法 / 标准库 / CLI 参数变更。
+
+### 修复
+
+- **`light repl` 启动必崩**（用户实测 0.4.4，`python -m light --version` 正常、`repl` 直接 traceback）：
+  `LightREPL.__init__` 在给 `self._debug_engine` 赋值**之前**就把它作为 `debug_engine` 实参传给
+  `CommandHandler`（`src/repl/core.py` 原第 60 行读、第 66 行才写），构造期即抛 `AttributeError`。
+  该顺序自 v6.0 整合（2026-08-12，`fe423b2963`）起就在，而 `tests/` 里**没有一条用例构造过
+  `LightREPL`**，所以 CI 与发版门禁都没拦住。修法：调试引擎提前到 `CommandHandler` 之前初始化，
+  保证命令处理器与 REPL 共享同一实例。
+- **REPL banner 版本号硬编码 `1.0.0`**：改为从唯一真源 `src/version.py` 读取（导不到时显示占位符，
+  不再写死一个会过期的号），并按显示宽度重排边框——原先有 3 行内容比边框宽 1 列。
+
+### 新增门禁
+
+- `tests/test_repl_core.py`（5 条）：构造不抛 `AttributeError`、`CommandHandler` 与 REPL 共享同一
+  `DebugEngine`、`:debug on` 接入执行器、单行执行通路、banner 版本等于 `src/version.py` 且不含
+  写死的 `1.0.0`。此前该目录只有 `CommandHandler` / `Executor` 的单元用例，`LightREPL` 本身零覆盖。
+
+### 升级说明
+
+- 已装 0.4.4 的用户：`pip install -U guangming` 即可。
+- 无法升级时可直接改 `site-packages/src/repl/core.py`：把 `self._debug_engine = DebugEngine()`
+  移到 `self.command_handler = CommandHandler(` 之前，删掉原位置那一行。
+- 版本号同步面（`tests/unit/test_version_single_source.py` 已覆盖）：`pyproject.toml` /
+  `src/version.py` / `cli/light.py` 与 `cli/light_unified.py` 的 ImportError 兜底串 /
+  `README.md` / `STATUS.md` / 三个安装脚本（Windows `.iss`、macOS `.pkg`、Linux `.deb`）/ 本文件。
+
 ## [0.4.4] — 2026-12-01 — Agent 友善版收口：六卡合入、真实模型复跑补齐、CLI 文档纠偏
 
 > 主题：把 0.4.3 之后 Hive 批次 **T-0583～T-0588** 的合入结果收口成可发布状态，
