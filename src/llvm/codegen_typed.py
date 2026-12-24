@@ -63,6 +63,14 @@ _DEBUG_METADATA_KINDS = {
 class TypedLLVMCodeGen(LLVMCodeGen):
     """类型版 LLVM 代码生成器"""
 
+    def new_register(self):
+        """T-1242：未命名临时值从 %0 起连续编号（LLVM 文本 IR 规范要求首编号为 %0；
+        LLVM 15+ 解析器较宽容，Apple clang 14 / LLVM 14 直接报
+        `instruction expected to be numbered '%0'`）。"""
+        reg = f'%{self._reg_counter}'
+        self._reg_counter += 1
+        return reg
+
     def __init__(self, target_platform: str = None, target_arch: str = None, debug: bool = False):
         super().__init__()
         # T-1279：词法上活跃的 try/with 帧栈（每项 = 进入该帧时的循环嵌套深度）。
@@ -633,6 +641,9 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_print(ptr)',
             f'declare void @dv_write_error(ptr)',
             f'declare void @dv_input(ptr)',
+            f'declare ptr @llvm.stacksave()',
+            f'declare void @llvm.stackrestore(ptr)',
+            f'declare void @dv_read_n_bytes(ptr, i64)',
             f'declare void @dv_concat(ptr, ptr, ptr)',
             f'declare i64 @dv_str_len(ptr)',
             f'declare void @dv_str_get(ptr, ptr, i64)',
@@ -2748,9 +2759,15 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 _callee_cls = self._gen_class_value(_cls_target)
                 return self._gen_function_value_call(_callee_cls, args, arg_asts, expr)
 
+        # T-1242：局部变量/形参/全局遮蔽同名内建（对齐转译腿 _shadows_builtin）。
+        # light 源码里 `段落 解析节文本(文本, 组装上下文): 返回 文本(组装上下文)`
+        # 的形参就叫 `文本`；若先走内建 `文本`(=str) 分支会把可调用形参当 str 转换。
+        _is_var_callee = (func_name in self._local_vars
+                          or func_name in self._current_func_params
+                          or func_name in self._globals)
         # 内置函数（arg_asts：与 args 对齐的参数 AST，供类型推断快路径用；
         # kwargs 重排后为 None）
-        builtin = self._gen_typed_builtin(func_name, args, arg_asts)
+        builtin = None if _is_var_callee else self._gen_typed_builtin(func_name, args, arg_asts)
         if builtin is not None:
             # 函数式变异调用写回：`列表弹出(己.数据)` / `列表插入(己.数据, 0, x)` 这类
             # 独立语句调用 mutating builtin（返回新列表），须把新列表写回
@@ -2804,9 +2821,6 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # （lightharness src/工具_bash.light 的 `设 会话沙箱读取器 为 空` → 赋段值 →
         # `会话沙箱读取器(会话id)`）。此前只认 _local_vars/_current_func_params，
         # 全局名被当段落名去查注册表 → 报「未定义的段落：会话沙箱读取器」。
-        _is_var_callee = (func_name in self._local_vars
-                          or func_name in self._current_func_params
-                          or func_name in self._globals)
         # T-0956：调用目标本身是计算型调用（链式 `f()()` / `codecs.getincrementaldecoder("utf-8")()`）
         # 或索引取值 → 先求值 callee（返回函数值/类值），再走可调用值分派。
         if (_is_var_callee or isinstance(expr.name, ast.IndexAccess)
@@ -3237,6 +3251,26 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 self.emit(f'call void @dv_input(ptr {slot})')
                 reg = self._load_dv(slot)
                 return reg, 'dv'
+
+        # T-1242：写入输出(文本) / write_output(text) —— 向 stdout 写文本并 flush，不加换行
+        # （对齐 stdlib/builtins.py 写入输出：sys.stdout.write + flush）。
+        if name in ('写入输出', 'write_output'):
+            if args:
+                slot = self._store_dv(args[0])
+                self.emit(f'call void @dv_print(ptr {slot})')
+            return self._create_int_dv('0'), 'dv'
+
+        # T-1242：读取N字节(n) / read_n_bytes(n) —— 从 stdin 最多读 n 个字节，EOF 截断返回
+        # （对齐 stdlib/builtins.py 读取N字节：sys.stdin.read(n)）。
+        if name in ('读取N字节', '读取n字节', 'read_n_bytes'):
+            if args:
+                a0 = self._deref_value(args[0])
+                n_i64 = self.new_register()
+                self.emit(f'{n_i64} = extractvalue {LIGHTVALUE_STRUCT} {a0}, 1')
+                res_slot = self._new_dv_slot()
+                self.emit(f'call void @dv_read_n_bytes(ptr {res_slot}, i64 {n_i64})')
+                return self._load_dv(res_slot), 'dv'
+            return self._create_str_dv(self.gen_string_constant("")), 'dv'
 
         if name in ('时间戳', '时间', '_dv_timestamp'):
             dbl = self.new_register()
@@ -9009,7 +9043,12 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                     updated_dv = self._load_dv(obj_slot)
                     self.set_var(owner_name, updated_dv)
                     return
-        self.alloca_local(stmt.name)
+        # T-1242：带 `全局` 声明的名字按全局槽存取，不分配局部 alloca；
+        # 否则 alloca_local 会消耗一个临时编号但不发射指令（_pending_allocas
+        # 永不 flush），造成 LLVM 文本 IR 编号断档（LLVM 14 报
+        # `instruction expected to be numbered`）。
+        if stmt.name not in self._globals:
+            self.alloca_local(stmt.name)
         if stmt.value:
             dv_val, _ = self._gen_expression(stmt.value)
             # R125-A2：`设 c 为 新建 X()` 记录类实例来源（其它赋值自动清除）

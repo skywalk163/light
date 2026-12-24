@@ -146,6 +146,7 @@ _名字 = r"[^\s《》，,。：:（()]+"
 _RE_行内注释 = re.compile(r"#.*$")
 _RE_导入 = re.compile(r"(?<![%s])导入(?![%s])" % (_IDENT_CH, _IDENT_CH))
 _RE_从 = re.compile(r"(?<![%s])从(?![%s])" % (_IDENT_CH, _IDENT_CH))
+_RE_自 = re.compile(r"(?<![%s])自(?![%s])" % (_IDENT_CH, _IDENT_CH))
 _RE_语言前缀 = re.compile(r"^(Python|C)\s*[：:]")
 
 
@@ -185,6 +186,16 @@ def 取模块名位置(s):
     if m2:
         m3 = re.match(r"\s*《?\s*(%s)" % _名字, tail[m2.end():])
         return [m3.group(1)] if m3 else []
+
+    # 形态：模块绑定 `导 <别名> 自 <模块名>`——模块名在 `自` 之后
+    # （`自` 与 `从` 同义，见 parser_stmt 的 _parse_import_stmt）。只取模块名位置：
+    # `导 H 自 客户端` → 客户端。此前返回别名 H，使 T-0857 标杆包示例的
+    # `H.GET(...)` / `J.解析(...)` 被当成 Python 直调（真模块其实是同目录 / stdlib
+    # 里的光明模块，本该按「误伤排除」放行）。
+    m2z = _RE_自.search(tail)
+    if m2z:
+        m3z = re.match(r"\s*《?\s*(%s)" % _名字, tail[m2z.end():])
+        return [m3z.group(1)] if m3z else []
 
     # 形态：直接导入，逗号分隔多模块，每条取第一个名字（丢掉 `为 别名`）
     出 = []

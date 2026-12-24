@@ -363,6 +363,60 @@ class 响应:
         return self.是否成功
 
 
+# ===== 响应访问器（与 stdlib/网络请求.light 的导出面对齐）=====
+# 注意：.light 的响应是字典风格（`响应["状态码"]`），.py 的请求函数返回
+# HTTP响应/响应 类实例。这里统一做鸭子取值，两种形态都兼容，避免生成产物
+# `from stdlib.网络请求 import 响应文本, ...` 在 Python 腿上 ImportError。
+def _响应字段(响应, 字段, 默认=''):
+    """兼容字典风格（.light 原生路径）与类风格（.py urllib 路径）的响应取值。"""
+    if isinstance(响应, dict):
+        return 响应.get(字段, 默认)
+    return getattr(响应, 字段, 默认)
+
+
+def 响应状态码(响应) -> int:
+    """获取响应状态码（兼容 .light 字典响应与 .py 类响应）。"""
+    val = _响应字段(响应, '状态码', 0)
+    if isinstance(val, str):
+        try:
+            return int(val)
+        except ValueError:
+            return 0
+    return val
+
+
+def 响应文本(响应) -> str:
+    """获取响应文本内容（兼容 .light 字典响应与 .py 类响应）。"""
+    if isinstance(响应, dict):
+        val = 响应.get('内容', '')
+        if isinstance(val, bytes):
+            return val.decode('utf-8', errors='replace')
+        return str(val)
+    txt = getattr(响应, '文本', None)
+    if callable(txt):
+        return txt()
+    if isinstance(txt, str):
+        return txt
+    val = getattr(响应, '内容', '')
+    if isinstance(val, bytes):
+        return val.decode('utf-8', errors='replace')
+    return str(val)
+
+
+def 响应成功(响应) -> bool:
+    """检查响应是否成功（状态码 200-299）。"""
+    码 = 响应状态码(响应)
+    return 200 <= 码 < 300
+
+
+def 获取响应头(响应, 名: str) -> str:
+    """获取响应头值（兼容 .light 字典响应与 .py 类响应）。"""
+    头部 = _响应字段(响应, '头部', {})
+    if isinstance(头部, dict):
+        return 头部.get(名, '')
+    return ''
+
+
 # ===== URL 工具函数 =====
 def 编码URL(文本: str) -> str:
     """URL 编码"""
