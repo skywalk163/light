@@ -9,6 +9,7 @@
 
 import sys
 import os
+import unicodedata
 from typing import List, Optional, Dict, Any
 
 # 添加路径
@@ -24,6 +25,26 @@ from .completer import LightCompleter
 from .enhanced import EnhancedREPL, HAS_PROMPT_TOOLKIT
 from errors import LightError, LightErrorFormatter, format_source_context, format_error_with_context
 from debug_engine import DebugEngine
+
+try:  # 版本号唯一真源是 src/version.py，banner 不再写死字面量
+    from version import VERSION as _LIGHT_VERSION
+except ImportError:  # 极端裁剪环境下 version.py 不可见：宁可显示占位符，也不写死一个会过期的号
+    _LIGHT_VERSION = '未知'
+
+
+# banner 边框：'╔' + 46 个 '═' + '╗' = 48 显示列
+_BANNER_INNER_WIDTH = 46
+
+
+def _display_width(text: str) -> int:
+    """显示宽度：全角/CJK 字符占 2 列，其余占 1 列"""
+    return sum(2 if unicodedata.east_asian_width(c) in ('W', 'F') else 1 for c in text)
+
+
+def _banner_row(text: str, left: int = 2) -> str:
+    """把一行文字装进 banner 的 ║…║ 之间，按显示宽度补空格保证右边框对齐"""
+    pad = _BANNER_INNER_WIDTH - left - _display_width(text)
+    return '║' + ' ' * left + text + ' ' * max(pad, 0) + '║'
 
 
 # =============================================================================
@@ -54,6 +75,10 @@ class LightREPL:
         self.completer = LightCompleter(
             env=self.executor.env.variables if self.executor.env else {}
         )
+        # 调试引擎必须先于 CommandHandler 就绪：后者要共享同一实例，
+        # 原顺序下 self._debug_engine 尚未赋值 → AttributeError: 'LightREPL'
+        # object has no attribute '_debug_engine'（v0.4.4 起 `python -m light repl` 必崩）
+        self._debug_engine = DebugEngine()
         self.command_handler = CommandHandler(
             env=self.executor.env.variables if self.executor.env else {},
             executor=self.executor,
@@ -63,7 +88,6 @@ class LightREPL:
         self.history: List[str] = []
         self._history_index = -1  # 历史导航索引
         self.debug_mode = False
-        self._debug_engine = DebugEngine()
         self.enhanced = enhanced
 
         # 尝试加载增强模式
@@ -269,20 +293,20 @@ class LightREPL:
     # ------------------------------------------------------------------
 
     def print_banner(self):
-        """打印欢迎信息"""
-        print("""
-╔══════════════════════════════════════════════╗
-║           光明 (LightLang) REPL              ║
-║           版本: 1.0.0                        ║
-║                                              ║
-║  输入光明代码，按 Enter 执行                  ║
-║  输入 :help 获取帮助                         ║
-║  输入 :exit 或按 Ctrl+D 退出                 ║
-║                                              ║
-║  支持: 多行输入 / 代码补全 / 语法高亮         ║
-║        调试模式 / 断点 / 变量监视             ║
-╚══════════════════════════════════════════════╝
-""")
+        """打印欢迎信息（版本号取自 src/version.py，不再写死 1.0.0）"""
+        print('\n' + '\n'.join([
+            '╔' + '═' * _BANNER_INNER_WIDTH + '╗',
+            _banner_row('光明 (LightLang) REPL', left=11),
+            _banner_row(f'版本: {_LIGHT_VERSION}', left=11),
+            _banner_row('', left=0),
+            _banner_row('输入光明代码，按 Enter 执行'),
+            _banner_row('输入 :help 获取帮助'),
+            _banner_row('输入 :exit 或按 Ctrl+D 退出'),
+            _banner_row('', left=0),
+            _banner_row('支持: 多行输入 / 代码补全 / 语法高亮'),
+            _banner_row('调试模式 / 断点 / 变量监视', left=8),
+            '╚' + '═' * _BANNER_INNER_WIDTH + '╝',
+        ]))
 
     def read_input(self, prompt: str) -> Optional[str]:
         """读取用户输入（支持历史导航）"""
