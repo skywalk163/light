@@ -65,6 +65,10 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
     def __init__(self, target_platform: str = None, target_arch: str = None, debug: bool = False):
         super().__init__()
+        # T-1279：词法上活跃的 try/with 帧栈（每项 = 进入该帧时的循环嵌套深度）。
+        # 供 `返回` / `跳出` / `继续` 等控制流出口在跳出 try 块时逐层 dv_try_pop，
+        # 保持运行时 __dv_try_level 与词法帧配对（防泄漏累积到 MAX_TRY_DEPTH）。
+        self._try_frames = []
         self._dv_struct_slots = {}  # 栈上分配的结构体槽位
         self._classes = {}  # 类定义收集：class_name -> ClassDefinition
         # T-0956：类名 → 所属模块名（多模块编译时由 _collecting_module 记录），
@@ -6979,6 +6983,24 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         
         return self._load_dv(result_slot), 'dv'
 
+    def _emit_active_try_pops(self, count: int) -> None:
+        """T-1279：在控制流出口前把被跨出的 try/with 帧逐层 dv_try_pop。"""
+        for _ in range(count):
+            self.emit('call void @dv_try_pop()')
+
+    def _active_try_count(self) -> int:
+        """当前词法上活跃（已 dv_try_push 未配对 dv_try_pop）的 try/with 帧数。"""
+        return len(getattr(self, '_try_frames', ()))
+
+    def _loop_exit_try_count(self) -> int:
+        """跳出/继续最内层循环时，需要跨出的 try/with 帧数。
+
+        帧里记录的是进入该帧时的循环嵌套深度；只有位于本层循环（及更内层）
+        的帧才会被 break/continue 跨出。循环外的 try（深度更小）保持不动。
+        """
+        loop_depth = len(self._loop_break_labels)
+        return sum(1 for d in getattr(self, '_try_frames', ()) if d >= loop_depth)
+
     def _gen_typed_try(self, stmt):
         """生成 try-catch 语句 - 使用内联 setjmp 避免栈帧失效问题"""
         # 获取 catch 子句列表（优先使用 catch_clauses，向后兼容 catch_body）
@@ -7027,6 +7049,15 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # 获取 jmp_buf 指针
         jmp_buf_ptr = self.new_register()
         self.emit(f'{jmp_buf_ptr} = call ptr @dv_try_push()')
+        # T-1279：dv_try_push() 达 MAX_TRY_DEPTH 时返回 NULL，直接 setjmp(NULL)
+        # 会解引用空指针 → SIGSEGV。判空后跳可诊断的溢出出口（写 stderr 诊断后
+        # 安全终止），不生成 setjmp(NULL)。
+        try_overflow_lab = self.new_label('try_overflow')
+        try_enter_lab = self.new_label('try_enter')
+        try_buf_null = self.new_register()
+        self.emit(f'{try_buf_null} = icmp eq ptr {jmp_buf_ptr}, null')
+        self.emit(f'br i1 {try_buf_null}, label %{try_overflow_lab}, label %{try_enter_lab}')
+        self.emit(f'{try_enter_lab}:')
 
         # 内联调用 setjmp（平台相关）
         if self.is_windows:
@@ -7050,10 +7081,13 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         _prev_catch = getattr(self, '_coro_active_catch_label', None)
         if has_catch and self._in_coroutine:
             self._coro_active_catch_label = dispatch_catch_lab
+        # T-1279：登记本 try 帧；try 体内的 return/break/continue 出口据此弹栈。
+        self._try_frames.append(len(self._loop_break_labels))
         try:
             for s in stmt.try_body:
                 self._gen_statement(s)
         finally:
+            self._try_frames.pop()
             self._coro_active_catch_label = _prev_catch
         if not self._ends_with_terminator(stmt.try_body):
             self.emit(f'call void @dv_try_pop()')
@@ -7180,6 +7214,18 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                     self.emit(f'call void @dv_throw_exception(ptr {exc_slot})')
                     self.emit(f'br label %{end_lab}')
 
+        # T-1279：溢出保护出口——入口判空跳入，绝不执行 setjmp(NULL)。
+        # 用既有运行时符号（dv_str/dv_write_error/dv_exit，不新增符号以保持能力清单一致）
+        # 写 stderr 诊断后安全退出（exit 1），不再以空指针解引用 SIGSEGV 收场。
+        self.emit(f'{try_overflow_lab}:')
+        _ovf_msg = self.gen_string_constant(
+            '[light] 运行时错误: try 嵌套深度超过上限 MAX_TRY_DEPTH=16，已安全终止\n')
+        _ovf_slot = self._new_dv_slot()
+        self.emit(f'call void @dv_str(ptr {_ovf_slot}, ptr {_ovf_msg})')
+        self.emit(f'call void @dv_write_error(ptr {_ovf_slot})')
+        self.emit('call void @dv_exit(i32 1)')
+        self.emit('unreachable')
+
         self.emit(f'{end_lab}:')
 
     def _gen_typed_throw(self, stmt):
@@ -7273,6 +7319,13 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # setjmp try 包裹（与 _gen_typed_try 同构，仅没有 catch 变量）
         jmp_buf_ptr = self.new_register()
         self.emit(f'{jmp_buf_ptr} = call ptr @dv_try_push()')
+        # T-1279：与 _gen_typed_try 同口径的判空——不得 setjmp(NULL)
+        with_overflow_lab = self.new_label('with_overflow')
+        with_enter_lab = self.new_label('with_enter')
+        with_buf_null = self.new_register()
+        self.emit(f'{with_buf_null} = icmp eq ptr {jmp_buf_ptr}, null')
+        self.emit(f'br i1 {with_buf_null}, label %{with_overflow_lab}, label %{with_enter_lab}')
+        self.emit(f'{with_enter_lab}:')
         if self.is_windows:
             frame_addr = self.new_register()
             setjmp_result = self.new_register()
@@ -7287,8 +7340,13 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
         # ---- try 体 ----
         self.emit(f'{try_lab}:')
-        for s in stmt.body:
-            self._gen_statement(s)
+        # T-1279：with 也走 dv_try_push/dv_try_pop，登记帧供体内的 return/break/continue 弹栈
+        self._try_frames.append(len(self._loop_break_labels))
+        try:
+            for s in stmt.body:
+                self._gen_statement(s)
+        finally:
+            self._try_frames.pop()
         if not self._ends_with_terminator(stmt.body):
             # 正常离开：调 __exit__ 然后 dv_try_pop
             self._emit_with_exit(ctx_dv)
@@ -7304,6 +7362,16 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         self.emit(f'call void @dv_get_current_exception(ptr {exc_slot})')
         self.emit(f'call void @dv_throw_exception(ptr {exc_slot})')
         self.emit(f'br label %{end_lab}')
+
+        # T-1279：溢出保护出口——入口判空跳入，绝不执行 setjmp(NULL)
+        self.emit(f'{with_overflow_lab}:')
+        _ovf_msg = self.gen_string_constant(
+            '[light] 运行时错误: try 嵌套深度超过上限 MAX_TRY_DEPTH=16，已安全终止\n')
+        _ovf_slot = self._new_dv_slot()
+        self.emit(f'call void @dv_str(ptr {_ovf_slot}, ptr {_ovf_msg})')
+        self.emit(f'call void @dv_write_error(ptr {_ovf_slot})')
+        self.emit('call void @dv_exit(i32 1)')
+        self.emit('unreachable')
 
         self.emit(f'{end_lab}:')
 
@@ -8424,9 +8492,9 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         elif isinstance(stmt, ast.ReturnStatement):
             self._gen_typed_return(stmt)
         elif isinstance(stmt, ast.BreakStatement):
-            super()._gen_break(stmt)
+            self._gen_typed_break(stmt)
         elif isinstance(stmt, ast.ContinueStatement):
-            super()._gen_continue(stmt)
+            self._gen_typed_continue(stmt)
         elif isinstance(stmt, ast.PrintStatement):
             self._gen_typed_print(stmt)
         elif isinstance(stmt, ast.TryStatement):
@@ -9564,6 +9632,18 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             return
         self.emit(f'call void @dv_gen_self_writeback(ptr %gen, ptr {slot})')
 
+    def _gen_typed_break(self, stmt):
+        """T-1279：跳出最内层循环前，把该循环体内活跃的 try/with 帧弹净。"""
+        if self._loop_break_labels:
+            self._emit_active_try_pops(self._loop_exit_try_count())
+            self.emit(f'br label %{self._loop_break_labels[-1]}')
+
+    def _gen_typed_continue(self, stmt):
+        """T-1279：继续最内层循环前，把该循环体内活跃的 try/with 帧弹净。"""
+        if self._loop_continue_labels:
+            self._emit_active_try_pops(self._loop_exit_try_count())
+            self.emit(f'br label %{self._loop_continue_labels[-1]}')
+
     def _gen_typed_return(self, stmt: ast.ReturnStatement):
         if self._gen_entry_insert_idx is not None:
             # R10-11b：生成器里的 `返回` 语义是「结束生成」（等价 StopIteration），
@@ -9571,6 +9651,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             # 就是 IR 未定义值。返回值本批丢弃（与 `生成` 序列不冲突）。
             self._emit_gen_self_writeback()   # T-0954：实例生成器方法先写回 己
             self.emit('call void @dv_gen_finish(ptr %gen)')
+            # T-1279：退出生成器前弹掉当前活跃的 try/with 帧（防 __dv_try_level 泄漏累积）
+            self._emit_active_try_pops(self._active_try_count())
             self.emit('ret void')
             return
         if self._in_coroutine:
@@ -9592,6 +9674,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             state_ptr = self.new_register()
             self.emit(f'{state_ptr} = getelementptr inbounds i8, ptr %coro, i32 0')
             self.emit(f'store i32 3, ptr {state_ptr}')
+            # T-1279：协程完成出口也须弹净活跃 try/with 帧
+            self._emit_active_try_pops(self._active_try_count())
             self.emit(f'ret void')
         elif self._method_result_ptr is not None:
             self._emit_return_with_self_writeback(self._method_result_ptr, stmt.value)
@@ -9609,12 +9693,15 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                     self.emit(f'call void @dv_ret_finalize(ptr {ret_slot})')
                     dv_val = self._load_dv(ret_slot)
                 self._emit_epilogue_release()
+                # T-1279：返回前把当前活跃的 try/with 帧全部弹净（try 内 `返回` 不再泄漏）
+                self._emit_active_try_pops(self._active_try_count())
                 self.emit('call void @dv_stack_pop()')
                 self.emit(f'ret {LIGHTVALUE_STRUCT} {dv_val}')
             else:
                 self._emit_self_writeback()
                 null_dv = self._call_dv_func('dv_null')
                 self._emit_epilogue_release()
+                self._emit_active_try_pops(self._active_try_count())
                 self.emit('call void @dv_stack_pop()')
                 self.emit(f'ret {LIGHTVALUE_STRUCT} {null_dv}')
 
@@ -9643,6 +9730,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # R161-B（L-217，V2 epilogue）：释放本帧具名槽持有的私有 OWNED 字符串。
         # 必须在 dv_ret_finalize 之后（返回值已是调用方私有副本）。
         self._emit_epilogue_release()
+        # T-1279：返回前把当前活跃的 try/with 帧全部弹净（try 内 `返回` 不再泄漏）
+        self._emit_active_try_pops(self._active_try_count())
         self.emit('call void @dv_stack_pop()')
         self.emit('ret void')
 
