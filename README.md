@@ -11,7 +11,7 @@
 > 已知问题台账见 [docs/known-issues/](docs/known-issues/)。
 
 [![CI 门禁(本地生成 · 2026-10-11 静态快照 · 非实时)](docs/ci_badge.svg)](https://github.com/skywalk163/light/actions/workflows/ci.yml)
-[![版本](https://img.shields.io/badge/v0.4.5-五层语法架构-blue)](#v40-五层语法架构)
+[![版本](https://img.shields.io/badge/v0.4.6-五层语法架构-blue)](#v40-五层语法架构)
 [![L1 课程](https://img.shields.io/badge/L1-白话体·青少年入门-green)](#v40-课程体系)
 [![L2 工程](https://img.shields.io/badge/L2-文言体·商用工程-orange)](#v40-课程体系)
 [![L3 领域](https://img.shields.io/badge/L3-SQL·正则·数学-8A2BE2)](#e阶段l3-原生语法--l4-沙箱隔离已完成)
@@ -66,7 +66,7 @@
 - 🔧 **丰富标准库**：**121 个 .light 模块**（顶层口径），覆盖数学/统计/字符串/列表/集合/数据结构/文件系统/日期时间/农历/编码( Base64/JSON/XML/CSV)/哈希(MD5/SHA1-512/HMAC)/加密/网络(HTTPS/HTTP服务端/SSE/流式)/大模型客户端/Agent循环/系统/进程/线程/并发/事件总线/测试/断言/缓存/进度条/日志/配置/参数解析/模板/中文处理(分词/拼音/数字转换/NLP)/身份证/手机号校验/uuid/正则/FFI/图像处理等。原生腿能力 **1161 项**（builtin 741 + runtime 420），详见 [docs/stdlib.md](docs/stdlib.md) 模块速查表
 - 🔗 **C FFI 绑定**：支持调用 C 动态库，枚举/联合体/变长参数/回调/位域/函数指针
 - 🏗️ **v4.0 五层语法**：L0 核心字（30）稳定不变，L1 白话体（青少年）+ L2 文言体（商用）双轨，L3 领域嵌入（SQL/正则/数学），L4 外语引用（Python/C/Go/MoonBit），零破坏兼容 v3.3
-- 📊 **当前状态（2026-12-25）**：**v0.4.5 REPL 修复版已发布**（全仓版本号统一到 0.4.5 家族，单一真源 `pyproject.toml` + `src/version.py`）。0.4.5 是纯修复补丁：修掉 0.4.4 里 `python -m light repl` **必崩**的 `AttributeError: 'LightREPL' object has no attribute '_debug_engine'`（`LightREPL.__init__` 把调试引擎先使用后赋值，自 v6.0 整合起潜伏、`tests/` 里没有一条用例构造过 `LightREPL` 所以 CI 未拦住），并把 REPL banner 硬编码的 `1.0.0` 改为读 `src/version.py`；新增 `tests/test_repl_core.py` 5 条回归门禁。详见 [CHANGELOG.md](CHANGELOG.md)
+- 📊 **当前状态（2026-12-25）**：**v0.4.6 模块入口补全版已发布**（全仓版本号统一到 0.4.6 家族，单一真源 `pyproject.toml` + `src/version.py`）。0.4.6 在 0.4.5 修复 `light repl` 构造期崩溃（`AttributeError: 'LightREPL' object has no attribute '_debug_engine'`）的基础上，新增顶层 `light` 包（`light/__init__.py` + `light/__main__.py`）并纳入 wheel，`python -m light repl` / `python -m light --version` 与 `light` 控制台脚本等价可用；新增 `tests/unit/test_module_entry.py` 门禁。详见 [CHANGELOG.md](CHANGELOG.md)
 
 ---
 
@@ -227,7 +227,7 @@ pip install guangming
 
 ```bash
 light --version
-# 输出：光明编译器 v0.4.5
+# 输出：光明编译器 v0.4.6
 ```
 
 ### 第 3 步：运行你的第一个程序

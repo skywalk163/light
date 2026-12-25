@@ -6,14 +6,14 @@
 """
 
 # 版本号
-__version__ = "0.4.5"
-VERSION = "0.4.5"
+__version__ = "0.4.6"
+VERSION = "0.4.6"
 VERSION_MAJOR = 0
 VERSION_MINOR = 4
-VERSION_PATCH = 5
+VERSION_PATCH = 6
 
 # 版本名称
-VERSION_NAME = "v0.4.5 REPL 修复版"
+VERSION_NAME = "v0.4.6 python -m light 入口补全版"
 
 # 发布日期
 RELEASE_DATE = "2026-12-25"

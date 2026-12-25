@@ -11,6 +11,27 @@
 > 也不代表 `v0.4.x` 之后的版本。**以后新 tag 一律用 `v0.4.x`。**
 > 历史 tag 仍保留可回溯；看到 `v7.0.0` 不必当成比 `v0.4.x` 更新。
 
+## [0.4.6] — 2026-12-25 — 模块入口补全版：`python -m light repl` / `python -m light --version` 真正可用
+
+> 主题：0.4.5 修好了 `light repl` 的启动崩溃，但发行包只提供控制台脚本 `light`，
+> 没有顶层 `light` 包，文档与验收里写的 `python -m light repl` 实测报
+> `No module named light.__main__` / `No module named light`。
+> 本版补齐 `python -m light` 模块入口，与 `light` 脚本共用 `cli.light:main`。
+
+### 修复
+
+- **新增顶层 `light` 包**：`light/__init__.py` 转发 `src.version.VERSION`，
+  `light/__main__.py` 调用 `cli.light:main`；`pyproject.toml` 的 setuptools
+  `packages.find.include` 加入 `light` / `light.*`，保证 wheel 收录。
+- 安装后 `python -m light repl` 可正常进入 REPL（banner 显示版本号并随 `:exit` 正常退出），
+  `python -m light --version` 输出 `光明编译器 v0.4.6`，其余子命令与 `light` 控制台脚本等价。
+
+### 新增门禁
+
+- `tests/unit/test_module_entry.py`：静态检查 `light/__init__.py` 与 `light/__main__.py`
+  存在且 `pyproject.toml` 收录 `light` 包；子进程实跑 `python -m light --version` 与
+  `python -m light repl`（`:exit`），断言版本号等于 `src/version.py` 且正常退出。
+
 ## [0.4.5] — 2026-12-25 — REPL 修复版：`light repl` 启动崩溃、banner 版本号接入唯一真源
 
 > 主题：0.4.4 发版后用户 `pip install guangming` 即撞上的阻断问题——
