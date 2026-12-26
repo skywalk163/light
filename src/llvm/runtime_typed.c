@@ -1054,20 +1054,112 @@ static int dv_shared_payload_release(void* p) {
 /* 类字段里的函数值表：对象字段用自描述字符串存储，函数值（DvClosure*）
  * 不能按普通标量落成 N（否则 服务端.处理器 读回空）。序列化时把函数值
  * 深拷进本表并编码 C<id>:；解析时按 id 再克隆一份交调用方（调用方 dv_free
- * 拥有自己的副本，不会释放表里的母本）。表项随进程存活，数量=字段赋值次数。 */
-#define DV_CLOSURE_HANDLE_MAX 2048
-static LightValue g_closure_handles[DV_CLOSURE_HANDLE_MAX];
+ * 拥有自己的副本，不会释放表里的母本）。
+ *
+ * T-1319 修复（大对象图重复序列化挂死/句柄耗尽）：
+ *   - 旧实现每次序列化函数值都新建一个句柄（g_closure_handle_count++ 至 2048
+ *     后静默落成 N，工具闭包读回成 null）；类字段每赋值一次就把整只字典里
+ *     全部闭包重新登记一遍，O(n²) 次闭包 env 深拷贝直接耗尽表项。
+ *   - 现改为按 DvClosure* 去重：同一个闭包对象无论被序列化多少次只占一个
+ *     句柄；表按需动态扩容（不设硬上限，不会静默变 N）。
+ * 表项随进程存活（母本常驻，数量=去重后的闭包实例数）。 */
+static LightValue* g_closure_handles = NULL;
+static const void** g_closure_handle_src = NULL;
 static int g_closure_handle_count = 0;
+static int g_closure_handle_cap = 0;
+/* 指针 → id 的开放寻址哈希（容量 2 的幂，槽存 1 起算 id，0 空）。 */
+static int* g_closure_hash = NULL;
+static int g_closure_hash_cap = 0;
+
+static unsigned dv_ptr_hash_u32(const void* p) {
+    unsigned long long x = (unsigned long long)(uintptr_t)p;
+    x ^= x >> 33;
+    x *= 0xff51afd7ed558ccdULL;
+    x ^= x >> 33;
+    return (unsigned)(x & 0xffffffffu);
+}
+
+static void dv_closure_hash_rehash(int new_cap) {
+    int* nt = (int*)calloc((size_t)new_cap, sizeof(int));
+    if (!nt) return;
+    for (int i = 0; i < g_closure_handle_count; i++) {
+        unsigned h = dv_ptr_hash_u32(g_closure_handle_src[i]) & (unsigned)(new_cap - 1);
+        while (nt[h]) h = (h + 1) & (unsigned)(new_cap - 1);
+        nt[h] = i + 1;
+    }
+    free(g_closure_hash);
+    g_closure_hash = nt;
+    g_closure_hash_cap = new_cap;
+}
+
+/* 返回 1 起算的句柄 id；失败返回 0（不落成 N 以外的假句柄）。 */
+void dv_free(LightValue* v);
+static int dv_closure_handle_intern(LightValue* fnv) {
+    if (!fnv || fnv->type != LV_TYPE_FUNCTION || !fnv->str) return 0;
+    const void* srcp = (const void*)fnv->str;
+    if (g_closure_hash && g_closure_hash_cap > 0) {
+        unsigned h = dv_ptr_hash_u32(srcp) & (unsigned)(g_closure_hash_cap - 1);
+        while (g_closure_hash[h]) {
+            int id = g_closure_hash[h];
+            if (id >= 1 && id <= g_closure_handle_count &&
+                g_closure_handle_src[id - 1] == srcp) return id;
+            h = (h + 1) & (unsigned)(g_closure_hash_cap - 1);
+        }
+    }
+    if (g_closure_handle_count >= g_closure_handle_cap) {
+        int nc = g_closure_handle_cap > 0 ? g_closure_handle_cap * 2 : 256;
+        LightValue* nh = (LightValue*)realloc(g_closure_handles, (size_t)nc * sizeof(LightValue));
+        if (!nh) return 0;
+        g_closure_handles = nh;
+        const void** ns = (const void**)realloc((void*)g_closure_handle_src, (size_t)nc * sizeof(void*));
+        if (!ns) return 0;
+        g_closure_handle_src = ns;
+        g_closure_handle_cap = nc;
+    }
+    LightValue clone;
+    memset(&clone, 0, sizeof(clone));
+    dv_clone(&clone, fnv);
+    if (clone.type != LV_TYPE_FUNCTION || !clone.str) {
+        dv_free(&clone);
+        return 0;
+    }
+    int id = g_closure_handle_count + 1;
+    g_closure_handles[id - 1] = clone;
+    g_closure_handle_src[id - 1] = srcp;
+    g_closure_handle_count = id;
+    if (g_closure_hash_cap == 0 || id * 2 >= g_closure_hash_cap) {
+        int ncap = g_closure_hash_cap > 0 ? g_closure_hash_cap * 2 : 512;
+        while (ncap < id * 4) ncap *= 2;
+        dv_closure_hash_rehash(ncap);
+    } else {
+        unsigned h = dv_ptr_hash_u32(srcp) & (unsigned)(g_closure_hash_cap - 1);
+        while (g_closure_hash[h]) h = (h + 1) & (unsigned)(g_closure_hash_cap - 1);
+        g_closure_hash[h] = id;
+    }
+    return id;
+}
+
+/* T-1319：dv_free 对容器逐元素递归，循环引用（列表/字典自指）会把栈打爆。
+ * 以线程局部深度计数设上界，超过后只清结构体不递归释放（宁可泄漏不崩）。 */
+#define DV_FREE_MAX_DEPTH 256
+static DV_THREAD_LOCAL int g_dv_free_depth = 0;
 
 void dv_free(LightValue* v) {
     if (!v) return;
+    if (g_dv_free_depth >= DV_FREE_MAX_DEPTH) {
+        v->list_data = NULL;
+        v->list_size = 0;
+        v->list_capacity = 0;
+        if (v->type != 8) v->str = NULL;
+        v->type = 0;
+        return;
+    }
+    g_dv_free_depth++;
     if (v->type == 8) {
         /* REF: 不释放引用目标，仅清空指针 */
         v->str = NULL;
         v->type = 0;
-        return;
-    }
-    if ((v->type == 3 || v->type == LV_TYPE_DECIMAL || v->type == LV_TYPE_BYTES) && v->str) {
+    } else if ((v->type == 3 || v->type == LV_TYPE_DECIMAL || v->type == LV_TYPE_BYTES) && v->str) {
         /* R161-B（L-217）：IMMORTAL 常量区跳过、ARENA 归 dv_reset 整链回收、
          * OWNED 逐块释放；机制外缓冲走 free 兜底。
          * OBJ 缓冲同样带头（R161-B 起由 dv_owned_alloc 分配）——这里**照常释放**，
@@ -1080,36 +1172,36 @@ void dv_free(LightValue* v) {
             v->list_data = NULL;
             v->list_size = 0;
             v->list_capacity = 0;
-            return;
-        }
-        for (int i = 0; i < v->list_size; i++) {
-            if (v->list_data[i]) {
-                dv_free(v->list_data[i]);
-                free(v->list_data[i]);
+        } else {
+            for (int i = 0; i < v->list_size; i++) {
+                if (v->list_data[i]) {
+                    dv_free(v->list_data[i]);
+                    free(v->list_data[i]);
+                }
             }
+            free(v->list_data);
+            v->list_data = NULL;
+            v->list_size = 0;
+            v->list_capacity = 0;
         }
-        free(v->list_data);
-        v->list_data = NULL;
-        v->list_size = 0;
-        v->list_capacity = 0;
     } else if (v->type == 7 && v->list_data) {
         /* DICT: list_data 有 2*list_size 个条目 (key, val, key, val, ...) */
         if (dv_shared_payload_release(v->list_data)) {
             v->list_data = NULL;
             v->list_size = 0;
             v->list_capacity = 0;
-            return;
-        }
-        for (int i = 0; i < 2 * v->list_size; i++) {
-            if (v->list_data[i]) {
-                dv_free(v->list_data[i]);
-                free(v->list_data[i]);
+        } else {
+            for (int i = 0; i < 2 * v->list_size; i++) {
+                if (v->list_data[i]) {
+                    dv_free(v->list_data[i]);
+                    free(v->list_data[i]);
+                }
             }
+            free(v->list_data);
+            v->list_data = NULL;
+            v->list_size = 0;
+            v->list_capacity = 0;
         }
-        free(v->list_data);
-        v->list_data = NULL;
-        v->list_size = 0;
-        v->list_capacity = 0;
     } else if (v->type == LV_TYPE_FUNCTION && v->str) {
         /* R129-E：释放 DvClosure 结构体本身。
          * R130-A：值捕获的 env 数组所有权随函数值转移，一并释放（防泄漏）；
@@ -1121,9 +1213,51 @@ void dv_free(LightValue* v) {
             v->str = NULL;
         }
     }
+    g_dv_free_depth--;
 }
 
-void dv_clone(LightValue* result, LightValue* v) {
+/* ================================================================
+ * T-1319：克隆/深拷贝的循环引用与规模防护
+ * ================================================================
+ * 旧实现在 LIST / DICT 容器上无界递归：自引用容器（l 含 l）→ 无限递归
+ * 栈溢出/挂死；共享子结构组成的 DAG → 指数级重复拷贝（对象图越大越慢）。
+ * 现约定：
+ *   - 当前递归路径上的容器再次出现（真正的循环回边）→ 断链为 空(N)；
+ *     clone 结果不再带环，可以安全 dv_free。
+ *   - 深度超过 DV_CLONE_MAX_DEPTH 或节点数超过预算 → 改为浅拷贝并登记
+ *     共享载荷（不再递归），保证有界时间返回、不崩溃。
+ *   - dv_deep_clone 对已克隆完成的容器做备忘（DAG 节点只克隆一次，
+ *     再次遇到时共享同一份已克隆载荷并登记 shared_payload），避免指数爆炸。
+ * 单次顶层克隆用独立的上下文结构，支持多线程并发调用。
+ * ================================================================ */
+#define DV_CLONE_MAX_DEPTH 256
+#define DV_CLONE_NODE_BUDGET 2000000L
+
+typedef struct {
+    const LightValue* active[DV_CLONE_MAX_DEPTH];
+    int depth;
+    long nodes;
+    int truncated;              /* 命中过深度/节点预算 → 有浅共享 */
+} DvCloneCtx;
+
+static int dv_clone_is_active(const DvCloneCtx* ctx, const LightValue* v) {
+    for (int i = 0; i < ctx->depth; i++) {
+        if (ctx->active[i] == v) return 1;
+    }
+    return 0;
+}
+
+/* 浅拷贝并登记共享载荷（保证日后任一副本 dv_free 不会释放别人的 list_data）。 */
+static void dv_clone_share_shallow(LightValue* result, LightValue* v) {
+    *result = *v;
+    if ((v->type == 4 || v->type == 7 || v->type == LV_TYPE_TUPLE) && v->list_data) {
+        dv_shared_payload_track(v->list_data);
+        result->list_data = v->list_data;
+    }
+}
+
+static void dv_clone_rec(DvCloneCtx* ctx, LightValue* result, LightValue* v) {
+    if (!v) { dv_null(result); return; }
     if (v->type == 8) {
         /* REF: 复制引用（浅拷贝，指向同一目标） */
         result->type = 8;
@@ -1134,6 +1268,44 @@ void dv_clone(LightValue* result, LightValue* v) {
         result->list_size = 0;
         result->list_capacity = 0;
         result->list_data = NULL;
+        return;
+    }
+    if (v->type == 4) {
+        /* 循环回边 / 超深 / 超预算：不再递归，断链或浅共享 */
+        if (dv_clone_is_active(ctx, v)) { dv_null(result); return; }
+        if (ctx->depth >= DV_CLONE_MAX_DEPTH || ++ctx->nodes > DV_CLONE_NODE_BUDGET) {
+            ctx->truncated = 1;
+            dv_clone_share_shallow(result, v);
+            return;
+        }
+        *result = *v;
+        result->list_data = NULL;
+        result->list_size = 0;
+        result->list_capacity = 0;
+        if (v->list_size > 0 && v->list_data) {
+            int cap = v->list_capacity > 0 ? v->list_capacity : v->list_size;
+            if (cap < v->list_size) cap = v->list_size;
+            LightValue** nd = (LightValue**)malloc((size_t)cap * sizeof(LightValue*));
+            if (!nd) { dv_null(result); return; }
+            result->list_data = nd;
+            result->list_capacity = cap;
+            result->list_size = v->list_size;
+            ctx->active[ctx->depth++] = v;
+            for (int i = 0; i < v->list_size; i++) {
+                if (v->list_data[i]) {
+                    LightValue* e = (LightValue*)malloc(sizeof(LightValue));
+                    if (e) {
+                        dv_clone_rec(ctx, e, v->list_data[i]);
+                        result->list_data[i] = e;
+                    } else {
+                        result->list_data[i] = NULL;
+                    }
+                } else {
+                    result->list_data[i] = NULL;
+                }
+            }
+            ctx->depth--;
+        }
         return;
     }
     *result = *v;
@@ -1157,50 +1329,98 @@ void dv_clone(LightValue* result, LightValue* v) {
         dst->fn_ptr = src->fn_ptr;
         dst->env = dv_closure_env_clone(src->env);
         result->str = (char*)dst;
-    } else if (v->type == 4) {
-        /* 复制列表数据 */
-        result->list_data = NULL;
-        result->list_size = 0;
-        result->list_capacity = 0;
-        if (v->list_size > 0 && v->list_data) {
-            result->list_capacity = v->list_capacity > 0 ? v->list_capacity : v->list_size;
-            result->list_data = (struct LightValue**)malloc(result->list_capacity * sizeof(LightValue*));
-            for (int i = 0; i < v->list_size; i++) {
-                if (v->list_data[i]) {
-                    result->list_data[i] = (LightValue*)malloc(sizeof(LightValue));
-                    dv_clone(result->list_data[i], v->list_data[i]);
-                } else {
-                    result->list_data[i] = NULL;
-                }
-            }
-            result->list_size = v->list_size;
-        }
     } else if (v->type == 7) {
-        /* DICT: 深拷贝 - 独立 list_data 与每个 key/val（L-204 修复）。
-         * 原浅拷贝共享 list_data 指针：被克隆的内层临时 dict 经 dv_free 深释放后，
-         * 外层 dict 的 list_data 悬空导致键/值读回错乱（如 己.回={"错误":{"码":-1,...}}
-         * 读回内层键错乱）。深拷贝使每份拷贝独立，消除悬空。
-         * 与 dv_dict_get 返回的 REF 原地修改路径不冲突：REF 指向 dv_dict_set 内堆分配的
-         * new_val 本体，深拷贝的是插入时的值，互不影响。 */
-        /* DICT: 保持**浅拷贝**（共享 list_data 指针）。
-         * ⚠️ 这是既有契约，R146-A 曾尝试改深拷贝修 L-204，结果破坏了
-         * `dv_dict_remove` / `dv_dict_set` 的**原地修改**语义
-         * （`字典删除(缓存,键)` 原地删后再 `返回 缓存`，依赖 result 与 target
-         *   共享存储），导致 `test_缓存_对拍语义` 回归（缓存被清空）。
-         * L-204 改由 `dv_dict_set` 存入**值**时定向深拷贝解决（见 dv_deep_clone）。 */
+        /* DICT: 保持**浅拷贝**（共享 list_data 指针）——既有契约不可动
+         * （`字典删除(缓存,键)` 后 `返回 缓存` 依赖 result 与 target 共享存储）。
+         * L-204 的独立副本由 dv_dict_set 调用 dv_deep_clone 解决。
+         * T-1319：浅拷贝同样登记共享载荷，避免副本析构时释放原字典的 list_data。 */
+        if (v->list_data) dv_shared_payload_track(v->list_data);
     }
 }
+
+void dv_clone(LightValue* result, LightValue* v) {
+    DvCloneCtx ctx;
+    memset(&ctx, 0, sizeof(ctx));
+    dv_clone_rec(&ctx, result, v);
+}
+
+/* ---- dv_deep_clone 备忘表（DAG 去重） ---- */
+typedef struct {
+    const LightValue* src;
+    LightValue* tmpl;   /* 已完成的克隆模板（堆，LightValue 结构体 + 独立载荷） */
+} DvMemoEntry;
+
+static void dv_memo_insert(DvMemoEntry** tbl, int* cap, int* count,
+                           const LightValue* src, LightValue* cloned) {
+    if (*count * 2 >= *cap) {
+        int nc = *cap > 0 ? *cap * 2 : 64;
+        DvMemoEntry* nt = (DvMemoEntry*)calloc((size_t)nc, sizeof(DvMemoEntry));
+        if (!nt) return;
+        for (int i = 0; i < *cap; i++) {
+            if (!(*tbl)[i].src) continue;
+            size_t h = ((size_t)(uintptr_t)(*tbl)[i].src >> 4) & (size_t)(nc - 1);
+            while (nt[h].src) h = (h + 1) & (size_t)(nc - 1);
+            nt[h] = (*tbl)[i];
+        }
+        free(*tbl);
+        *tbl = nt;
+        *cap = nc;
+    }
+    size_t h = ((size_t)(uintptr_t)src >> 4) & (size_t)(*cap - 1);
+    while ((*tbl)[h].src && (*tbl)[h].src != src) h = (h + 1) & (size_t)(*cap - 1);
+    if ((*tbl)[h].src == src) return;
+    LightValue* tmpl = (LightValue*)malloc(sizeof(LightValue));
+    if (!tmpl) return;
+    *tmpl = *cloned;
+    (*tbl)[h].src = src;
+    (*tbl)[h].tmpl = tmpl;
+    (*count)++;
+}
+
+static LightValue* dv_memo_lookup(DvMemoEntry* tbl, int cap, const LightValue* src) {
+    if (!tbl || cap <= 0) return NULL;
+    size_t h = ((size_t)(uintptr_t)src >> 4) & (size_t)(cap - 1);
+    while (tbl[h].src) {
+        if (tbl[h].src == src) return tbl[h].tmpl;
+        h = (h + 1) & (size_t)(cap - 1);
+    }
+    return NULL;
+}
+
+typedef struct {
+    DvCloneCtx base;
+    DvMemoEntry* memo;
+    int memo_cap;
+    int memo_count;
+} DvDeepCloneCtx;
 
 /* L-204：容器值的**深拷贝**（只用于把值存入字典，见 dv_dict_set）。
  * 不改动通用 dv_clone 的 DICT 浅拷贝契约，只在真正需要独立副本的插入点使用。
  * 递归深拷贝 LIST(4) / DICT(7) 的每个条目；STRING(3) 走 dv_strdup；其余浅拷。 */
-static void dv_deep_clone(LightValue* result, LightValue* v) {
+static void dv_deep_clone_rec(DvDeepCloneCtx* ctx, LightValue* result, LightValue* v) {
     if (result == v) return;
+    if (!v) { dv_null(result); return; }
+    if (v->type == 8) { *result = *v; result->list_data = NULL; result->list_size = 0; result->list_capacity = 0; return; }
+    int is_container = (v->type == 4 || v->type == 7 || v->type == LV_TYPE_TUPLE);
+    if (is_container) {
+        if (dv_clone_is_active(&ctx->base, v)) { dv_null(result); return; }
+        LightValue* tmpl = dv_memo_lookup(ctx->memo, ctx->memo_cap, v);
+        if (tmpl) {
+            *result = *tmpl;
+            if (result->list_data) dv_shared_payload_track(result->list_data);
+            return;
+        }
+        if (ctx->base.depth >= DV_CLONE_MAX_DEPTH ||
+            ++ctx->base.nodes > DV_CLONE_NODE_BUDGET) {
+            ctx->base.truncated = 1;
+            dv_clone_share_shallow(result, v);
+            return;
+        }
+    }
     *result = *v;
     result->list_data = NULL;
     result->list_size = 0;
     result->list_capacity = 0;
-    if (v->type == 8) return;   /* REF：复制引用本身即可 */
     if (v->type == LV_TYPE_BYTES && v->str) {
         long long bn = v->i64;
         if (bn < 0) bn = 0;
@@ -1220,26 +1440,43 @@ static void dv_deep_clone(LightValue* result, LightValue* v) {
         result->str = (char*)dst;
         return;
     }
-    if ((v->type == 4 || v->type == 7 || v->type == LV_TYPE_TUPLE)
-        && v->list_size > 0 && v->list_data) {
+    if (is_container && v->list_size > 0 && v->list_data) {
         int n = (v->type == 7) ? 2 * v->list_size : v->list_size;
         int cap = v->list_capacity > 0 ? v->list_capacity : v->list_size;
         if (cap < 1) cap = 1;
-        result->list_capacity = cap;
         /* 统一按 dict 的上限分配（cap*2 个槽位），列表略多分配无害 */
-        result->list_data = (struct LightValue**)malloc((size_t)cap * 2 * sizeof(LightValue*));
-        if (result->list_data) {
-            for (int i = 0; i < n; i++) {
-                if (v->list_data[i]) {
-                    result->list_data[i] = (LightValue*)malloc(sizeof(LightValue));
-                    dv_deep_clone(result->list_data[i], v->list_data[i]);
-                } else {
-                    result->list_data[i] = NULL;
+        LightValue** nd = (struct LightValue**)malloc((size_t)cap * 2 * sizeof(LightValue*));
+        if (!nd) return;
+        result->list_capacity = cap;
+        result->list_data = nd;
+        result->list_size = v->list_size;
+        for (int i = 0; i < cap * 2; i++) nd[i] = NULL;
+        ctx->base.active[ctx->base.depth++] = v;
+        for (int i = 0; i < n; i++) {
+            if (v->list_data[i]) {
+                LightValue* e = (LightValue*)malloc(sizeof(LightValue));
+                if (e) {
+                    dv_deep_clone_rec(ctx, e, v->list_data[i]);
+                    nd[i] = e;
                 }
             }
-            result->list_size = v->list_size;
+        }
+        ctx->base.depth--;
+        /* 仅当确有内容时才备忘（DAG 去重）；模板持有同一份独立载荷。 */
+        if (result->list_size > 0) {
+            dv_memo_insert(&ctx->memo, &ctx->memo_cap, &ctx->memo_count, v, result);
         }
     }
+}
+
+static void dv_deep_clone(LightValue* result, LightValue* v) {
+    DvDeepCloneCtx ctx;
+    memset(&ctx, 0, sizeof(ctx));
+    dv_deep_clone_rec(&ctx, result, v);
+    for (int i = 0; i < ctx.memo_cap; i++) {
+        if (ctx.memo[i].tmpl) free(ctx.memo[i].tmpl);
+    }
+    free(ctx.memo);
 }
 
 /* ================================================================
@@ -3561,6 +3798,30 @@ static int64_t dv_dict_find(LightValue* dict, LightValue* key) {
     dict = dv_deref(dict);
     key = dv_deref(key);
     if (!dict || dict->type != 7 || !dict->list_data) return -1;
+    /* T-1319 快路径：字符串键直接按字节比对（不分配临时字符串）。
+     * 大字典解析/插入时旧实现对每个候选键都 dv_value_to_string + dv_free，
+     * 2000 条键的解析退化为 O(n²) 次堆分配。 */
+    if (key->type == 3) {
+        const char* kc = key->str ? key->str : "";
+        size_t kl = strlen(kc);
+        for (int64_t i = 0; i < dict->list_size; i++) {
+            LightValue* stored_key = dict->list_data[2 * i];
+            if (!stored_key) continue;
+            LightValue* sk = dv_deref(stored_key);
+            if (sk && sk->type == 3) {
+                const char* sc = sk->str ? sk->str : "";
+                if (strlen(sc) == kl && memcmp(sc, kc, kl) == 0) return i;
+                continue;
+            }
+            LightValue stored_key_str;
+            dv_value_to_string(&stored_key_str, stored_key);
+            const char* s = stored_key_str.str ? stored_key_str.str : "";
+            int eq = (strlen(s) == kl && memcmp(s, kc, kl) == 0);
+            dv_free(&stored_key_str);
+            if (eq) return i;
+        }
+        return -1;
+    }
     LightValue key_str;
     dv_value_to_string(&key_str, key);
     const char* key_cstr = key_str.str ? key_str.str : "";
@@ -6212,108 +6473,220 @@ void dv_class_new(LightValue* result, int num_fields) {
  *   L<count>:<e1><e2>...  列表，count 为元素数，各元素为完整自描述编码
  *   D<count>:<k1><v1>...  字典，count 为键值对数
  * ================================================================ */
-static char* dv_serialize_typed(LightValue* v) {
+/* T-1319 重写：自描述编码序列化/解析。
+ * 旧实现问题：
+ *   1) 序列化每个容器都要先递归序列化全部子项算长度、再递归序列化一遍写内容，
+ *      两倍工作量；且无环检测，自引用容器无限递归。
+ *   2) 每个函数值每次序列化都新建句柄+深拷贝 env，重复赋值把 2048 句柄耗尽后
+ *      静默落成 N（闭包读回变 null）。
+ *   3) 解析时列表逐元素 dv_list_append（内部再 dv_clone 一遍）、字典逐条
+ *      dv_dict_set（内部再 dv_deep_clone 一遍），大注册表解析退化为 O(n²)。
+ * 现改为：
+ *   - 单趟增长缓冲输出，格式与原编码逐字节一致；
+ *   - 递归栈环检测 + 深度/节点预算，命中即落 N，保证有界时间返回；
+ *   - 函数值经 dv_closure_handle_intern 按闭包实例去重（同一实例只登记一次）；
+ *   - 解析按“所有权移交”直接挂到容器，不做第二次克隆；并有深度上界。
+ * ================================================================ */
+#define DV_SER_MAX_DEPTH 128
+#define DV_SER_NODE_BUDGET 2000000L
+
+typedef struct {
+    char* data;
+    size_t len;
+    size_t cap;
+    int oom;
+} DvSerBuf;
+
+static int dv_ser_reserve(DvSerBuf* b, size_t extra) {
+    if (b->oom) return 0;
+    size_t need = b->len + extra + 1;
+    if (need <= b->cap) return 1;
+    size_t nc = b->cap > 0 ? b->cap : 128;
+    while (nc < need) nc *= 2;
+    char* nd = (char*)realloc(b->data, nc);
+    if (!nd) { b->oom = 1; return 0; }
+    b->data = nd;
+    b->cap = nc;
+    return 1;
+}
+
+static void dv_ser_append(DvSerBuf* b, const char* s, size_t n) {
+    if (!dv_ser_reserve(b, n)) return;
+    if (n) memcpy(b->data + b->len, s, n);
+    b->len += n;
+    b->data[b->len] = '\0';
+}
+
+static void dv_ser_append_cstr(DvSerBuf* b, const char* s) {
+    dv_ser_append(b, s, strlen(s));
+}
+
+typedef struct {
+    const LightValue* active[DV_SER_MAX_DEPTH];
+    int depth;
+    long nodes;
+} DvSerCtx;
+
+static int dv_ser_is_active(const DvSerCtx* ctx, const LightValue* v) {
+    for (int i = 0; i < ctx->depth; i++) {
+        if (ctx->active[i] == v) return 1;
+    }
+    return 0;
+}
+
+static void dv_ser_typed_buf(DvSerBuf* b, LightValue* v, DvSerCtx* ctx);
+
+/* 解析侧“所有权移交”写入列表：直接存 elem 结构体（elem 不再由调用方释放）。 */
+static void dv_list_push_owned(LightValue* list, LightValue* elem) {
+    if (!list || list->type != 4 || !elem) return;
+    if (list->list_size >= list->list_capacity) {
+        int nc = list->list_capacity * 2;
+        if (nc < 4) nc = 4;
+        LightValue** nd = (LightValue**)realloc(list->list_data, (size_t)nc * sizeof(LightValue*));
+        if (!nd) return;
+        list->list_data = nd;
+        list->list_capacity = nc;
+    }
+    LightValue* p = (LightValue*)malloc(sizeof(LightValue));
+    if (!p) return;
+    *p = *elem;
+    memset(elem, 0, sizeof(*elem));   /* 所有权已移交 */
+    list->list_data[list->list_size++] = p;
+}
+
+/* 解析侧“所有权移交”写入字典：键存在则替换（复用槽位指针）。 */
+static void dv_dict_put_owned(LightValue* dict, LightValue* key, LightValue* val) {
+    if (!dict || dict->type != 7 || !key || !val) return;
+    int64_t idx = dv_dict_find(dict, key);
+    if (idx >= 0) {
+        LightValue* old_k = dict->list_data[2 * idx];
+        LightValue* old_v = dict->list_data[2 * idx + 1];
+        if (old_k) { dv_free(old_k); *old_k = *key; memset(key, 0, sizeof(*key)); }
+        if (old_v) { dv_free(old_v); *old_v = *val; memset(val, 0, sizeof(*val)); }
+        return;
+    }
+    if (dict->list_size >= dict->list_capacity) {
+        int nc = dict->list_capacity * 2;
+        if (nc < 8) nc = 8;
+        LightValue** nd = (LightValue**)realloc(dict->list_data, (size_t)nc * 2 * sizeof(LightValue*));
+        if (!nd) return;
+        for (int i = dict->list_capacity * 2; i < nc * 2; i++) nd[i] = NULL;
+        dict->list_data = nd;
+        dict->list_capacity = nc;
+    }
+    LightValue* kp = (LightValue*)malloc(sizeof(LightValue));
+    LightValue* vp = (LightValue*)malloc(sizeof(LightValue));
+    if (!kp || !vp) { free(kp); free(vp); return; }
+    *kp = *key; *vp = *val;
+    memset(key, 0, sizeof(*key));
+    memset(val, 0, sizeof(*val));
+    dict->list_data[2 * dict->list_size] = kp;
+    dict->list_data[2 * dict->list_size + 1] = vp;
+    dict->list_size++;
+}
+
+static void dv_ser_typed_buf(DvSerBuf* b, LightValue* v, DvSerCtx* ctx) {
     v = dv_deref(v);
-    if (!v) return dv_strdup("N");
+    if (!v) { dv_ser_append_cstr(b, "N"); return; }
+    char num[64];
     switch (v->type) {
-        case 0: return dv_strdup("N");
-        case 5: return dv_strdup(v->boolean ? "B1" : "B0");
-        case 1: { char b[64]; snprintf(b, sizeof(b), "I%lld", (long long)v->i64); return dv_strdup(b); }
-        case 2: { char b[64]; snprintf(b, sizeof(b), "F%g", v->f64); return dv_strdup(b); }
+        case 0: dv_ser_append_cstr(b, "N"); return;
+        case 5: dv_ser_append_cstr(b, v->boolean ? "B1" : "B0"); return;
+        case 1:
+            snprintf(num, sizeof(num), "I%lld", (long long)v->i64);
+            dv_ser_append_cstr(b, num); return;
+        case 2:
+            snprintf(num, sizeof(num), "F%g", v->f64);
+            dv_ser_append_cstr(b, num); return;
         case 3: {
             size_t len = v->str ? strlen(v->str) : 0;
-            char* out = dv_owned_alloc(len + 24);
-            if (!out) return dv_strdup("S0:");
-            int n = snprintf(out, len + 24, "S%zu:", len);
-            if (len && v->str) memcpy(out + n, v->str, len);
-            out[n + len] = '\0';
-            return out;
+            snprintf(num, sizeof(num), "S%zu:", len);
+            dv_ser_append_cstr(b, num);
+            if (len && v->str) dv_ser_append(b, v->str, len);
+            return;
         }
         /* T-0609：bytes 字段自描述编码 `Y<len>:<raw>`，内嵌 NUL 无损往返。 */
         case LV_TYPE_BYTES: {
             size_t len = v->i64 > 0 ? (size_t)v->i64 : 0;
-            char* out = dv_owned_alloc(len + 24);
-            if (!out) return dv_strdup("Y0:");
-            int n = snprintf(out, len + 24, "Y%zu:", len);
-            if (len && v->str) memcpy(out + n, v->str, len);
-            out[n + len] = '\0';
-            return out;
+            snprintf(num, sizeof(num), "Y%zu:", len);
+            dv_ser_append_cstr(b, num);
+            if (len && v->str) dv_ser_append(b, v->str, len);
+            return;
         }
-        case 4: {
-            size_t cap = 32;
-            for (int i = 0; i < v->list_size; i++) {
-                char* e = dv_serialize_typed(v->list_data[i]);
-                cap += strlen(e) + 1;
-                dv_buf_free_raw(e);
-            }
-            char* out = dv_owned_alloc(cap);
-            if (!out) return dv_strdup("L0:");
-            int n = snprintf(out, cap, "L%d:", v->list_size);
-            size_t pos = (size_t)n;
-            for (int i = 0; i < v->list_size; i++) {
-                char* e = dv_serialize_typed(v->list_data[i]);
-                size_t el = strlen(e);
-                memcpy(out + pos, e, el);
-                pos += el;
-                dv_buf_free_raw(e);
-            }
-            out[pos] = '\0';
-            return out;
-        }
+        case 4:
         case 7: {
+            /* 循环回边 / 超深 / 超预算：落 N，保证有界返回 */
+            if (dv_ser_is_active(ctx, v)) { dv_ser_append_cstr(b, "N"); return; }
+            if (ctx->depth >= DV_SER_MAX_DEPTH || ++ctx->nodes > DV_SER_NODE_BUDGET) {
+                dv_ser_append_cstr(b, "N"); return;
+            }
             int pairs = v->list_size;
-            size_t cap = 32;
-            for (int i = 0; i < pairs * 2; i++) {
-                char* e = dv_serialize_typed(v->list_data[i]);
-                cap += strlen(e) + 1;
-                dv_buf_free_raw(e);
+            if (v->type == 4) {
+                snprintf(num, sizeof(num), "L%d:", pairs);
+                dv_ser_append_cstr(b, num);
+            } else {
+                snprintf(num, sizeof(num), "D%d:", pairs);
+                dv_ser_append_cstr(b, num);
             }
-            char* out = dv_owned_alloc(cap);
-            if (!out) return dv_strdup("D0:");
-            int n = snprintf(out, cap, "D%d:", pairs);
-            size_t pos = (size_t)n;
-            for (int i = 0; i < pairs * 2; i++) {
-                char* e = dv_serialize_typed(v->list_data[i]);
-                size_t el = strlen(e);
-                memcpy(out + pos, e, el);
-                pos += el;
-                dv_buf_free_raw(e);
+            if (!v->list_data) return;
+            int total = (v->type == 7) ? pairs * 2 : pairs;
+            ctx->active[ctx->depth++] = v;
+            for (int i = 0; i < total; i++) {
+                if (b->oom) break;
+                dv_ser_typed_buf(b, v->list_data[i], ctx);
             }
-            out[pos] = '\0';
-            return out;
+            ctx->depth--;
+            return;
         }
         case 8: {
             /* poller 句柄按稳定编号往返；普通 REF 值则序列化其目标值。 */
             int hid = dv_poller_handle_index(v->str);
             if (hid > 0) {
-                char b[32];
-                snprintf(b, sizeof(b), "P%d:", hid);
-                return dv_strdup(b);
+                snprintf(num, sizeof(num), "P%d:", hid);
+                dv_ser_append_cstr(b, num);
+                return;
             }
             if (v->str) {
                 LightValue* target = (LightValue*)v->str;
-                return dv_serialize_typed(target);
+                if (dv_ser_is_active(ctx, target) || ctx->depth >= DV_SER_MAX_DEPTH) {
+                    dv_ser_append_cstr(b, "N"); return;
+                }
+                ctx->active[ctx->depth++] = target;
+                dv_ser_typed_buf(b, target, ctx);
+                ctx->depth--;
+                return;
             }
-            return dv_strdup("N");
+            dv_ser_append_cstr(b, "N"); return;
         }
         case LV_TYPE_FUNCTION: {
-            if (v->str && g_closure_handle_count < DV_CLOSURE_HANDLE_MAX) {
-                LightValue clone;
-                memset(&clone, 0, sizeof(clone));
-                dv_clone(&clone, v);
-                if (clone.type == LV_TYPE_FUNCTION && clone.str) {
-                    int id = ++g_closure_handle_count;
-                    g_closure_handles[id - 1] = clone;
-                    char b[32];
-                    snprintf(b, sizeof(b), "C%d:", id);
-                    return dv_strdup(b);
-                }
-                dv_free(&clone);
+            int id = dv_closure_handle_intern(v);
+            if (id > 0) {
+                snprintf(num, sizeof(num), "C%d:", id);
+                dv_ser_append_cstr(b, num);
+            } else {
+                dv_ser_append_cstr(b, "N");
             }
-            return dv_strdup("N");
+            return;
         }
-        default: return dv_strdup("N");
+        default: dv_ser_append_cstr(b, "N"); return;
     }
+}
+
+static char* dv_serialize_typed(LightValue* v) {
+    DvSerBuf b;
+    memset(&b, 0, sizeof(b));
+    DvSerCtx ctx;
+    memset(&ctx, 0, sizeof(ctx));
+    dv_ser_typed_buf(&b, v, &ctx);
+    if (b.oom || !b.data) {
+        free(b.data);
+        return dv_strdup("N");
+    }
+    char* out = dv_owned_alloc(b.len + 1);
+    if (!out) { free(b.data); return dv_strdup("N"); }
+    memcpy(out, b.data, b.len + 1);
+    free(b.data);
+    return out;
 }
 
 /* 跳过十进制整数/浮点数的尾部 */
@@ -6329,10 +6702,19 @@ static const char* dv_skip_number(const char* s) {
     return s;
 }
 
+/* T-1319：解析递归上界（防恶意/损坏编码把栈打爆）。 */
+#define DV_PARSE_MAX_DEPTH 256
+static const char* dv_typed_value_end(const char* s);
+
 /* 解析一个自描述编码的值，*pp 前进到该值之后；结果写入 result */
-static void dv_parse_typed(const char** pp, LightValue* result) {
+static void dv_parse_typed_depth(const char** pp, LightValue* result, int depth) {
     const char* s = *pp;
     if (!s || !*s) { dv_null(result); *pp = s; return; }
+    if (depth > DV_PARSE_MAX_DEPTH) {
+        *pp = dv_typed_value_end(s);
+        dv_null(result);
+        return;
+    }
     char tag = s[0];
     if (tag == 'N') { dv_null(result); *pp = s + 1; return; }
     if (tag == 'B') {
@@ -6420,12 +6802,11 @@ static void dv_parse_typed(const char** pp, LightValue* result) {
         while (*p >= '0' && *p <= '9') { count = count * 10 + (*p - '0'); p++; }
         if (*p == ':') p++;
         dv_list_new(result);
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < count && *p; i++) {
             LightValue elem;
             memset(&elem, 0, sizeof(elem));
-            dv_parse_typed(&p, &elem);
-            dv_list_append(result, result, &elem);
-            dv_free(&elem);
+            dv_parse_typed_depth(&p, &elem, depth + 1);
+            dv_list_push_owned(result, &elem);   /* 所有权移交，不再 dv_clone */
         }
         *pp = p; return;
     }
@@ -6435,15 +6816,13 @@ static void dv_parse_typed(const char** pp, LightValue* result) {
         while (*p >= '0' && *p <= '9') { count = count * 10 + (*p - '0'); p++; }
         if (*p == ':') p++;
         dv_dict_new(result);
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < count && *p; i++) {
             LightValue k, val;
             memset(&k, 0, sizeof(k));
             memset(&val, 0, sizeof(val));
-            dv_parse_typed(&p, &k);
-            dv_parse_typed(&p, &val);
-            dv_dict_set(result, result, &k, &val);
-            dv_free(&k);
-            dv_free(&val);
+            dv_parse_typed_depth(&p, &k, depth + 1);
+            dv_parse_typed_depth(&p, &val, depth + 1);
+            dv_dict_put_owned(result, &k, &val);  /* 所有权移交，不再 dv_deep_clone */
         }
         *pp = p; return;
     }
@@ -6462,6 +6841,9 @@ static void dv_parse_typed(const char** pp, LightValue* result) {
     }
 }
 
+static void dv_parse_typed(const char** pp, LightValue* result) {
+    dv_parse_typed_depth(pp, result, 0);
+}
 /* R145-B：计算自描述编码值在字段存储中的**精确**结束位置。
  *
  * 旧实现（dv_class_get_member / dv_class_set_member）用 strchr(found, '\x1F')
