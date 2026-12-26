@@ -3867,7 +3867,26 @@ static int64_t dv_dict_find(LightValue* dict, LightValue* key) {
     return -1;
 }
 
+static void dv_set_ref(LightValue* result, LightValue* real);
+
 void dv_dict_set(LightValue* result, LightValue* dict, LightValue* key, LightValue* value) {
+    /* T-1341：REF 目标写透。`字典设置(对象.字典字段, 键, 值)` 经 _store_dv 拿到的是
+       指向真实字典的 REF 句柄（type=8），旧实现把句柄当“非字典”并 dv_dict_new 覆盖
+       临时槽，写入丢在原字典之外（会话注册表字段丢键）。这里与 dv_index_set 的 REF
+       路径同口径：改真实字典，result 维持 REF→real。 */
+    if (dict && dict->type == 8) {
+        LightValue* real = dv_deref(dict);
+        if (real && real->type == 7) {
+            if (result == dict) {
+                LightValue tmp;
+                dv_dict_set(&tmp, real, key, value);
+                dv_set_ref(result, real);
+                return;
+            }
+            dv_dict_set(result, real, key, value);
+            return;
+        }
+    }
     /* 如果 result == dict（原地修改），直接修改 dict */
     LightValue* target = (result == dict) ? result : dict;
 
@@ -4080,29 +4099,35 @@ void dv_dict_values(LightValue* result, LightValue* dict) {
 }
 
 void dv_dict_remove(LightValue* result, LightValue* dict, LightValue* key) {
-    if (dict->type != 7) {
-        dv_clone(result, dict);
+    /* T-1341：REF 目标（对象字段里的字典句柄）写透到真实字典并保持 result 回指 REF */
+    int was_ref = (dict && dict->type == 8);
+    LightValue* real = dv_deref(dict);
+    if (!real || real->type != 7) {
+        if (was_ref) dv_set_ref(result, real ? real : dict);
+        else dv_clone(result, dict);
         return;
     }
-    int64_t idx = dv_dict_find(dict, key);
+    int64_t idx = dv_dict_find(real, key);
     if (idx < 0) {
-        dv_clone(result, dict);
+        if (was_ref) dv_set_ref(result, real);
+        else dv_clone(result, real);
         return;
     }
     /* 释放要删除的键值 */
-    LightValue* old_key = dict->list_data[2 * idx];
-    LightValue* old_val = dict->list_data[2 * idx + 1];
+    LightValue* old_key = real->list_data[2 * idx];
+    LightValue* old_val = real->list_data[2 * idx + 1];
     if (old_key) { dv_free(old_key); free(old_key); }
     if (old_val) { dv_free(old_val); free(old_val); }
     /* 将后续键值对前移 */
-    for (int64_t i = idx; i < dict->list_size - 1; i++) {
-        dict->list_data[2 * i] = dict->list_data[2 * (i + 1)];
-        dict->list_data[2 * i + 1] = dict->list_data[2 * (i + 1) + 1];
+    for (int64_t i = idx; i < real->list_size - 1; i++) {
+        real->list_data[2 * i] = real->list_data[2 * (i + 1)];
+        real->list_data[2 * i + 1] = real->list_data[2 * (i + 1) + 1];
     }
-    dict->list_data[2 * (dict->list_size - 1)] = NULL;
-    dict->list_data[2 * (dict->list_size - 1) + 1] = NULL;
-    dict->list_size--;
-    dv_clone(result, dict);
+    real->list_data[2 * (real->list_size - 1)] = NULL;
+    real->list_data[2 * (real->list_size - 1) + 1] = NULL;
+    real->list_size--;
+    if (was_ref) dv_set_ref(result, real);
+    else dv_clone(result, real);
 }
 
 /* ================================================================
@@ -6897,7 +6922,8 @@ static const char* dv_typed_value_end(const char* s) {
             return p + len;
         }
         case 'P':   /* poller 句柄编号 P<id>: */
-        case 'C': { /* 函数值编号 C<id>: */
+        case 'C':   /* 函数值编号 C<id>: */
+        case 'R': { /* T-1341：可变值共享单元句柄 R<id>:（对象字段存取） */
             p = s + 1;
             while (*p >= '0' && *p <= '9') p++;
             if (*p == ':') p++;
@@ -6927,10 +6953,185 @@ static const char* dv_typed_value_end(const char* s) {
     }
 }
 
+/* ================================================================
+ * T-1341：可变值共享单元（cell）—— 对象字段/类实例的引用共享语义
+ *
+ * 旧实现：对象字段把值（含列表/字典/子对象）按值序列化进对象缓冲，读字段再
+ * 反序列化成一份新副本；于是
+ *   · `设 挂 为 容器.表` 后改 `挂`，`容器.表` 看不到（别名写入丢失）；
+ *   · `容器.表[...] 为 ...` / `字典设置(容器.表, ...)` 改的是临时副本；
+ *   · `持.子 为 会` 后 `会.记录事件(...)`，`持.子` 看不到（保存会话丢事件）。
+ * Python 腿是引用共享。这里给可变值（列表/字典/类实例）一个进程级稳定身份：
+ * cell 表项持有一份 LightValue，所有别名拿到的是指向同一 cell 的 REF（type=8，
+ * 现有 REF 机制：dv_index_set/dv_list_append/dv_dict_set 等已按 REF 写透）。
+ *
+ * 编码：
+ *   · 对象字段值 → `R<id>:`（只对可变值；标量仍走既有自描述编码，按值拷贝）；
+ *   · 类实例化（codegen `dv_cell_wrap`）→ 返回值槽直接变成 REF→cell，
+ *     于是 `设 b 为 a`、函数传参/返回、容器内嵌、对象字段互持都共享同一实例。
+ * 生命周期：cell 进程内不回收（与闭包句柄表 g_closure_handles 同策略），
+ * 避免与 L-217「一槽一所有权」的释放闸门交叉产生 double-free/UAF。
+ * ================================================================ */
+typedef struct {
+    LightValue** cells;   /* 1-based：id = 下标 + 1 */
+    int count;
+    int cap;
+    LightValue** hkeys;   /* cell 指针 → id 的开放寻址哈希表 */
+    int* hids;
+    int hcap;
+} DvCellTable;
+static DvCellTable g_dv_cells = {NULL, 0, 0, NULL, NULL, 0};
+
+static unsigned dv_cell_ptr_hash(const void* p) {
+    uintptr_t x = (uintptr_t)p;
+    x ^= x >> 33;
+    x *= (uintptr_t)0xff51afd7ed558ccdULL;
+    x ^= x >> 33;
+    return (unsigned)(x & 0xffffffffu);
+}
+
+static void dv_cell_rehash(int ncap) {
+    LightValue** nk = (LightValue**)calloc((size_t)ncap, sizeof(LightValue*));
+    int* ni = (int*)calloc((size_t)ncap, sizeof(int));
+    if (!nk || !ni) { free(nk); free(ni); return; }
+    for (int id = 1; id <= g_dv_cells.count; id++) {
+        LightValue* c = g_dv_cells.cells[id - 1];
+        if (!c) continue;
+        unsigned h = dv_cell_ptr_hash(c) & (unsigned)(ncap - 1);
+        while (nk[h]) h = (h + 1) & (unsigned)(ncap - 1);
+        nk[h] = c;
+        ni[h] = id;
+    }
+    free(g_dv_cells.hkeys);
+    free(g_dv_cells.hids);
+    g_dv_cells.hkeys = nk;
+    g_dv_cells.hids = ni;
+    g_dv_cells.hcap = ncap;
+}
+
+/* cell 指针 → id（不是 cell 返回 0） */
+static int dv_cell_lookup(const LightValue* cell) {
+    if (!cell || g_dv_cells.hcap == 0) return 0;
+    unsigned mask = (unsigned)(g_dv_cells.hcap - 1);
+    unsigned h = dv_cell_ptr_hash(cell) & mask;
+    while (g_dv_cells.hkeys[h]) {
+        if (g_dv_cells.hkeys[h] == cell) return g_dv_cells.hids[h];
+        h = (h + 1) & mask;
+    }
+    return 0;
+}
+
+static int dv_cell_needs_ref(const LightValue* target) {
+    if (!target) return 0;
+    if (target->type == 4 || target->type == 7) return 1;
+    if (target->type == 3 && target->str && strncmp(target->str, OBJ_PREFIX, strlen(OBJ_PREFIX)) == 0) return 1;
+    return 0;
+}
+
+/* 把 *v 的可变负载移入新 cell，并把 *v 就地改写为 REF→cell；返回 cell id（0=未包装）。
+ * 若 v 已是 REF：沿引用链找到目标——目标是 cell 直接复用 id；目标是非 cell 存储值
+ * （如字典/列表元素槽）则把那个存储值就地包装成 cell。 */
+static int dv_cell_adopt_ptr(LightValue* v) {
+    if (!v) return 0;
+    if (v->type == 8) {
+        LightValue* target = dv_deref(v);
+        if (!target) return 0;
+        int id = dv_cell_lookup(target);
+        if (id > 0) return id;
+        if (!dv_cell_needs_ref(target)) return 0;
+        return dv_cell_adopt_ptr(target);
+    }
+    if (!dv_cell_needs_ref(v)) return 0;
+    int existing = dv_cell_lookup(v);
+    if (existing > 0) return existing;
+    if (g_dv_cells.count >= 2000000) return 0; /* 防御：异常程序不无限膨胀 */
+    LightValue* cell = (LightValue*)malloc(sizeof(LightValue));
+    if (!cell) return 0;
+    *cell = *v;                 /* 负载所有权移交给 cell */
+    dv_set_ref(v, cell);        /* 原槽位改指 REF→cell（不再拥有负载） */
+    if (g_dv_cells.count >= g_dv_cells.cap) {
+        int ncap = g_dv_cells.cap > 0 ? g_dv_cells.cap * 2 : 256;
+        LightValue** nc = (LightValue**)realloc(g_dv_cells.cells, (size_t)ncap * sizeof(LightValue*));
+        if (!nc) { return 0; }
+        g_dv_cells.cells = nc;
+        g_dv_cells.cap = ncap;
+    }
+    int id = g_dv_cells.count + 1;
+    g_dv_cells.cells[id - 1] = cell;
+    g_dv_cells.count = id;
+    if (g_dv_cells.hcap == 0 || id * 2 >= g_dv_cells.hcap) {
+        int ncap = g_dv_cells.hcap > 0 ? g_dv_cells.hcap * 2 : 512;
+        while (ncap < id * 4) ncap *= 2;
+        dv_cell_rehash(ncap);
+    } else {
+        unsigned mask = (unsigned)(g_dv_cells.hcap - 1);
+        unsigned h = dv_cell_ptr_hash(cell) & mask;
+        while (g_dv_cells.hkeys[h]) h = (h + 1) & mask;
+        g_dv_cells.hkeys[h] = cell;
+        g_dv_cells.hids[h] = id;
+    }
+    return id;
+}
+
+static LightValue* dv_cell_by_id(int id) {
+    if (id <= 0 || id > g_dv_cells.count) return NULL;
+    return g_dv_cells.cells[id - 1];
+}
+
+/* codegen 调用：把新建的类实例槽位包装成共享单元（REF→cell）。
+ * 多一层保险：只有类实例缓冲（obj: 前缀）才包装；其它值不受影响。 */
+void dv_cell_wrap(LightValue* v) {
+    if (!v) return;
+    if (v->type == 8) return;
+    if (!dv_cell_needs_ref(v)) return;
+    (void)dv_cell_adopt_ptr(v);
+}
+
+/* T-1341：按「字段边界」精确查找字段值起点（name 后必须紧跟 \x1F，且匹配起点
+ * 必须是字段起点）。旧实现用 strstr(name\x1F)，会把 `列表\x1F...` 里的 `表\x1F`
+ * 当成字段「表」命中：写 `甲.表` 会改掉 `甲.列表`，读 `甲.表` 也拿到 `列表` 的值
+ * （共享单元句柄 R<id>: 下这是致命的字段串号）。返回 value 起点，找不到返回 NULL。 */
+static const char* dv_obj_find_field_value(const char* fields, const char* field_name) {
+    if (!fields || !field_name || !field_name[0]) return NULL;
+    size_t nlen = strlen(field_name);
+    const char* p = fields;
+    while (*p) {
+        if (strncmp(p, field_name, nlen) == 0 && p[nlen] == '\x1F') return p + nlen + 1;
+        const char* sep = strchr(p, '\x1F');
+        if (!sep) return NULL;
+        const char* val = sep + 1;
+        const char* vend;
+        if (strncmp(p, "__class__", 9) == 0 && p[9] == '\x1F') {
+            /* 类名是未加类型标记的原始串（可为 Popen/Ixxx 等任意首字母），
+               不能交给 dv_typed_value_end 按类型标签解析；直接扫到下一个 \x1F。 */
+            vend = strchr(val, '\x1F');
+            if (!vend) return NULL;
+        } else {
+            vend = dv_typed_value_end(val);
+            if (!vend) return NULL;
+        }
+        p = (*vend == '\x1F') ? vend + 1 : vend;
+    }
+    return NULL;
+}
+
 void dv_class_set_member(LightValue* obj, const char* field_name, LightValue* value) {
+    if (obj) obj = dv_deref(obj);          /* T-1341：REF→cell 的实例同样可写 */
     if (!obj || obj->type != 3 || !obj->str) return;
     if (strncmp(obj->str, OBJ_PREFIX, strlen(OBJ_PREFIX)) != 0) return;
-    char* field_str = dv_serialize_typed(value);
+    /* T-1341：可变值（列表/字典/类实例）存共享单元句柄 R<id>:；标量保持按值编码 */
+    char* field_str = NULL;
+    if (value && (dv_cell_needs_ref(value) || (value->type == 8 && dv_cell_needs_ref(dv_deref(value))))) {
+        int cid = dv_cell_adopt_ptr(value);
+        if (cid > 0) {
+            char rbuf[32];
+            snprintf(rbuf, sizeof(rbuf), "R%d:", cid);
+            size_t rl = strlen(rbuf);
+            field_str = dv_owned_alloc(rl + 1);
+            if (field_str) { memcpy(field_str, rbuf, rl + 1); }
+        }
+    }
+    if (!field_str) field_str = dv_serialize_typed(value);
     size_t field_name_len = strlen(field_name);
     size_t field_str_len = strlen(field_str);
     
@@ -6948,12 +7149,13 @@ void dv_class_set_member(LightValue* obj, const char* field_name, LightValue* va
     search[field_name_len] = '\x1F';
     search[field_name_len + 1] = '\0';
 
-    const char* found = strstr(p, search);
-    int field_exists = (found != NULL);
+    (void)search; (void)search_len;
+    const char* existing_val = dv_obj_find_field_value(p, field_name);
+    int field_exists = (existing_val != NULL);
     
     if (field_exists) {
         /* 字段已存在，更新其值 */
-        const char* val_start = found + search_len;
+        const char* val_start = existing_val;
         /* R145-B: precise typed-value end, replaces strchr early truncation */
         const char* val_end = dv_typed_value_end(val_start);
         if (!val_end) val_end = val_start + strlen(val_start);
@@ -6995,6 +7197,7 @@ void dv_class_set_member(LightValue* obj, const char* field_name, LightValue* va
 }
 
 void dv_class_get_member(LightValue* result, LightValue* obj, const char* field_name) {
+    if (obj) obj = dv_deref(obj);          /* T-1341：REF→cell 的实例同样可读 */
     if (!obj || obj->type != 3 || !obj->str) {
         dv_str(result, "");
         return;
@@ -7009,13 +7212,13 @@ void dv_class_get_member(LightValue* result, LightValue* obj, const char* field_
     char search[256];
     snprintf(search, sizeof(search), "%s%c", field_name, '\x1F');
 
-    const char* found = strstr(p, search);
+    (void)search;
+    const char* found = dv_obj_find_field_value(p, field_name);
     if (!found) {
         dv_str(result, "");
         return;
     }
     
-    found += strlen(search);
     /* R145-B: precise typed-value end, replaces strchr early truncation */
     const char* end = dv_typed_value_end(found);
     if (!end) end = found + strlen(found);
@@ -7031,6 +7234,15 @@ void dv_class_get_member(LightValue* result, LightValue* obj, const char* field_
 
         /* 有类型标记的值（列表/字典/整数/浮点/布尔/空/字节）按自描述编码还原类型 */
         char tag = val[0];
+        if (tag == 'R') {
+            /* T-1341：可变值共享单元句柄 → 返回指向 cell 的 REF（别名共享同一份） */
+            long cid = atol(val + 1);
+            LightValue* cell = dv_cell_by_id((int)cid);
+            dv_buf_free_raw(val);
+            if (cell) { dv_set_ref(result, cell); return; }
+            dv_str(result, "");
+            return;
+        }
         if (tag == 'N' || tag == 'B' || tag == 'I' || tag == 'F' || tag == 'S' ||
             tag == 'L' || tag == 'D' || tag == 'Y' || tag == 'P' || tag == 'C') {
             const char* p = val;
@@ -7410,6 +7622,7 @@ int dv_call_interface_method(DuanValue* result, DuanValue* obj,
         if (result) dv_null(result);
         return -1;
     }
+    obj = dv_deref(obj);                   /* T-1341 */
 
     /* 获取对象类名 */
     char class_name[MAX_CLASS_NAME_LEN];
@@ -7545,6 +7758,7 @@ void dv_get_class_name(LightValue* obj, char* buf, int buf_size) {
     if (!buf || buf_size <= 0) return;
     buf[0] = '\0';
     
+    obj = dv_deref(obj);                   /* T-1341：REF→cell 的实例 */
     if (!obj || obj->type != 3 || !obj->str) return;
     if (strncmp(obj->str, OBJ_PREFIX, strlen(OBJ_PREFIX)) != 0) return;
     
@@ -7584,6 +7798,8 @@ void dv_call_method(LightValue* result, LightValue* obj, const char* method_name
         if (result) dv_null(result);
         return;
     }
+    /* T-1341：REF→cell 的实例先解引用（任务句柄/其它类型不受影响） */
+    obj = dv_deref(obj);
     /* T-1321：协程任务句柄不是类实例，但 `创建任务` 返回的句柄需支持
      * asyncio.Task 风格方法（done() 等）；先于类名查表分派。 */
     if (dv_task_method_dispatch(result, obj, method_name)) return;
@@ -7613,6 +7829,7 @@ void dv_call_super_method(LightValue* result, LightValue* obj, const char* class
         if (result) dv_null(result);
         return;
     }
+    obj = dv_deref(obj);                   /* T-1341 */
     
     LightClassInfo* cls = dv_find_class(class_name);
     if (!cls || cls->super_name[0] == '\0') {
@@ -7740,6 +7957,7 @@ void dv_call_static_method(LightValue* result, const char* class_name, const cha
  * ================================================================ */
 
 int dv_is_object(LightValue* v) {
+    v = dv_deref(v);                       /* T-1341：REF→cell 的类实例 */
     if (!v || v->type != 3 || !v->str) return 0;
     return strncmp(v->str, OBJ_PREFIX, strlen(OBJ_PREFIX)) == 0;
 }
@@ -7919,6 +8137,7 @@ void dv_get_type_name(LightValue* obj, char* buf, int buf_size) {
     if (!buf || buf_size <= 0) return;
     buf[0] = '\0';
     
+    obj = dv_deref(obj);                   /* T-1341：REF→cell 的类实例 */
     if (!obj) return;
     
     switch (obj->type) {
@@ -15328,9 +15547,8 @@ static int dv_r117_obj_has_member(LightValue* obj, const char* field_name) {
     if (!obj || obj->type != 3 || !obj->str) return 0;
     if (strncmp(obj->str, OBJ_PREFIX, strlen(OBJ_PREFIX)) != 0) return 0;
     if (!field_name || !field_name[0]) return 0;
-    char search[256];
-    snprintf(search, sizeof(search), "%s%c", field_name, '\x1F');
-    return strstr(obj->str + strlen(OBJ_PREFIX), search) != NULL;
+    /* T-1341：按字段边界匹配（否则「列表」会被「表」误命中） */
+    return dv_obj_find_field_value(obj->str + strlen(OBJ_PREFIX), field_name) != NULL;
 }
 
 /* callable(值) —— 对齐 stdlib/builtins.py:是函数（Python callable）。
@@ -16279,6 +16497,16 @@ void dv_json_serialize_safe(LightValue* result, LightValue* value) {
     result->boolean = 0;
     result->str = dv_tmp_strdup(sb.data ? sb.data : "");
     dv_sb_free(&sb);
+}
+
+/* T-1341：转字符串 的容器/标量分派入口（codegen 由 IR 分支改为直呼本函数）。
+ * type4(list)/type7(dict) 走 dv_json_serialize_safe（strict=0），其余走 dv_value_to_string。
+ * 缘由：原 IR 分支在 Apple clang 14 (LLVM 14) -O1/-O2 下会被误折成恒 true，
+ * 使 `转字符串(方法返回字符串)` 被 JSON 序列化（多一层引号），-O0 正常。 */
+void dv_tostring_auto(LightValue* result, LightValue* value) {
+    int t = value ? value->type : 0;
+    if (t == 4 || t == 7) dv_json_serialize_safe(result, value);
+    else dv_value_to_string(result, value);
 }
 
 /* 美化序列化（对齐 JSON核心.light 序列化缩进；缩进 >= 0 换行缩进） */

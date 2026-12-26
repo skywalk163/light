@@ -808,6 +808,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare i32 @dv_class_implements_interface(ptr, ptr)',
             f'declare ptr @dv_find_method(ptr, ptr)',
             f'declare void @dv_class_new_named(ptr, ptr)',
+            f'declare void @dv_cell_wrap(ptr)',
             f'declare void @dv_get_class_name(ptr, ptr, i32)',
             f'declare void @dv_value_to_string(ptr, ptr)',
             f'declare void @dv_call_method(ptr, ptr, ptr, ptr, i32)',
@@ -913,6 +914,7 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_json_parse(ptr, ptr)',
             f'declare void @dv_json_serialize(ptr, ptr)',
             f'declare void @dv_json_serialize_safe(ptr, ptr)',
+            f'declare void @dv_tostring_auto(ptr, ptr)',
             f'declare void @dv_json_serialize_pretty(ptr, ptr, i64)',
             # R149-A：文件系统平台原语第一批（对齐 stdlib/文件系统.py 参考语义）
             f'declare void @dv_fs_access(ptr, ptr, i64)',
@@ -2136,6 +2138,17 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             return False
         mod = self._class_modules.get(class_name)
         return mod is None or module_name is None or mod == module_name
+
+    def _ident_bound_as_value(self, name: str) -> bool:
+        """T-1341：名字在当前作用域是否已绑定为值（局部/形参/全局）。
+
+        与 `_gen_typed_identifier` 的遮蔽优先级保持一致：`get_var` 命中局部/形参/全局
+        时标识符是值而非类；`X.方法()` 分派须同口径，不能把同名变量当类名静态调用。
+        """
+        return (name in getattr(self, '_current_func_params', {})
+                or name in getattr(self, '_current_seg_param_names', set())
+                or name in getattr(self, '_local_vars', {})
+                or name in getattr(self, '_globals', {}))
 
     def _gen_class_value(self, class_name: str) -> str:
         """T-0956：把类名封成一等类值（LV_TYPE_CLASS=28，str 指向驻留类名）。
@@ -4539,27 +4552,15 @@ class TypedLLVMCodeGen(LLVMCodeGen):
                 # 现改为：容器（list type4 / dict type7）交给运行时 dv_json_serialize_safe
                 # （与 序列化JSON 同一套规则，不可 JSON 化的元素回落 dv_to_string，不抛错），
                 # 其余仍走 dv_value_to_string（真/假/空/数字/字符串的既有口径）。
+                # T-1341：容器/标量分派收口进运行时 dv_tostring_auto。
+                # 原先 IR 里发 `load i32 type` + `icmp eq 4` + `icmp eq 7` + `or` + 分支；
+                # 在 Apple clang 14（LLVM 14，opaque-pointers）下，SROA/SimplifyCFG/EarlyCSE
+                # 链会把对聚合槽 load 出的 type 判定误折成 switch-on-aggregate 并恒走 true
+                # 分支（-O1/-O2 下 `转字符串(方法返回字符串)` 被 JSON 序列化带上引号，-O0 正常）。
+                # 分派移入 C 运行时后与 clang 版本无关。
                 obj_slot = self._store_dv(args[0])
-                type_reg = self.new_register()
-                self.emit(f'{type_reg} = load i32, ptr {obj_slot}')
-                is_list = self.new_register()
-                self.emit(f'{is_list} = icmp eq i32 {type_reg}, 4')
-                is_dict = self.new_register()
-                self.emit(f'{is_dict} = icmp eq i32 {type_reg}, 7')
-                is_container = self.new_register()
-                self.emit(f'{is_container} = or i1 {is_list}, {is_dict}')
-                cont_lab = self.new_label('tostr_cont')
-                def_lab = self.new_label('tostr_def')
-                end_lab = self.new_label('tostr_end')
                 res_slot = self._new_dv_slot()
-                self.emit(f'br i1 {is_container}, label %{cont_lab}, label %{def_lab}')
-                self.emit(f'{cont_lab}:')
-                self.emit(f'call void @dv_json_serialize_safe(ptr {res_slot}, ptr {obj_slot})')
-                self.emit(f'br label %{end_lab}')
-                self.emit(f'{def_lab}:')
-                self.emit(f'call void @dv_value_to_string(ptr {res_slot}, ptr {obj_slot})')
-                self.emit(f'br label %{end_lab}')
-                self.emit(f'{end_lab}:')
+                self.emit(f'call void @dv_tostring_auto(ptr {res_slot}, ptr {obj_slot})')
                 result = self._load_dv(res_slot)
                 return result, 'dv'
             return self._create_str_dv(self.gen_string_constant("")), 'dv'
@@ -6584,9 +6585,13 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         obj_dv, _ = self._gen_expression(prop.obj)
 
         # 检查是否是 类名.方法名() 形式的调用（通过类名调用类方法/静态方法）
+        # T-1341：局部变量与类同名时（`设 流发送器 为 新建 流发送器(连接)`）
+        # 必须先按实例方法走 dv_call_method；否则被当 `类名.静态方法` 调
+        # dv_call_class_method，缺实例实参 → 静默返回空（HTTP 流式响应里
+        # `流发送器.发(...)` 不发送任何 chunk，客户端见 200 OK + 空响应体）。
         if isinstance(prop.obj, ast.Identifier):
             obj_name = prop.obj.name
-            if obj_name in self._classes:
+            if obj_name in self._classes and not self._ident_bound_as_value(obj_name):
                 # 这是通过类名调用方法，先判断方法类型
                 class_name = obj_name
                 cls_def = self._classes[class_name]
@@ -7019,6 +7024,10 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             updated_obj = self._load_dv(obj_slot)
             self.emit(f'store {LIGHTVALUE_STRUCT} {updated_obj}, ptr {result_slot}')
         
+        # T-1341：把新建实例包装进运行时共享单元（结果槽变成 REF→cell）。
+        # 这样变量别名（设 b 为 a）、函数传参/返回、容器内嵌、对象字段互持都共享
+        # 同一实例（对齐 Python 腿引用语义）；字段读写的 R<id>: 句柄见 runtime_typed.c。
+        self.emit(f'call void @dv_cell_wrap(ptr {result_slot})')
         return self._load_dv(result_slot), 'dv'
 
     def _emit_active_try_pops(self, count: int) -> None:
