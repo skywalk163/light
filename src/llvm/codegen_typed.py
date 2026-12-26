@@ -984,6 +984,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
             f'declare void @dv_coro_run_to_completion(ptr)',
             f'declare ptr @dv_coro_get_result(ptr)',
             f'declare i32 @dv_coro_is_done(ptr)',
+            # T-1321：创建任务 返回的协程句柄标记为任务（完成后保留句柄壳供 done() 查询）
+            f'declare void @dv_coro_mark_task(ptr)',
             f'declare ptr @dv_future_create()',
             f'declare void @dv_future_complete(ptr, ptr)',
             f'declare ptr @dv_future_from_value(ptr)',
@@ -3205,6 +3207,8 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         if name in ('创建任务', 'create_task'):
             if args:
                 slot = self._store_dv(args[0])
+                # T-1321：标记为任务句柄（运行期保留句柄壳，支持 done()/exception()/result()）
+                self.emit(f'call void @dv_coro_mark_task(ptr {slot})')
                 return self._load_dv(slot), 'dv'
             return self._call_dv_func('dv_null'), 'dv'
 

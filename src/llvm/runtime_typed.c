@@ -7575,11 +7575,18 @@ void dv_get_class_name(LightValue* obj, char* buf, int buf_size) {
 typedef void (*LightMethodFunc)(LightValue* result, LightValue* self, LightValue* args, int num_args);
 
 /* 调用对象方法 */
+/* T-1321：协程任务句柄（type=100）的方法分派（done()/exception()/result() 等），
+ * 定义在协程运行时区（见 dv_coro_is_done 之后），这里前置声明。 */
+int dv_task_method_dispatch(LightValue* result, LightValue* obj, const char* method_name);
+
 void dv_call_method(LightValue* result, LightValue* obj, const char* method_name, LightValue* args, int num_args) {
     if (!result || !obj || !method_name) {
         if (result) dv_null(result);
         return;
     }
+    /* T-1321：协程任务句柄不是类实例，但 `创建任务` 返回的句柄需支持
+     * asyncio.Task 风格方法（done() 等）；先于类名查表分派。 */
+    if (dv_task_method_dispatch(result, obj, method_name)) return;
     
     char class_name[MAX_CLASS_NAME_LEN];
     dv_get_class_name(obj, class_name, sizeof(class_name));
@@ -8056,6 +8063,13 @@ typedef struct LightCoroutine {
     struct LightCoroutine** gather_targets;
     int gather_count;
     int gather_index;
+    /* T-1321：任务句柄生命周期。`创建任务` 包装过的协程标记 is_task=1：
+     *  - 完成后只释放重帧（args/locals/env），保留 LightCoroutine 壳 + result/
+     *    pending_exc/future，使 `任务.done()` / `.exception()` / `.result()` 在完成
+     *    后（含已被 `等待` 过后）仍可安全查询，不再出现 use-after-free；
+     *  - num_coros 在 frame_released 时 -1（不占用 DV_MAX_COROUTINES 名额）。 */
+    int is_task;
+    int frame_released;
 } LightCoroutine;
 
 /* Future/Promise 结构体 */
@@ -8187,6 +8201,8 @@ LightCoroutine* dv_coro_create(LightCoroFunc func, LightValue* args, int num_arg
     coro->gather_targets = NULL;
     coro->gather_count = 0;
     coro->gather_index = 0;
+    coro->is_task = 0;
+    coro->frame_released = 0;
     
     /* 添加到调度器的可运行队列 */
     if (g_scheduler.run_queue == NULL) {
@@ -8400,6 +8416,77 @@ int dv_agen_sync_next(LightValue* agenval, LightValue* out) {
     return dv_agen_take(agenval, out);
 }
 
+/* T-1321：`创建任务` 句柄标记。codegen 在 创建任务 builtin 分支调用：
+ * 把返回的协程句柄（type=100；可能经 REF 包装）标记为任务，使其完成后保留
+ * 句柄壳供 done()/exception()/result() 安全查询（见 dv_coro_task_release_frame）。 */
+void dv_coro_mark_task(LightValue* v) {
+    if (!v) return;
+    LightValue* t = v;
+    if (t->type == 8 && t->str) t = (LightValue*)t->str;
+    if (t && t->type == 100 && t->str) {
+        ((LightCoroutine*)t->str)->is_task = 1;
+    }
+}
+
+/* T-1321：释放任务协程的重帧，保留句柄壳 + result/pending_exc/future。
+ * 必须在协程体已经返回之后调用（状态机不再访问 args/locals/env）。 */
+static void dv_coro_task_release_frame(LightCoroutine* coro) {
+    if (!coro || coro->frame_released) return;
+    coro->frame_released = 1;
+    if (g_scheduler.num_coros > 0) g_scheduler.num_coros--;
+    if (coro->gather_targets) {
+        free(coro->gather_targets);
+        coro->gather_targets = NULL;
+    }
+    /* locals 与保留的 coro->result 可能指向同一堆缓冲：先摘空同指针槽位，
+     * 再对 locals 之间做一次指针去重（与 dv_coro_free 同口径）。 */
+    if (coro->locals && coro->result.type != 0) {
+        const void* res_payload = (const void*)coro->result.str;
+        const void* res_data = (const void*)coro->result.list_data;
+        for (int i = 0; i < coro->num_locals; i++) {
+            LightValue* L = &coro->locals[i];
+            if (L->type == 0) continue;
+            if ((res_payload && (const void*)L->str == res_payload) ||
+                (res_data && (const void*)L->list_data == res_data)) {
+                dv_null(L);
+            }
+        }
+    }
+    if (coro->locals && coro->num_locals > 1) {
+        for (int i = 0; i < coro->num_locals; i++) {
+            LightValue* a = &coro->locals[i];
+            if (a->type == 0) continue;
+            for (int j = i + 1; j < coro->num_locals; j++) {
+                LightValue* b = &coro->locals[j];
+                if (b->type == 0) continue;
+                if ((a->str && b->str && a->str == b->str) ||
+                    (a->list_data && b->list_data && a->list_data == b->list_data)) {
+                    dv_null(b);
+                }
+            }
+        }
+    }
+    if (coro->args) {
+        for (int i = 0; i < coro->num_args; i++) dv_free(&coro->args[i]);
+        free(coro->args);
+        coro->args = NULL;
+    }
+    coro->num_args = 0;
+    if (coro->locals) {
+        for (int i = 0; i < coro->num_locals; i++) {
+            if (coro->locals[i].type == 4 || coro->locals[i].type == 7 || coro->locals[i].type == 5) {
+                dv_null(&coro->locals[i]);
+            } else {
+                dv_free(&coro->locals[i]);
+            }
+        }
+        free(coro->locals);
+        coro->locals = NULL;
+    }
+    coro->num_locals = 0;
+    if (coro->env) { free(coro->env); coro->env = NULL; }
+}
+
 /* 内部：恢复协程（执行一步） */
 static int dv_coro_resume(LightCoroutine* coro) {
     if (!coro || coro->state == DV_CORO_DONE || coro->state == DV_CORO_ERROR) {
@@ -8442,9 +8529,7 @@ static int dv_coro_resume(LightCoroutine* coro) {
         __dv_try_level = saved_level;
     }
 
-    /* 调用协程函数，它会根据 resume_point 从正确的位置继续。
-     *
-     * R161-C（L-235）：**协程体是本协程异常传播的边界**。协程内未捕获的异常不能
+    /* R161-C（L-235）：**协程体是本协程异常传播的边界**。协程内未捕获的异常不能
      * 让 `longjmp` 冲出 `coro->func` 之后继续沿 C 栈向上（那会跨过调度器的
      * resume/事件循环帧，把全局 try 状态与调用栈搞乱 ⇒ 实测 0xC0000028）。
      * 这里在本函数内再设一层 setjmp 兜底：
@@ -8504,6 +8589,12 @@ static int dv_coro_resume(LightCoroutine* coro) {
      * 有显式 `返回 值` 的路径已在 dv_coro_set_result 里完成 future，这里幂等跳过。 */
     if (coro->state == DV_CORO_DONE && coro->future && !coro->future->ready) {
         dv_future_complete(coro->future, &coro->result);
+    }
+
+    /* T-1321：任务协程已终结 → 立刻释放重帧（args/locals/env），句柄壳保留
+     * 状态与 result/pending_exc 供 done()/exception()/result() 查询（含被 await 过后）。 */
+    if (coro->is_task && (coro->state == DV_CORO_DONE || coro->state == DV_CORO_ERROR)) {
+        dv_coro_task_release_frame(coro);
     }
 
     return 0;
@@ -8777,6 +8868,42 @@ int dv_coro_is_done(LightCoroutine* coro) {
     return coro && (coro->state == DV_CORO_DONE || coro->state == DV_CORO_ERROR);
 }
 
+/* T-1321：协程任务句柄（LightValue type=100，str 指向 LightCoroutine）的
+ * Task 风格方法面。返回 1 表示已处理（result 已写），0 表示不是任务句柄/未知方法，
+ * 交回 dv_call_method 走既有类方法查表（保持旧行为）。 */
+int dv_task_method_dispatch(LightValue* result, LightValue* obj, const char* method_name) {
+    if (!obj || obj->type != 100 || !obj->str || !method_name) return 0;
+    LightCoroutine* coro = (LightCoroutine*)obj->str;
+    if (!result) return 1;
+    if (strcmp(method_name, "done") == 0 || strcmp(method_name, "已完成") == 0) {
+        dv_bool(result, dv_coro_is_done(coro));
+        return 1;
+    }
+    if (strcmp(method_name, "cancelled") == 0 || strcmp(method_name, "已取消") == 0) {
+        /* 原生腿仍不支持 task.cancel()；对未取消的任务返回 假（与 asyncio 一致）。 */
+        dv_bool(result, 0);
+        return 1;
+    }
+    if (strcmp(method_name, "exception") == 0 || strcmp(method_name, "异常") == 0) {
+        /* 子任务未捕获异常可观测：完成且有异常时返回异常对象，否则 空。 */
+        if (coro->state == DV_CORO_ERROR && coro->has_pending_exc) {
+            dv_deep_clone(result, &coro->pending_exc);
+        } else {
+            dv_null(result);
+        }
+        return 1;
+    }
+    if (strcmp(method_name, "result") == 0 || strcmp(method_name, "结果") == 0) {
+        if (coro->state == DV_CORO_DONE) {
+            dv_deep_clone(result, &coro->result);
+        } else {
+            dv_null(result);
+        }
+        return 1;
+    }
+    return 0;
+}
+
 /* 把已经独立持有堆负载的 LightValue 移入列表（不克隆、不释放源）。
  * 不能直接用 dv_list_append：它对 DICT 走浅拷（dv_clone 契约），随后释放 rv
  * 会与列表元素共享同一 list_data ⇒ 堆损坏（T-0973 探针实测 0xC0000374）。 */
@@ -8970,9 +9097,15 @@ static void dv_future_unref(LightFuture* f) {
         free(f);
         return;
     }
-    /* 仅剩持有者引用（refcount==1）且该协程已完成 → 连带回收持有者协程 */
+    /* 仅剩持有者引用（refcount==1）且该协程已完成 → 连带回收持有者协程。
+     * T-1321：任务句柄（is_task=1）不可整块释放（调用方仍可能持有 type=100 句柄
+     * 调 done()/exception()/result()，整块 free 会 UAF）；只确保重帧已释放，保留句柄壳。 */
     if (f->refcount == 1 && f->owner && f->owner->state == DV_CORO_DONE) {
-        dv_coro_free(f->owner);
+        if (f->owner->is_task) {
+            dv_coro_task_release_frame(f->owner);
+        } else {
+            dv_coro_free(f->owner);
+        }
     }
 }
 
@@ -9025,7 +9158,8 @@ static void dv_coro_detach_future_aliases(LightCoroutine* coro) {
 void dv_coro_free(LightCoroutine* coro) {
     if (!coro || coro->func == NULL) return;  /* 防重复释放 */
     /* 摘除仍在调度器中的引用（防御；正常完成时已从 run_queue 弹出） */
-    g_scheduler.num_coros--;
+    if (!coro->frame_released && g_scheduler.num_coros > 0) g_scheduler.num_coros--;
+    coro->frame_released = 1;
     /* R161-C（L-230/L-231 同族根因，ASan 实证）：
      * `coro->result` 与某个 `locals[i]` 会**指向同一堆缓冲** —— 因为协程的返回
      * 表达式在 body 里先物化到一个 locals 槽（返回值临时槽也住在 `coro->locals`），
@@ -10806,6 +10940,14 @@ void dv_scheduler_run_event_loop(void) {
 
         /* 2. 处理到期定时器 */
         int timer_remaining = dv_process_timers();
+
+        /* T-1321 公平调度修复：dv_process_timers 可能刚把到期协程放回 run_queue，
+         * 并让 g_timer_head 指向更晚的定时器（timer_remaining 变大）。旧代码此时
+         * 直接进入第 4 步按「下一个定时器」阻塞睡眠，刚被唤醒的协程/它唤醒的
+         * 父协程被晾到下一轮定时器到期才跑 —— 实测 accept 轮询循环（1ms 让出）
+         * 里 创建任务 的连接协程（50ms 睡眠）反而先跑完，父循环被整段拖慢。
+         * run_queue 非空时必须立刻回到第 1 步推进它，不得睡到更晚的定时器。 */
+        if (g_scheduler.run_queue) continue;
 
         /* 3. 计算 poller 超时 */
         int poll_timeout;
