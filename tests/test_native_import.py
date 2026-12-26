@@ -303,8 +303,8 @@ class Test搜索路径优先级:
             for 门面 in ('os', 'sys', 'time', 're', 'socket', 'selectors',
                        'errno', 'inspect', 'JSON'):
                 命中 = _resolve_native_module(门面, 候选, 缓存)
-                assert 命中 is not None, f'门面 {门面} 应可解析'
-                assert 命中.suffix == '.light', f'{门面} 应命中 .light 门面: {命中}'
+                assert 命中 is not None and 命中.suffix == '.light', \
+                    f'门面 {门面} 应命中 .light 门面: {命中}'
                 assert 命中.name == 门面 + '.light', f'{门面} 命中了错误文件: {命中}'
 
     def test_库目录纯py回退到后续真实light(self, monkeypatch):

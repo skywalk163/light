@@ -2481,6 +2481,29 @@ void dv_input(LightValue* result) {
     result->boolean = 0;
 }
 
+/* T-1242：读取N字节(n) —— 对齐 stdlib/builtins.py sys.stdin.read(n)。
+ * 从 stdin 最多读 n 个字节（原始字节流，不做换行折叠）；读满 n 或 EOF 即停。 */
+void dv_read_n_bytes(LightValue* result, int64_t n) {
+    if (!result) return;
+    if (n < 0) n = 0;
+    char* buf = (char*)malloc((size_t)n + 1);
+    size_t got = 0;
+    if (buf) {
+        while (got < (size_t)n) {
+            size_t r = fread(buf + got, 1, (size_t)n - got, stdin);
+            if (r == 0) break;
+            got += r;
+        }
+        buf[got] = '\0';
+    }
+    result->type = 3;
+    result->i64 = 0;
+    result->f64 = 0.0;
+    result->str = dv_strdup(buf ? buf : "");
+    result->boolean = 0;
+    if (buf) free(buf);
+}
+
 /* ================================================================
  * 字符串操作
  * ================================================================ */

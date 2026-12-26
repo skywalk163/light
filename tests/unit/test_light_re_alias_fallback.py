@@ -104,8 +104,7 @@ def test_alias_fallback_is_narrow_and_keeps_host_priority(tmp_path, monkeypatch)
     (host / 're.light').write_text('# 纯光明实现 —— host re\n导出 re_搜索\n', encoding='utf-8')
     finder2 = hook.LightFinder([str(host)])
     spec2 = finder2.find_spec('_light_re')
-    assert spec2 is not None
-    assert os.path.abspath(spec2.loader.light_path) == os.path.abspath(
+    assert spec2 is not None and os.path.abspath(spec2.loader.light_path) == os.path.abspath(
         os.path.join(str(host), 're.light')
     )
 

@@ -183,8 +183,8 @@ class TestL3_Regex_E2E(unittest.TestCase):
 打印(l3_re_match(邮箱正则, "user@example.com"))
 '''
         output = _run_light(code)
-        self.assertIn("True", output)
-        self.assertIn("False", output)
+        self.assertIn("真", output)
+        self.assertIn("假", output)
 
     def test_extract_phone_numbers(self):
         """提取手机号"""

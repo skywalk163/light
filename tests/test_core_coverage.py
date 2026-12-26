@@ -12,6 +12,8 @@
 import sys
 import os
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 from compiler import LightCompiler
@@ -423,3 +425,361 @@ class TestDenseCoverage:
 设 拼接 为 "a" 加 "b"
 打印(长度, 拼接)
 ''')
+
+
+# ---------------------------------------------------------------------------
+# 嵌入块 / 匹配 / 上下文 / 导入 / f-string / 类与段 覆盖率补测
+# 目标：触达 code_generator._generate_embed_block / _generate_match_pattern /
+#       _generate_with_stmt / _generate_import_stmt / _generate_class_definition
+#       与 lexer._tokenize_fstring / _tokenize_embed_block 的未覆盖分支。
+# ---------------------------------------------------------------------------
+
+class TestEmbedBlockCoverage:
+    """L3/L4 嵌入块代码生成覆盖（引 Python/SQL/模式/公式）"""
+
+    def test_embed_python_block(self):
+        _compile_ok('''引 Python:
+def l4_hello(name):
+    return f"你好，{name}！"
+结束引
+打印(l4_hello("世界"))。
+''')
+
+    def test_embed_python_math_export(self):
+        _compile_ok('''引 Py:
+def l4_square(x):
+    return x * x
+def l4_cube(x):
+    return x * x * x
+结束引
+打印(l4_square(5))。
+''')
+
+    def test_embed_sql_block(self):
+        _compile_ok('''引 SQL 成绩:
+CREATE TABLE 学生 (姓名 TEXT, 分数 INTEGER)
+SELECT 姓名, 分数 FROM 学生 WHERE 分数 > 60
+INSERT INTO 学生 VALUES ('甲', 90)
+结束引
+''')
+
+    def test_embed_regex_block(self):
+        _compile_ok('''引 模式 邮箱:
+(?P<user>[a-z]+)@(?P<domain>[a-z]+\\.com)
+结束引
+''')
+
+    def test_embed_regex_no_named(self):
+        _compile_ok('''引 正则 数字:
+\\d+
+结束引
+''')
+
+    def test_embed_math_block(self):
+        _compile_ok('''引 公式 解方程:
+解 2x^2+5x-3=0
+d/dx (x^2 + 3x)
+积分 f(x) 从 0 到 1
+结束引
+''')
+
+    def test_embed_other_language_comment(self):
+        _compile_ok('''引 未知语言:
+这是自定义嵌入内容
+结束引
+''')
+
+
+class TestMatchWithImportCoverage:
+    """匹配 / 上下文管理 / 导入 / f-string 覆盖"""
+
+    def test_match_basic_cases(self):
+        _compile_ok('''匹配 值:
+  情况 1:
+    打印("一")
+  情况 2:
+    打印("二")
+  其他:
+    打印("其他")
+''')
+
+    def test_match_tuple_pattern(self):
+        _compile_ok('''匹配 坐标:
+  情况 (0, 0):
+    打印("原点")
+  情况 _:
+    打印("其他")
+''')
+
+    def test_with_stmt(self):
+        _compile_ok('''使用 打开文件("a.txt"):
+  读取全部()
+结束
+''')
+
+    def test_import_math(self):
+        _compile_ok('''引 数学
+段 主():
+  打印(数学.平方(5))
+主()
+''')
+
+    def test_fstring_interpolation(self):
+        _compile_ok('''设 名 为 "世界"
+设 问候 为 f"你好，{名}！"
+打印(问候)
+''')
+
+
+class TestClassMethodCoverage:
+    """类定义 / 方法 / 段调用 / 项目编译 覆盖"""
+
+    def test_class_full_usage(self):
+        _compile_ok('''类 动物:
+  属性 名称。
+  构造(名):
+    己名称 为 名
+  段落 叫():
+    返回 己名称
+设 猫 为 新建 动物("喵")
+打印(猫.叫())
+''')
+
+    def test_function_call_and_paragraph(self):
+        _compile_ok('''《计算》段(甲: 数, 乙: 数) -> 数：
+  返回 甲 加 乙
+结束
+段 主():
+  设 结果 为 计算(1, 2)
+  打印(结果)
+主()
+''')
+
+
+class TestLightParserV3SelfTest:
+    """执行 light_parser_v3 的 __main__ 自测块，覆盖其未触达分支"""
+
+    def test_run_light_parser_v3_self_test(self):
+        import runpy
+        import os
+        import sys
+        path = os.path.join(os.path.dirname(__file__), '..', 'src', 'light_parser_v3.py')
+        # 以 __main__ 身份执行，触发文件尾部的自测块
+        runpy.run_path(os.path.abspath(path), run_name='__main__')
+
+
+class TestCompilerCacheCoverage:
+    """CompilerCache 缓存管理（三级缓存 + LRU 淘汰 + 失效）"""
+
+    def test_content_hash(self):
+        from compiler import CompilerCache
+        h = CompilerCache.content_hash('abc')
+        assert len(h) == 64
+        assert h == CompilerCache.content_hash('abc')
+
+    def test_file_hash(self, tmp_path):
+        from compiler import CompilerCache
+        p = tmp_path / 'a.light'
+        p.write_text('abc', encoding='utf-8')
+        assert len(CompilerCache.file_hash(str(p))) == 64
+
+    def test_token_cache_miss_hit(self):
+        from compiler import CompilerCache
+        c = CompilerCache()
+        assert c.get_token_cache('k') is None
+        c.set_token_cache('k', ['t'])
+        assert c.get_token_cache('k') == ['t']
+
+    def test_ast_cache_miss_hit(self):
+        from compiler import CompilerCache
+        c = CompilerCache()
+        assert c.get_ast_cache('k') is None
+        c.set_ast_cache('k', 'ast')
+        assert c.get_ast_cache('k') == 'ast'
+
+    def test_codegen_cache_miss_hit(self):
+        from compiler import CompilerCache
+        c = CompilerCache()
+        assert c.get_codegen_cache('k') is None
+        c.set_codegen_cache('k', 'code')
+        assert c.get_codegen_cache('k') == 'code'
+
+    def test_clear_and_stats(self):
+        from compiler import CompilerCache
+        c = CompilerCache()
+        c.set_token_cache('k', ['t'])
+        c.set_ast_cache('k', 'a')
+        c.set_codegen_cache('k', 'c')
+        stats = c.get_stats()
+        assert stats['token_cache_size'] == 1
+        assert stats['ast_cache_size'] == 1
+        assert stats['codegen_cache_size'] == 1
+        assert 0.0 <= stats['hit_rate'] <= 1.0
+        c.clear()
+        assert c.get_stats()['token_cache_size'] == 0
+        assert c.get_stats()['ast_cache_size'] == 0
+        c.set_codegen_cache('k2', 'c2')
+        c.clear_codegen()
+        assert c.get_stats()['codegen_cache_size'] == 0
+
+    def test_invalidate_source(self):
+        from compiler import CompilerCache
+        c = CompilerCache()
+        c.set_token_cache('k', ['t'])
+        c.set_ast_cache('k', 'a')
+        c.set_codegen_cache('k', 'c')
+        c.invalidate_source('k')
+        assert c.get_token_cache('k') is None
+        assert c.get_ast_cache('k') is None
+        assert c.get_codegen_cache('k') is None
+
+    def test_evict_if_needed(self):
+        from compiler import CompilerCache
+        c = CompilerCache(max_size=4)
+        for i in range(5):
+            c.set_token_cache('k%d' % i, [i])
+        assert c.get_stats()['evictions'] >= 1
+
+
+class TestCompilerApiCoverage:
+    """编译 API：compile_file / describe / CompilerQuery / parse_source / 错误收集"""
+
+    def test_compile_file(self, tmp_path):
+        from compiler import compile_file
+        p = tmp_path / 'main.light'
+        p.write_text('设 甲 为 1。\n打印 甲。\n', encoding='utf-8')
+        result = compile_file(str(p))
+        assert isinstance(result, dict)
+        assert 'ast' in result
+
+    def test_describe(self):
+        from compiler import LightCompiler
+        c = LightCompiler()
+        r = c.compile('设 甲 为 1。\n打印 甲。\n')
+        assert isinstance(c.describe(r['ast']), str)
+
+    def test_compiler_query(self):
+        from compiler import LightCompiler, CompilerQuery
+        c = LightCompiler()
+        c.compile('设 甲 为 1。\n')
+        assert isinstance(CompilerQuery(c).has_type_errors(), bool)
+
+    def test_parse_source(self):
+        from compiler import parse_source
+        assert parse_source('设 甲 为 1。\n') is not None
+
+    def test_tokenize_source(self):
+        from compiler import tokenize_source
+        assert len(tokenize_source('设 甲 为 1。\n')) > 0
+
+    def test_error_collector_and_summary(self):
+        from compiler import LightCompiler
+        c = LightCompiler()
+        c.compile('设 甲 为 1。\n')
+        assert c.get_error_collector() is not None
+        assert isinstance(c.get_error_summary(), str)
+        assert isinstance(c.has_errors, bool)
+
+    @pytest.mark.timeout(120)
+    def test_compile_project(self, tmp_path, monkeypatch):
+        from compiler import LightCompiler
+        (tmp_path / 'package.toml').write_text(
+            '[package]\nname = "t"\nversion = "0.1.0"\nentry = "main.light"\n',
+            encoding='utf-8')
+        (tmp_path / 'main.light').write_text('设 甲 为 1。\n打印 甲。\n', encoding='utf-8')
+        c = LightCompiler()
+        # preload_stdlib 会解析全部标准库模块（很慢），此处只为覆盖 compile_project 主路径
+        monkeypatch.setattr(c, 'preload_stdlib', lambda: None)
+        r = c.compile_project(str(tmp_path))
+        assert r.get('success') is True
+        assert 'main' in r.get('modules', {})
+
+    def test_generate_llvm_ir(self):
+        from compiler import LightCompiler
+        c = LightCompiler()
+        r = c.compile('设 甲 为 1。\n打印 甲。\n')
+        assert isinstance(c.generate_llvm_ir(r['ast']), str)
+
+    def test_infer_variable_type(self):
+        from compiler import LightCompiler, CompilerQuery
+        c = LightCompiler()
+        c.compile('设 甲 为 1。\n')
+        q = CompilerQuery(c)
+        assert q.infer_variable_type('甲') is not None
+
+    def test_get_formatted_errors(self):
+        from compiler import LightCompiler
+        c = LightCompiler()
+        c.compile('设 甲 为 1。\n')
+        assert isinstance(c.get_formatted_errors('设 甲 为 1。\n'), str)
+
+
+class TestAstAdapterConversionCoverage:
+    """AstAdapter 节点转换覆盖：pass/break/continue/条件/管道/接口/with/字典推导/lambda/导入/导出/match/作用域/关键字参数"""
+
+    def test_pass_stmt(self):
+        _compile_ok('''段落 主()：
+  跳过。
+主()
+''')
+
+    def test_break_stmt(self):
+        _compile_ok('''段落 主()：
+  遍历 甲 于 [1]：
+    跳出。
+主()
+''')
+
+    def test_continue_stmt(self):
+        _compile_ok('''段落 主()：
+  遍历 甲 于 [1]：
+    继续。
+主()
+''')
+
+    def test_conditional_expression(self):
+        _compile_ok('设 甲 为 如果 真 那么 1 否则 2。')
+
+    def test_pipeline(self):
+        _compile_ok('设 甲 为 [3, 1, 2] 管道 排序。')
+
+    def test_interface_definition(self):
+        _compile_ok('''接口 可打印：
+  段 打印自己()：
+    跳过。
+''')
+
+    def test_with_stmt(self):
+        _compile_ok('''使用 资源 作为 句柄：
+  打印 句柄。
+''')
+
+    def test_dict_comprehension(self):
+        _compile_ok('设 甲 为 {x 之 x 在 [1, 2]}。')
+
+    def test_lambda_expression(self):
+        _compile_ok('设 函数 为 (x) -> x 加 1。')
+
+    def test_import_stmt(self):
+        _compile_ok('导入 数学。')
+
+    def test_export_stmt(self):
+        _compile_ok('导出 甲。')
+
+    def test_match_case(self):
+        _compile_ok('''匹配 1：
+  情况 1：
+    打印 1。
+  情况 _：
+    打印 2。
+''')
+
+    def test_scope_declaration(self):
+        _compile_ok('''段落 主()：
+  局 甲 为 1。
+主()
+''')
+
+    def test_keyword_arg(self):
+        _compile_ok('打印(甲 为 1)。')
+

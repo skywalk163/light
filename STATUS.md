@@ -5,7 +5,7 @@
 
 ## 版本与定位
 
-- 版本：**0.4.4**（唯一真源为 [pyproject.toml](pyproject.toml) 的 `project.version`，`src/version.py` 同步）。
+- 版本：**0.4.6**（唯一真源为 [pyproject.toml](pyproject.toml) 的 `project.version`，`src/version.py` 同步）。
 - 定位：中文关键字编程语言，L0–L7 分层语法，转译腿（Python）与原生腿（C runtime）双后端，CLI 入口 `light` / `lightc`。
 
 ## 已稳定
@@ -36,11 +36,11 @@
 
 ## 最近一轮变更
 
+- [0.4.6] 2026-12-25：模块入口补全版——新增顶层 `light` 包（`light/__init__.py` + `light/__main__.py`）并纳入 wheel，`python -m light repl` / `python -m light --version` 与 `light` 控制台脚本等价可用。
+- [0.4.5] 2026-12-25：纯修复版——`light repl` 构造期 `AttributeError: 'LightREPL' object has no attribute '_debug_engine'`（调试引擎先使用后赋值，自 v6.0 整合起潜伏）；REPL banner 版本号改读 `src/version.py`（原硬编码 `1.0.0`）；新增 `tests/test_repl_core.py` 5 条门禁。
 - [0.4.2] 2026-11-15：智能原语与中文语法兼容原型落地（L1 双字标准形式 + 默认关闭弹性映射层 + 编译期轨迹），L0 零改动；新增 61 项测试，全量回归新增红 0。
 - [0.4.1] 2026-11-02：T-0228 发布，版本号单一真源推进到 0.4.1，无功能变更。
 - [LH-3] 2026-10-29：lighthive 第三轮复测，4 条误记 + 4 条已修（编译缓存 key 加 stdlib 指纹、`可重入锁()`、三级属性赋值）。
-- [T-0197] 2026-10-29：内置层对拍七条（LH-02/03/04/07/08/11/14）。
-- [R167] 2026-10-26：门禁假绿清零轮，全量门 9421 collected / 0 failed（`docs/ROADMAP.md` 头部）。
 
 ## 已知欠账
 
