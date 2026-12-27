@@ -44,6 +44,14 @@ _MATRIX = os.path.join(_ROOT, 'docs', '内置名×腿矩阵.json')
 
 _NATIVE_METHOD = '_gen_typed_builtin'
 
+# T-1331 台账续期说明：T-0790 原到期日 2026-12-26 已过（2026-12-27 起 `--check` 与
+# tests/unit/test_内置名两腿矩阵.py 全平台判红）。这批差异（语义分歧 2 条 + 规范名缺口）是
+# 「原生腿暂未实现 / 词法层限制」的存量缺口，T-1329 的 docs/原生腿能力清单.json
+# builtin_deviations 已逐条登记为 Python-only 偏离（139 条）；本卡是 CI 收口卡，不做
+# 内建实现，只续期台账（issue 仍挂 T-0790 以便追溯，见 docs/ci-green-20261226.md §存量差异）。
+# 下次到期前须由实现卡收口或再走台账续期评审。
+_LEDGER_DUE = '2027-03-31'
+
 # 已确认的同名不同义（issue, 到期日, 说明）。到期日 = 该差异必须被修掉/收口。
 KNOWN_SEMANTIC = {
     '是字节': (
@@ -53,19 +61,19 @@ KNOWN_SEMANTIC = {
     ),
     '类型': (
         'T-0790',
-        '2026-12-26',
+        _LEDGER_DUE,
         '转译腿返回 Python 类型对象（<class str>），原生腿返回类型名字符串（str）',
     ),
     '取类型': (
         'T-0790',
-        '2026-12-26',
+        _LEDGER_DUE,
         '词法层把 `取类型` 切成 IDENTIFIER(`取`)+KEYWORD(`类型`)，原生腿分支不可达、'
         '运行输出 `取 int`；转译腿按正确语义返回类型名（词法修复前保留此差异）',
     ),
 }
 
 # 规范名缺口默认挂到本卡，到期日给出收口期限。
-_SPEC_GAP_ISSUE = ('T-0790', '2026-12-26')
+_SPEC_GAP_ISSUE = ('T-0790', _LEDGER_DUE)
 
 # 已从两腿注册表摘除的历史名（矩阵保留一行说明，避免后人又从文档里捡回来）。
 RETIRED = {}

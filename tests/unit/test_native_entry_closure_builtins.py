@@ -83,6 +83,10 @@ _COMPILE = (
 
 
 def _compile(src: Path, exe: Path, tmp: Path, timeout=300):
+    # T-1331：编译器在 Windows 会给输出路径补 `.exe`（src/llvm/compiler.py 的平台后缀），
+    # 调用方传的是无后缀基名 → 断言前先按平台补全，否则 Windows 上永远 is_file()==False。
+    if os.name == "nt" and exe.suffix.lower() != ".exe":
+        exe = exe.with_name(exe.name + ".exe")
     proc = subprocess.run(
         [sys.executable, "-c", _COMPILE, _ROOT, str(src), str(exe)],
         capture_output=True, timeout=timeout, env=_env(tmp), cwd=_ROOT,

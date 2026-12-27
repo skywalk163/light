@@ -4785,6 +4785,17 @@ int dv_replace_file(const char* src, const char* dst) {
     WCHAR* wdst = dv_path_to_wide(dst);
     int ok = 0;
     if (wsrc && wdst) {
+        /* T-1331：对齐 POSIX rename(2) 语义——源是目录、目标是已存在的非目录时
+         * rename 必败（ENOTDIR）。Windows 的 MoveFileExW(MOVEFILE_REPLACE_EXISTING)
+         * 在这种组合下会直接成功（目录顶掉文件），与 POSIX 腿行为不一致；这里先拒。 */
+        struct _stat sst, dstst;
+        int src_is_dir = (_wstat(wsrc, &sst) == 0) && (sst.st_mode & _S_IFDIR);
+        int dst_exists = (_wstat(wdst, &dstst) == 0);
+        if (src_is_dir && dst_exists && !(dstst.st_mode & _S_IFDIR)) {
+            free(wsrc);
+            free(wdst);
+            return -1;
+        }
         ok = MoveFileExW(wsrc, wdst, MOVEFILE_REPLACE_EXISTING) ? 1 : 0;
     }
     free(wsrc);

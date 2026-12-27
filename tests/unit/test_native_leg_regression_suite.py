@@ -364,6 +364,7 @@ def test_t1056_subprocess_env_cwd_and_exit_code(tmp_path):
     assert out.get("rc") == "5", out
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX 腿语义：fork/exec 失败返回 pid>0 + wait 码 127；Windows spawn 语义不同（见文档缺口）")
 def test_t1064_spawn_failure_returns_proc_not_hang(tmp_path):
     """T-1064 共享语义（POSIX 腿）：不存在的命令 spawn 后 wait 快速返回非零(127)，
     不挂起；Windows 专属部分（CREATE_UNICODE_ENVIRONMENT / stdin writable）见文档缺口。"""
@@ -579,7 +580,10 @@ def test_t1093_nested_segment_and_open_flags(tmp_path):
     assert int(out["ap"]) == os.O_APPEND
     assert int(out["ex"]) == getattr(os, "O_EXCL", 2048)
     assert int(out["bin"]) == getattr(os, "O_BINARY", 0)
-    assert int(out["nf"]) == getattr(os, "O_NOFOLLOW", 256)
+    # T-1331：Windows CRT 无 O_NOFOLLOW，原生腿「不跟随符号链接」按 0（不支持→无标志）；
+    # POSIX 腿必须等于平台 os.O_NOFOLLOW（Linux 256 / macOS 256）。
+    expect_nf = os.O_NOFOLLOW if hasattr(os, "O_NOFOLLOW") else 0
+    assert int(out["nf"]) == expect_nf
 
 
 # ============================================================================
@@ -760,7 +764,10 @@ def test_t1108_continue_catch_sibling_and_path_exists(tmp_path):
     if os.name != "nt":
         os.symlink((d / "并不存在").as_posix(), broken)
     else:
-        broken = ""
+        # T-1331：Windows 普通权限建不了符号链接；探针照样会打印 P_B 行，此前靠
+        # broken="" 让 expect 少一项 → 实际多出 `P_B=假` 永远对不上。改为指向不存在
+        # 路径：仍验证「路径存在(不存在)=假」，与 expect 的 P_B=假 对齐。
+        broken = (d / "不存在").as_posix()
     src = '''段落 主:
   设 计 为 0
   尝试:

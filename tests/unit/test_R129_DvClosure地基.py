@@ -163,15 +163,25 @@ def test_dv_free_补FUNCTION分支():
 
 
 def test_dv_clone_补FUNCTION分支():
-    """dv_clone 必须补 FUNCTION 深拷贝（防双 free）。"""
+    """dv_clone 必须补 FUNCTION 深拷贝（防双 free）。
+
+    T-1331：克隆主体已重构为 `dv_clone`（清 DvCloneCtx 后委托）→ `dv_clone_rec`
+    （带 DAG 去重/深度预算的递归克隆）。把原来只搜 dv_clone 定义后 3000 字符的
+    静态断言改成「沿调用链走一层」：dv_clone 必须委托 dv_clone_rec，且 dv_clone_rec
+    函数体里必须有 FUNCTION 深拷贝（LV_TYPE_FUNCTION + DvClosure），牙齿不变。
+    """
     p = os.path.join(_ROOT, 'src', 'llvm', 'runtime_typed.c')
     src = open(p, encoding='utf-8').read()
     import re
     m = re.search(r'void dv_clone\(LightValue\* result, LightValue\* v\)\s*\{', src)
     assert m, '未找到 dv_clone 定义'
     body = src[m.end():m.end() + 3000]
-    assert 'LV_TYPE_FUNCTION' in body, 'dv_clone 未处理 FUNCTION 类型'
-    assert 'DvClosure' in body, 'dv_clone 未深拷贝 DvClosure'
+    assert 'dv_clone_rec' in body, 'dv_clone 未委托 dv_clone_rec'
+    m2 = re.search(r'static void dv_clone_rec\(DvCloneCtx\* ctx, LightValue\* result, LightValue\* v\)\s*\{', src)
+    assert m2, '未找到 dv_clone_rec 定义'
+    rec_body = src[m2.end():m2.end() + 3000]
+    assert 'LV_TYPE_FUNCTION' in rec_body, 'dv_clone_rec 未处理 FUNCTION 类型'
+    assert 'DvClosure' in rec_body, 'dv_clone_rec 未深拷贝 DvClosure'
 
 
 def test_codegen_IR声明_3参():
