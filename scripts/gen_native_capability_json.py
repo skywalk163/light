@@ -86,6 +86,217 @@ RUNTIME_NOTES = {
     'dv_temp_slots_release': 'L-217：区间批量清扫',
 }
 
+# T-1329：Python 腿/地板有、原生腿暂不支持的内建名偏离清单（逐条显式登记，禁止通配符/整类豁免）。
+# 口径：name = Python 腿/地板内建名（四权威来源并集，见 tools/内置名清单.py::floor_builtin_names）；
+#       reason = 原生腿暂不支持的现状归因；fallback = 原生腿上的替代写法（无等价如实写）。
+# 门禁 tests/unit/test_native_builtin_manifest_gate.py：
+#   * Python 腿/地板内建 ⊆ 原生实际分派面 ∪ 偏离清单（新增未同步且未登记 → 红）；
+#   * 偏离条目若已被原生实际分派面支持 → 红（防陈旧豁免）；* 通配符/空字段/重复名 → 红。
+BUILTIN_DEVIATIONS = [
+    {'name': 'FFI禁用调试', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': 'FFI获取日志', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': 'FFI调试', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': 'FFI错误', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': 'JSON.序列化', 'reason': 'unified 腿 builtin_map 的带点属性式 key；原生腿按函数名分派，不认 `JSON.序列化` 形态', 'fallback': '序列化JSON(...)'},
+    {'name': 'JSON.解析', 'reason': 'unified 腿 builtin_map 的带点属性式 key；原生腿按函数名分派，不认 `JSON.解析` 形态', 'fallback': '解析JSON(...)'},
+    {'name': 'json.序列化', 'reason': 'unified 腿 builtin_map 的带点属性式 key；原生腿按函数名分派，不认 `json.序列化` 形态', 'fallback': '序列化JSON(...)'},
+    {'name': 'json.解析', 'reason': 'unified 腿 builtin_map 的带点属性式 key；原生腿按函数名分派，不认 `json.解析` 形态', 'fallback': '解析JSON(...)'},
+    {'name': 'unwrap', 'reason': 'Python 腿映射 _light_unwrap；原生腿未注册', 'fallback': '判空后用 字典取值 / 下标访问 取值'},
+    {'name': '串', 'reason': 'BUILTIN_TYPES 类型名兼 Python 腿别名（映射 转字符串）；原生腿未注册', 'fallback': '转字符串(...) 或类型名 字符串'},
+    {'name': '任意', 'reason': 'BUILTIN_TYPES 类型名（Python 腿映射 any）；原生腿无 any 内建，`任意` 仅类型注解', 'fallback': '类型注解可省或写 任意；运行时无对应值'},
+    {'name': '众数', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '用循环对列表手写统计'},
+    {'name': '位域获取', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '位域设置', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '余', 'reason': 'unified 腿映射 slice(1, None)；原生腿未注册该别名', 'fallback': '切片 x[1:]（原生 IndexAccess 已支持切片）'},
+    {'name': '全部', 'reason': 'Python 腿映射 all；原生腿未注册', 'fallback': '用 遍历 + 如果 手写判断'},
+    {'name': '典', 'reason': 'BUILTIN_TYPES 类型名；原生腿未注册该别名', 'fallback': '字典'},
+    {'name': '写入', 'reason': 'Python 腿别名（映射 写入文件）；原生腿只注册 写入文件', 'fallback': '写入文件(...)'},
+    {'name': '分割扩展名', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '无原生等价；用 文件名/查找子串 + 截取 手写'},
+    {'name': '分割路径', 'reason': 'stdlib/builtins 地板函数；原生腿只有 目录名/文件名 两个路径拆分内建', 'fallback': '目录名(路径) / 文件名(路径)'},
+    {'name': '分配内存', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '切分', 'reason': 'Python 腿 lambda（无 sep 时 list(x)，否则 x.split(sep)）；原生腿未注册', 'fallback': '无分隔符用列表推导 `[c 遍历 串]`；有分隔符用 分割字符串(...)'},
+    {'name': '列出文件', 'reason': 'Python 腿映射 列出文件；原生腿只注册 列出目录', 'fallback': '列出目录(...)'},
+    {'name': '列表反转', 'reason': 'stdlib/builtins 地板函数；原生腿只注册 反转（同为列表反转）', 'fallback': '反转(列表)'},
+    {'name': '创建临时目录', 'reason': 'Python 腿映射 _light_builtin.创建临时目录；原生腿未注册', 'fallback': '创建目录(路径)（路径用 当前目录 + 随机数/时间戳 拼）'},
+    {'name': '创建函数指针', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '创建回调', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '创建数组', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '创建枚举', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '创建类型别名', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '创建结构体值', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '创建联合体', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '到字符串', 'reason': 'Python 腿别名（映射 转字符串）；原生腿未注册该别名', 'fallback': '转字符串(...)'},
+    {'name': '到数字', 'reason': 'Python 腿别名（映射 转浮点）；原生腿未注册该别名', 'fallback': '转浮点(...) 或 转整数(...)'},
+    {'name': '刷新输出', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '无原生等价（原生输出为行缓冲/即时）'},
+    {'name': '印', 'reason': 'Python 腿别名（映射 print）；原生腿只注册 打印/输出/print 等', 'fallback': '打印(...) 或 print(...)'},
+    {'name': '去空白', 'reason': 'stdlib/builtins 地板函数（去除空白 的别名）；原生腿未注册该别名', 'fallback': '去除空白(...) 或 strip(...)'},
+    {'name': '去重', 'reason': 'Python 腿 lambda（set/dict.fromkeys）；原生腿未注册', 'fallback': '遍历 + 列表包含 手写去重'},
+    {'name': '去除右侧空白', 'reason': 'stdlib/builtins 地板函数；原生腿只注册 rstrip', 'fallback': 'rstrip(...)'},
+    {'name': '去除左侧空白', 'reason': 'stdlib/builtins 地板函数；原生腿只注册 lstrip', 'fallback': 'lstrip(...)'},
+    {'name': '反余弦', 'reason': 'Python 腿映射 math.acos；原生腿数学族只注册 sin/cos/sqrt/abs/pow/floor/ceil/mod/log/exp/round/min/max', 'fallback': '无原生等价（可留 Python 腿）'},
+    {'name': '反序列化', 'reason': 'Python 腿映射 解析JSON；原生腿未注册该别名', 'fallback': '解析JSON(...)'},
+    {'name': '反正切', 'reason': 'Python 腿映射 math.atan；原生腿数学族未注册', 'fallback': '无原生等价（可留 Python 腿）'},
+    {'name': '反正切2', 'reason': 'Python 腿映射 math.atan2；原生腿数学族未注册', 'fallback': '无原生等价（可留 Python 腿）'},
+    {'name': '反正弦', 'reason': 'Python 腿映射 math.asin；原生腿数学族未注册', 'fallback': '无原生等价（可留 Python 腿）'},
+    {'name': '取地址', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '变长参数调用', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '圆周率', 'reason': 'stdlib/builtins 地板常量；原生腿未注册该常量内建', 'fallback': '直接写字面量 3.141592653589793'},
+    {'name': '子串', 'reason': 'Python 腿别名（映射 截取）；原生腿未注册该别名', 'fallback': '截取(...) 或 字符串截取(...)'},
+    {'name': '字典值列表', 'reason': 'stdlib/builtins 地板函数；原生腿只注册 字典键列表/字典获取', 'fallback': '遍历 字典键列表 + 字典获取 手写'},
+    {'name': '字典取值', 'reason': 'stdlib/builtins 地板函数；原生腿只注册 字典获取/字典取值 的对应名 字典获取', 'fallback': '字典获取(字典, 键)'},
+    {'name': '字典项列表', 'reason': 'stdlib/builtins 地板函数；原生腿只注册 字典键列表/字典获取', 'fallback': '遍历 字典键列表 + 字典获取 组对 手写'},
+    {'name': '字段偏移', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '字符串全数字', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '逐字符用 是数字(...) 判断手写'},
+    {'name': '字符串分割', 'reason': 'Python 腿别名（映射 分割字符串）；原生腿未注册该别名', 'fallback': '分割字符串(...) 或 str_split(...)'},
+    {'name': '字符串反转', 'reason': 'stdlib/builtins 地板函数；原生腿未注册（原生 反转 只用于列表）', 'fallback': '用循环逐字拼接手写'},
+    {'name': '字符串对齐右', 'reason': 'stdlib/builtins 地板函数；原生腿只注册 rjust/右对齐 等英文与短名', 'fallback': 'rjust(串, 宽度[, 填充])'},
+    {'name': '字符串对齐居中', 'reason': 'stdlib/builtins 地板函数；原生腿只注册 center', 'fallback': 'center(串, 宽度[, 填充])'},
+    {'name': '字符串对齐左', 'reason': 'stdlib/builtins 地板函数；原生腿只注册 ljust/左对齐', 'fallback': 'ljust(串, 宽度[, 填充])'},
+    {'name': '字符串替换', 'reason': 'Python 腿别名（映射 替换字符串）；原生腿未注册该别名', 'fallback': '替换字符串(...) 或 替换(...)'},
+    {'name': '字符串计数', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '用 查找子串 + 循环 手写统计'},
+    {'name': '字节转结构体', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '字节长度', 'reason': 'stdlib/builtins 地板函数；原生腿未注册（长度 仅字符串/列表）', 'fallback': '无原生等价；解码后用 长度(...)'},
+    {'name': '定义宏', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '小数', 'reason': 'BUILTIN_TYPES 类型名；原生腿未注册该别名', 'fallback': '浮点数 或 转浮点(...)'},
+    {'name': '布尔', 'reason': 'BUILTIN_TYPES 类型名（Python 腿映射 bool）；原生腿未注册该别名', 'fallback': '转布尔(...) 或 bool(...)'},
+    {'name': '常量时间比较', 'reason': 'stdlib/builtins 地板函数（密码学常量时间比较）；原生腿未注册', 'fallback': '无原生等价（用 == 普通比较，不保证常量时间）'},
+    {'name': '平均数', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '用 求和(...) / 长度(...) 手写'},
+    {'name': '平方', 'reason': 'Python 腿 lambda x: x*x；原生腿未注册该别名', 'fallback': 'x * x 或 pow(x, 2)'},
+    {'name': '并发等待', 'reason': 'Python 腿映射 asyncio.gather；原生腿协程调度用 创建任务/异步睡眠/等待线程，无 asyncio.gather 等价', 'fallback': '用 创建任务(...) + 循环等待 done() 手写'},
+    {'name': '序列化', 'reason': 'Python 腿映射 序列化JSON；原生腿未注册该别名', 'fallback': '序列化JSON(...)'},
+    {'name': '弧度转角度', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '用 乘 180/圆周率 手写换算'},
+    {'name': '归约', 'reason': 'Python 腿映射 functools.reduce；原生腿未注册（见 docs/原生腿能力边界.md）', 'fallback': '用循环手写累加'},
+    {'name': '打包', 'reason': 'Python 腿映射 zip；原生腿未注册', 'fallback': '用索引循环手写并排取值'},
+    {'name': '打印输出', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '打印(...)（标准输出）'},
+    {'name': '打印错误', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '无原生等价（原生无 stderr 专用内建）'},
+    {'name': '扩展名', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '无原生等价；用 查找子串(".") + 截取 手写'},
+    {'name': '折叠', 'reason': 'Python 腿映射 functools.reduce；原生腿未注册', 'fallback': '用循环手写累加'},
+    {'name': '拼接', 'reason': 'Python 腿 lambda join；原生腿未注册该别名', 'fallback': '连接字符串(元素列表, 分隔符) 或 str_join(...)'},
+    {'name': '指针偏移', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '数', 'reason': 'BUILTIN_TYPES 类型名（统一数值）；原生腿只注册 整数/浮点数 两个具体类型名', 'fallback': '整数 / 浮点数 或 转整数/转浮点'},
+    {'name': '整', 'reason': 'Python 腿别名（映射 转整数）；原生腿未注册该别名', 'fallback': '转整数(...) 或类型名 整数'},
+    {'name': '断言', 'reason': 'Python 腿映射 _light_assert；原生腿未注册可调用内建，但有语句层 断言 语句（AssertStmt）', 'fallback': '用语句 `断言 条件。`（语句层已支持）'},
+    {'name': '映射', 'reason': 'Python 腿映射 map；原生腿未注册', 'fallback': '用 遍历 + 列表追加 手写'},
+    {'name': '是数字符', 'reason': 'Python 腿别名（映射 是数字）；原生腿未注册该别名', 'fallback': '是数字(...)'},
+    {'name': '显示', 'reason': 'Python 腿别名（映射 print）；原生腿未注册该别名', 'fallback': '打印(...)'},
+    {'name': '显示宽度', 'reason': 'Python 腿映射 _light_builtin.显示宽度；原生腿未注册', 'fallback': '无原生等价'},
+    {'name': '替换字符串次数', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '无原生等价；用 查找子串/截取 手写'},
+    {'name': '最大公约数', 'reason': 'Python 腿映射 math.gcd；原生腿数学族未注册', 'fallback': '用 取模 + 循环 手写'},
+    {'name': '末', 'reason': 'Python 腿 lambda x: x[-1]；原生腿未注册该别名', 'fallback': '索引访问 x[-1]'},
+    {'name': '枚举', 'reason': 'Python 腿映射 enumerate；原生腿未注册', 'fallback': '用 计数 变量 + 遍历 手写'},
+    {'name': '查找库', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '样本方差', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '用循环对列表手写'},
+    {'name': '样本标准差', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '用循环对列表手写'},
+    {'name': '次方', 'reason': 'Python 腿映射 pow；原生腿只注册 pow/幂，未注册 次方 别名', 'fallback': 'pow(x, y) 或 幂(x, y)'},
+    {'name': '正切', 'reason': '原生腿未注册 正切（只注册了 正弦/余弦 与 sin/cos）', 'fallback': '无原生等价（可留 Python 腿）'},
+    {'name': '求最大', 'reason': 'Python 腿映射 max；原生腿只注册 max，未注册 求最大 别名', 'fallback': 'max(...)'},
+    {'name': '求最小', 'reason': 'Python 腿映射 min；原生腿只注册 min，未注册 求最小 别名', 'fallback': 'min(...)'},
+    {'name': '注册回调', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '注销回调', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '洗牌', 'reason': 'Python 腿 lambda random.sample；原生腿未注册', 'fallback': '用 随机整数 + 列表元素交换 手写'},
+    {'name': '浮数', 'reason': 'BUILTIN_TYPES 类型名；原生腿未注册该别名', 'fallback': '浮点数 或 转浮点(...)'},
+    {'name': '皆空', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '遍历列表逐个 是空(...) 手写'},
+    {'name': '移动文件系统', 'reason': 'Python 腿映射 _light_builtin.移动文件系统；原生腿未注册', 'fallback': '重命名文件(...)（同文件系统移动）或 复制文件+删除文件'},
+    {'name': '空', 'reason': 'BUILTIN_TYPES 类型名/值字面量；原生腿 `空` 字面量由语法直接支持，未注册为可调用内建', 'fallback': '字面量 `空`；判空用 是空(...)/is_null(...)'},
+    {'name': '立方', 'reason': 'Python 腿 lambda x: x*x*x；原生腿未注册该别名', 'fallback': 'x * x * x 或 pow(x, 3)'},
+    {'name': '筛选', 'reason': 'Python 腿映射 filter；原生腿未注册', 'fallback': '用 遍历 + 如果 + 列表追加 手写'},
+    {'name': '系统错误码', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '累积和', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '用循环 + 列表追加 手写'},
+    {'name': '结构体大小', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '结构体转字节', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '自然常数', 'reason': 'stdlib/builtins 地板常量；原生腿未注册该常量内建', 'fallback': '直接写字面量 2.718281828459045'},
+    {'name': '获取回调', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '获取宏', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '获取平台', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '角度转弧度', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '用 乘 圆周率/180 手写换算'},
+    {'name': '解包', 'reason': 'Python 腿映射 _light_unwrap；原生腿未注册', 'fallback': '用 字典取值 / 下标访问 取字段'},
+    {'name': '解引用', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '解析库路径', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '设指针值', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '设系统错误码', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '设置数组', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '试转整数', 'reason': 'stdlib/builtins 地板函数（解析失败返回缺省）；原生腿未注册', 'fallback': '用 尝试/捕获 包 转整数(...) 手写'},
+    {'name': '试转浮点', 'reason': 'stdlib/builtins 地板函数（解析失败返回缺省）；原生腿未注册', 'fallback': '用 尝试/捕获 包 转浮点(...) 手写'},
+    {'name': '转成字符串', 'reason': 'Python 腿别名（映射 转字符串）；原生腿未注册该别名', 'fallback': '转字符串(...)'},
+    {'name': '转换字符串', 'reason': 'Python 腿别名（映射 转字符串）；原生腿未注册该别名', 'fallback': '转字符串(...)'},
+    {'name': '转数字', 'reason': 'Python 腿别名（映射 转浮点）；原生腿未注册该别名', 'fallback': '转浮点(...) 或 转整数(...)'},
+    {'name': '转标题', 'reason': 'stdlib/builtins 地板函数；原生腿未注册', 'fallback': '无原生等价；可用 转大写 手写或留 Python 腿'},
+    {'name': '释放内存', 'reason': 'FFI/ctypes 专属（Python 腿映射到 _light_ffi.*）；原生腿直接生成 LLVM IR 并静态链接 runtime_typed.c，不提供动态 FFI 层', 'fallback': '无原生等价（FFI 仅 Python 腿）'},
+    {'name': '阶乘', 'reason': 'Python 腿映射 math.factorial / 地板函数；原生腿未注册', 'fallback': '用循环手写'},
+    {'name': '限时', 'reason': 'Python 腿映射 asyncio.wait_for；原生腿协程调度无该内建', 'fallback': '无原生等价（可留 Python 腿）'},
+    {'name': '随机', 'reason': 'Python 腿 lambda random.random()；原生腿随机族只有 随机数/随机整数/随机位/随机字节/设置随机种子', 'fallback': '随机数()'},
+    {'name': '随机UUID', 'reason': 'stdlib/builtins 地板函数；原生腿未注册（只有 UUID3/UUID5 生成）', 'fallback': '无原生等价；可用 随机字节 拼 UUID 或留 Python 腿'},
+    {'name': '随机浮点', 'reason': 'stdlib/builtins 地板函数；原生腿随机族未注册该别名', 'fallback': '随机数()（原生随机数即浮点）'},
+    {'name': '随机选择', 'reason': 'stdlib/builtins 地板函数；原生腿随机族未注册', 'fallback': '用 随机整数(0, 长度-1) + 索引 手写'},
+    {'name': '集', 'reason': 'BUILTIN_TYPES 类型名；原生腿无一等集合类型', 'fallback': '用 列表/字典 替代'},
+    {'name': '集合', 'reason': 'BUILTIN_TYPES 类型名（Python 腿映射 set）；原生腿无一等集合类型', 'fallback': '用 列表 + 列表包含 手写去重/成员判断'},
+    {'name': '首', 'reason': 'Python 腿 lambda x: x[0]；原生腿未注册该别名', 'fallback': '索引访问 x[0]'},
+    {'name': '首个完成', 'reason': 'Python 腿映射 asyncio.wait；原生腿协程调度无该内建', 'fallback': '用 创建任务(...) + 轮询 done() 手写'},
+]
+
+
+def extract_native_dispatch_names(cg_src: str) -> set:
+    """原生腿内建派发表（与 JSON builtin_functions 表同口径）：
+    `_gen_typed_builtin` 方法体里 `if name in (...)` 元组注册名 + TLS 中英文别名元组。
+    """
+    start, end = get_method_range(cg_src, BUILTIN_METHOD)
+    if not start:
+        return set()
+    method_src = '\n'.join(cg_src.split('\n')[start - 1:end - 1])
+    names = set()
+    for m in re.finditer(r"if name in \(([^)]*)\)", method_src):
+        names.update(re.findall(r"'([^']+)'", m.group(1)))
+    for m in re.finditer(r"\('([^']+)',\s*'([^']+)'\):\s*'([^']+)'", method_src):
+        names.add(m.group(1))
+        names.add(m.group(2))
+    return names
+
+
+def extract_native_supported_names(cg_src: str) -> set:
+    """原生腿实际分派面 = 派发表 ∪ 额外形态（`name == '...'` 单名比较、
+    带前缀条件的 `name in (...)`，如 `if not args and name in (...)`）。
+    偏离清单「陈旧豁免」判据以该集合为准。"""
+    start, end = get_method_range(cg_src, BUILTIN_METHOD)
+    if not start:
+        return set()
+    method_src = '\n'.join(cg_src.split('\n')[start - 1:end - 1])
+    names = set(extract_native_dispatch_names(cg_src))
+    for m in re.finditer(r"\bname\s+in\s*\(([^)]+)\)", method_src):
+        names.update(re.findall(r"'([^']+)'", m.group(1)))
+    for m in re.finditer(r"\bname\s*==\s*'([^']+)'", method_src):
+        names.add(m.group(1))
+    return names
+
+
+_WILDCARD_CHARS = ('*', '?', '＊', '？', '/')
+
+
+def validate_builtin_deviations(entries, native_supported) -> list:
+    """T-1329 偏离清单静态校验：字段齐全非空、无通配符/整类豁免、无重名、无陈旧豁免。"""
+    errs = []
+    seen = set()
+    if not isinstance(entries, list) or not entries:
+        return ['builtin_deviations.entries 必须是非空列表']
+    for i, e in enumerate(entries):
+        if not isinstance(e, dict):
+            errs.append(f'entries[{i}]: 不是对象')
+            continue
+        name = e.get('name')
+        if not isinstance(name, str) or not name.strip():
+            errs.append(f'entries[{i}]: name 为空')
+            continue
+        if any(ch in name for ch in _WILDCARD_CHARS) or 're:' in name or name.lower() in ('all', 'any', 'todo'):
+            errs.append(f'{name}: 偏离清单禁止通配符/整类豁免')
+        for fld in ('reason', 'fallback'):
+            v = e.get(fld)
+            if not isinstance(v, str) or not v.strip():
+                errs.append(f'{name}: {fld} 为空')
+        if name in seen:
+            errs.append(f'{name}: 重复条目')
+        seen.add(name)
+        if name in native_supported:
+            errs.append(f'{name}: 已被原生腿支持，属于陈旧豁免（应删条目或从偏离清单移除）')
+    return errs
 
 def get_method_range(src, name):
     lines = src.split('\n')
@@ -173,7 +384,7 @@ def build_payload():
                 runtime_symbols[sym] = {'cg_line': i + 1}
 
     for sym in list(runtime_symbols.keys()):
-        if sym in ('setjmp', '_setjmp', '__intrinsic_setjmpex', 'isspace', 'isalpha', 'isspace', 'toupper', 'tolower', 'strlen', 'malloc', 'free', 'memcpy'):
+        if sym in ('setjmp', '_setjmp', '__intrinsic_setjmpex', 'isspace', 'isalpha', 'toupper', 'tolower', 'strlen', 'strcmp', 'malloc', 'free', 'memcpy'):
             runtime_symbols[sym]['rt_line'] = 'C-library'
             continue
         pattern = re.compile(rf'^(?:[\w\s\*]+)\s+{re.escape(sym)}\s*\(')
@@ -492,6 +703,15 @@ def build_payload():
         }
     }
 
+    # T-1329：偏离清单（Python 腿/地板有、原生腿暂不支持的内建名逐条登记）
+    result["builtin_deviations"] = {
+        "description": "Python 腿/地板可用、原生腿暂不支持的内建名偏离清单（逐条 name/reason/fallback；禁止通配符/整类豁免）",
+        "scope": "Python 腿/地板 = src/code_generator.py::builtin_map ∪ src/code_generator_unified.py::builtin_map ∪ stdlib/builtins.py::__all__ ∪ src/keywords.py::BUILTIN_TYPES（与 tools/内置名清单.py::floor_builtin_names 同口径）",
+        "gate": "tests/unit/test_native_builtin_manifest_gate.py",
+        "count": len(BUILTIN_DEVIATIONS),
+        "entries": [dict(e) for e in BUILTIN_DEVIATIONS],
+    }
+
     return result
 
 
@@ -600,6 +820,16 @@ def main():
 
     result = build_payload()
 
+    # T-1329：偏离清单自检（字段齐全/无通配符/无重名/无陈旧豁免）；不通过直接非 0。
+    with open(CG, encoding='utf-8') as _f:
+        _cg_src = _f.read()
+    _errs = validate_builtin_deviations(result['builtin_deviations']['entries'],
+                                        extract_native_supported_names(_cg_src))
+    if _errs:
+        print(f'偏离清单校验失败（{len(_errs)} 处，最多列 20 条）:')
+        for _e in _errs[:20]:
+            print('  - ' + _e)
+        return 2
     if args.check:
         return check_payload(result)
 
@@ -611,6 +841,7 @@ def main():
     print(f"  expression_nodes: {len(result['tables']['expression_nodes']['entries'])} entries")
     print(f"  builtin_functions: {len(result['tables']['builtin_functions']['entries'])} entries")
     print(f"  runtime_symbols: {len(result['tables']['runtime_symbols']['entries'])} entries")
+    print(f"  builtin_deviations: {len(result['builtin_deviations']['entries'])} entries")
     total = sum(len(result['tables'][t]['entries']) for t in
                 ('statement_nodes', 'expression_nodes', 'builtin_functions', 'runtime_symbols'))
     print(f"  Total: {total} entries")

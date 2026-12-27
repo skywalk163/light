@@ -384,6 +384,16 @@ jobs:
           python scripts/gen_native_capability_json.py --check
           python scripts/gen_llvm_capability_matrix.py --check
 
+      # T-1329：内建清单三源对拍门禁（纯静态、不依赖 clang）——Python 腿/地板内建 ⊆ 原生腿
+      # 实际分派面 ∪ 偏离清单；原生腿派发表 ↔ JSON builtin_functions 双向；runtime declare
+      # 均有 runtime_typed.c 定义（C 库白名单除外）；偏离清单无陈旧豁免/通配符/空字段。
+      # 与上一道门禁同口径只在 Linux 跑一份，硬判（不做容错放行）；.github 与 .gitea 两副本保持一致。
+      - name: 原生腿内建清单三源对拍门禁（静态）
+        if: runner.os == 'Linux'
+        run: |
+          python -m pytest -q -o addopts=--timeout=120 tests/unit/test_native_builtin_manifest_gate.py
+          python scripts/gen_native_capability_json.py --check
+
       - name: 自举率门禁（文件维度·不许回退）
         if: runner.os == 'Linux'
         run: |
