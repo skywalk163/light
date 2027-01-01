@@ -2,10 +2,7 @@
 导入 os。
 导入 subprocess。
 导入 threading。
-导入 signal。
 导入 time。
-导入 tempfile。
-导入 locale。
 导入 codecs。
 导入 ctypes。
 从 中止 导入 已取消异常。
@@ -303,7 +300,7 @@
     己.已杀 为 假。
     己.任务句柄 为 0。
     己.界限 为 己.配置.get("限尾字节", 65536)。
-    己.目录 为 己.配置.get("溢出目录", tempfile.gettempdir())。
+    己.目录 为 己.配置.get("溢出目录", 己.取系统临时目录())。
     己.编码 为 己.平台编码()。
     己.策略 为 己.配置.get("解码策略", "replace")。
 
@@ -316,19 +313,37 @@
     如果 sys.platform 不等于 "win32":
       返回 "utf-8"。
     结束。
-    设 名 为 空。
+    # T-1815：去掉 locale 依赖。Windows 的 ANSI 代码页（原 locale.getpreferredencoding）
+    # 直接用已作为平台边界保留的 ctypes 调 kernel32.GetACP() 取数字代码页：
+    # ACP=65001 -> utf-8，其余按 Python codec 命名 "cp<ACP>"（如 936 -> cp936）。
     尝试:
-      名 为 locale.getpreferredencoding(假)。
+      设 码页 为 ctypes.windll.kernel32.GetACP()。
+      如果 码页 == 65001:
+        返回 "utf-8"。
+      结束。
+      返回 "cp" 加上 转字符串(码页)。
     捕获 错误:
-      名 为 空。
-    结束。
-    如果 名 等于 空:
       返回 "utf-8"。
     结束。
-    如果 长度(名) 等于 0:
-      返回 "utf-8"。
+
+  # T-1815：系统临时目录探测（替代 tempfile.gettempdir）。
+  # 顺序：TMPDIR -> TEMP -> TMP（均为标准环境变量）；POSIX 最后回退 /tmp，
+  # Windows 回退当前目录 "."。返回非空字符串，与 tempfile.gettempdir() 的
+  # 环境变量优先语义一致。
+  段落 取系统临时目录:
+    设 候选名们 为 ["TMPDIR", "TEMP", "TMP"]。
+    设 i 为 0。
+    当 i < 长度(候选名们):
+      设 值 为 os.getenv(候选名们[i], "")。
+      如果 值 不等于 空 且 长度(值) > 0:
+        返回 值。
+      结束。
+      设 i 为 i 加上 1。
     结束。
-    返回 名。
+    如果 sys.platform 等于 "win32":
+      返回 "."。
+    结束。
+    返回 "/tmp"。
 
   段落 启动:
     设 环境表 为 己.构建环境(己.配置)。
@@ -648,20 +663,21 @@
       己._R92补杀迟建后代(pid, 记录)。
     否则:
       尝试:
-        os.killpg(pid, signal.SIGTERM)。
+        # POSIX SIGTERM=15（T-1815：不再导入 signal，用标准信号常量数值）
+        os.killpg(pid, 15)。
       捕获 错误:
         尝试:
-          os.kill(pid, signal.SIGTERM)。
+          os.kill(pid, 15)。
         捕获 错误:
         结束。
       结束。
       己.等待到死(宽限期毫秒)。
       如果 己.是否存活():
         尝试:
-          os.killpg(pid, signal.SIGKILL)。
+          os.killpg(pid, 9)。  # POSIX SIGKILL=9
         捕获 错误:
           尝试:
-            os.kill(pid, signal.SIGKILL)。
+            os.kill(pid, 9)。
           捕获 错误:
           结束。
         结束。
