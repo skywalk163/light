@@ -3520,79 +3520,114 @@ def create_language_server():
 # =============================================================================
 
 def main():
-    """启动 LSP 服务器（独立入口）"""
+    """启动 LSP 服务器（独立入口）。
+
+    stdio 协议帧全程按字节处理：
+    - 逐行读头直到空行，解析 Content-Length（UTF-8 字节数）；
+    - 精确读 N 字节后 UTF-8 解码 + json.loads，不按 str 字符数切帧；
+    - 输出统一走 sys.stdout.buffer 写 ASCII 头 + UTF-8 JSON 体并 flush，
+      不混用文本 sys.stdout.write（避免 Windows 下 \r\n 被翻成 \r\r\n）；
+    - handle_request 返回完整 JSON-RPC 响应对象，直接发送，不再二次包装；
+    - 每条请求处理完立即 flush，不等待 stdin 凑满或 EOF（交互式逐请求响应）。
+    """
     server = LightLanguageServer()
-    buffer = ''
-    content_length = 0
-    
-    while True:
-        # Read headers
-        while '\r\n\r\n' not in buffer:
-            chunk = sys.stdin.buffer.read(4096)
-            if not chunk:
-                return
-            buffer += chunk.decode('utf-8', errors='replace')
-        
-        # Parse Content-Length
-        header, _, buffer = buffer.partition('\r\n\r\n')
-        for line in header.split('\r\n'):
-            if line.lower().startswith('content-length:'):
-                content_length = int(line.split(':')[1].strip())
-        
-        # Read content
-        while len(buffer) < content_length:
-            chunk = sys.stdin.buffer.read(4096)
-            if not chunk:
-                return
-            buffer += chunk.decode('utf-8', errors='replace')
-        
-        content = buffer[:content_length]
-        buffer = buffer[content_length:]
-        
+    stdin_buf = getattr(sys.stdin, 'buffer', None) or sys.stdin
+    stdout_buf = getattr(sys.stdout, 'buffer', None) or sys.stdout
+
+    def _write_message(obj: Dict):
+        body = json.dumps(obj, ensure_ascii=False).encode('utf-8')
+        header = b'Content-Length: %d\r\n\r\n' % len(body)
+        stdout_buf.write(header + body)
         try:
-            message = json.loads(content)
+            stdout_buf.flush()
+        except Exception:
+            pass
+
+    def _read_exact(n: int) -> Optional[bytes]:
+        chunks = []
+        remaining = n
+        while remaining > 0:
+            chunk = stdin_buf.read(remaining)
+            if not chunk:
+                return None
+            if isinstance(chunk, str):
+                chunk = chunk.encode('utf-8')
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        return b''.join(chunks)
+
+    while True:
+        # 1) 逐行读头，直到空行（兼容 CRLF / LF）
+        header_lines = []
+        while True:
+            line = stdin_buf.readline()
+            if not line:
+                return
+            if isinstance(line, str):
+                line = line.encode('utf-8')
+            if line in (b'\r\n', b'\n'):
+                break
+            header_lines.append(line)
+
+        header = b''.join(header_lines).decode('ascii', 'replace')
+        content_length = None
+        for line in header.splitlines():
+            if line.lower().startswith('content-length:'):
+                try:
+                    content_length = int(line.split(':', 1)[1].strip())
+                except ValueError:
+                    content_length = None
+                break
+        if content_length is None or content_length < 0:
+            continue
+
+        # 2) 精确读取 content_length 个字节（字节数，不是字符数）
+        raw = _read_exact(content_length)
+        if not raw:
+            continue
+
+        msg_id = None
+        try:
+            message = json.loads(raw.decode('utf-8'))
             method = message.get('method')
             params = message.get('params')
             msg_id = message.get('id')
-            
+
             if method == 'exit':
                 return
-            
+
             if method == 'shutdown':
                 if msg_id is not None:
-                    response = json.dumps({'jsonrpc': '2.0', 'id': msg_id, 'result': None}, ensure_ascii=False)
-                    response_bytes = response.encode('utf-8')
-                    sys.stdout.write(f'Content-Length: {len(response_bytes)}\r\n\r\n')
-                    sys.stdout.buffer.write(response_bytes)
-                    sys.stdout.flush()
+                    _write_message({'jsonrpc': '2.0', 'id': msg_id, 'result': None})
                 continue
-            
+
             if method:
+                # 契约：handle_request 返回完整 JSON-RPC 响应对象（含 jsonrpc/id/result|error）；
+                # 对通知（id 缺省）只执行副作用，不回响应。
                 result = server.handle_request(method, params, msg_id)
-                if result is not None:
-                    response = json.dumps({'jsonrpc': '2.0', 'id': msg_id, 'result': result}, ensure_ascii=False)
-                    response_bytes = response.encode('utf-8')
-                    sys.stdout.write(f'Content-Length: {len(response_bytes)}\r\n\r\n')
-                    sys.stdout.buffer.write(response_bytes)
-                    sys.stdout.flush()
-            
-            # Send pending notifications
+                if msg_id is not None:
+                    if result is None:
+                        _write_message({
+                            'jsonrpc': '2.0', 'id': msg_id,
+                            'error': {'code': -32601, 'message': f'未实现的方法: {method}'}
+                        })
+                    elif isinstance(result, dict) and 'jsonrpc' in result:
+                        # 已经是完整响应对象：直接发，绝不二次包装
+                        _write_message(result)
+                    else:
+                        # 兼容未来返回裸 result 的 handler
+                        _write_message({'jsonrpc': '2.0', 'id': msg_id, 'result': result})
+
+            # 3) 立即发送待发通知（如 publishDiagnostics）
             for notification in server.get_pending_notifications():
-                notification_json = json.dumps(notification, ensure_ascii=False)
-                notification_bytes = notification_json.encode('utf-8')
-                sys.stdout.write(f'Content-Length: {len(notification_bytes)}\r\n\r\n')
-                sys.stdout.buffer.write(notification_bytes)
-                sys.stdout.flush()
+                _write_message(notification)
         except Exception as e:
-            error_response = json.dumps({
-                'jsonrpc': '2.0',
-                'id': msg_id if 'msg_id' in locals() else None,
-                'error': {'code': -32603, 'message': str(e)}
-            }, ensure_ascii=False)
-            error_bytes = error_response.encode('utf-8')
-            sys.stdout.write(f'Content-Length: {len(error_bytes)}\r\n\r\n')
-            sys.stdout.buffer.write(error_bytes)
-            sys.stdout.flush()
+            if msg_id is not None:
+                _write_message({
+                    'jsonrpc': '2.0',
+                    'id': msg_id,
+                    'error': {'code': -32603, 'message': str(e)}
+                })
 
 
 # =============================================================================
