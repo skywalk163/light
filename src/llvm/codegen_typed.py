@@ -2952,6 +2952,15 @@ class TypedLLVMCodeGen(LLVMCodeGen):
         # 直接拦截（见 `_light_builtin` 块）。裸 `新建()` 也不在此拦（保留旧列表构造映射）。
         if not args and name in ('只读', '只写', '截断', '追加', '独占', '二进制', '不跟随符号链接'):
             return self._gen_open_flag_const(name)
+        # T-1813：内置 UTF8增量解码器（有状态增量 UTF-8 解码器）。
+        # 运行时构造对象并惰性注册类/方法；`.增量解码(块, 是否最终)` / `.取残尾长度()` /
+        # `.有替换()` 走通用 dv_call_method 分派（方法名刻意避开内置 解码/decode）。
+        if name == 'UTF8增量解码器':
+            # runtime dv_class_new_named 识别该类名并惰性注册类/方法（字段初始为空串/0）。
+            name_reg = self.gen_string_constant(name)
+            result_slot = self._new_dv_slot()
+            self.emit(f'call void @dv_class_new_named(ptr {result_slot}, ptr {name_reg})')
+            return self._load_dv(result_slot), 'dv'
         # 异常类名直呼构造：stdlib 写 `抛出 运行时错误("...")`（裸类名调用，
         # 非 `新建`），与 `新建 异常(提示)` 走同一类实例化语义。中文名覆盖
         # stdlib 直呼的 Python 风格名，英文名对齐已注册的内置异常类。

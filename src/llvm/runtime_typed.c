@@ -7699,7 +7699,13 @@ static void collect_all_attrs(const char* class_name, char attrs[][MAX_CLASS_NAM
 }
 
 /* 带类名的对象创建 */
+static void dv_utf8_decoder_register(void);
+
 void dv_class_new_named(LightValue* result, const char* class_name) {
+    if (class_name && strcmp(class_name, "UTF8增量解码器") == 0) {
+        dv_utf8_decoder_register();
+    }
+
     if (!result || !class_name || !class_name[0]) {
         dv_str(result, "");
         return;
@@ -17964,4 +17970,252 @@ void dv_find_dir_list(LightValue* result, const char* path, LightValue* pattern,
     }
     if (recursive) dv_find_dir_walk(path, pv->str, result);
     else dv_find_dir_top(path, pv->str, result);
+}
+
+/* ================================================================
+ * UTF8增量解码器（T-1813）
+ * 有状态增量 UTF-8 解码器：src 后端映射到 codecs.getincrementaldecoder("utf-8")("replace")，
+ * 原生腿复用上方 dv_utf8_decode_cp / dv_utf8_seq_len 同一套 UTF-8 内核，
+ * 非法序列按 U+FFFD（errors="replace" 同口径）处理，不完整尾部留待下一块拼接。
+ * 类实例字段：残尾（pending 字节的十六进制串）、已替换（是否出现过非法序列替换）。
+ * ================================================================ */
+#define DV_UTF8_DEC_CLASS "UTF8增量解码器"
+
+static int dv_utf8_hexval(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+static void dv_utf8_hex_encode(const unsigned char* p, size_t n, char* out) {
+    static const char H[] = "0123456789abcdef";
+    for (size_t i = 0; i < n; i++) {
+        out[2 * i] = H[(p[i] >> 4) & 0xF];
+        out[2 * i + 1] = H[p[i] & 0xF];
+    }
+    out[2 * n] = '\0';
+}
+
+static size_t dv_utf8_hex_decode(const char* s, unsigned char* out, size_t cap) {
+    if (!s) return 0;
+    size_t n = strlen(s);
+    size_t bytes = n / 2;
+    if (bytes > cap) bytes = cap;
+    for (size_t i = 0; i < bytes; i++) {
+        int hi = dv_utf8_hexval(s[2 * i]);
+        int lo = dv_utf8_hexval(s[2 * i + 1]);
+        if (hi < 0 || lo < 0) return i;
+        out[i] = (unsigned char)((hi << 4) | lo);
+    }
+    return bytes;
+}
+
+static void dv_utf8_dec_load_tail(LightValue* self, unsigned char* out, size_t* len) {
+    *len = 0;
+    LightValue v;
+    dv_null(&v);
+    dv_class_get_member(&v, self, "残尾");
+    if (v.type == 3 && v.str) {
+        *len = dv_utf8_hex_decode(v.str, out, 16);
+    }
+    dv_free(&v);
+}
+
+static void dv_utf8_dec_store_tail(LightValue* self, const unsigned char* p, size_t n) {
+    char hex[40];
+    if (n == 0 || !p) hex[0] = '\0';
+    else dv_utf8_hex_encode(p, n > 16 ? 16 : n, hex);
+    LightValue v;
+    dv_str(&v, hex);
+    dv_class_set_member(self, "残尾", &v);
+    dv_free(&v);
+}
+
+static int dv_utf8_dec_get_replaced(LightValue* self) {
+    LightValue v;
+    dv_null(&v);
+    dv_class_get_member(&v, self, "已替换");
+    int r = 0;
+    if (v.type == 1) r = v.i64 ? 1 : 0;
+    else if (v.type == 5) r = v.boolean ? 1 : 0;
+    else if (v.type == 3 && v.str) r = (strcmp(v.str, "1") == 0) ? 1 : 0;
+    dv_free(&v);
+    return r;
+}
+
+static void dv_utf8_dec_set_replaced(LightValue* self, int r) {
+    LightValue v;
+    dv_bool(&v, r ? 1 : 0);
+    dv_class_set_member(self, "已替换", &v);
+}
+
+typedef struct {
+    unsigned char* data;
+    size_t len;
+    size_t cap;
+} DvU8Out;
+
+static int dv_u8out_put(DvU8Out* o, const unsigned char* p, size_t n) {
+    if (!o || !p || n == 0) return 1;
+    if (o->len + n + 1 > o->cap) {
+        size_t nc = o->cap ? o->cap * 2 : 64;
+        while (nc < o->len + n + 1) nc *= 2;
+        unsigned char* nd = (unsigned char*)realloc(o->data, nc);
+        if (!nd) return 0;
+        o->data = nd;
+        o->cap = nc;
+    }
+    memcpy(o->data + o->len, p, n);
+    o->len += n;
+    o->data[o->len] = '\0';
+    return 1;
+}
+
+static void dv_utf8_dec_method_decode(LightValue* result, LightValue* self,
+                                      LightValue* args, int num_args) {
+    if (result) dv_null(result);
+    if (!self) return;
+    const unsigned char* in = NULL;
+    size_t inlen = 0;
+    if (args && num_args >= 1) {
+        LightValue* a = dv_deref(&args[0]);
+        if (a && a->type == LV_TYPE_BYTES) {
+            in = (const unsigned char*)a->str;
+            inlen = a->i64 > 0 ? (size_t)a->i64 : 0;
+        } else if (a && a->type == 3 && a->str) {
+            in = (const unsigned char*)a->str;
+            inlen = strlen(a->str);
+        }
+    }
+    int final_flag = 0;
+    if (args && num_args >= 2) {
+        LightValue* f = dv_deref(&args[1]);
+        if (f) {
+            if (f->type == 5) final_flag = f->boolean ? 1 : 0;
+            else if (f->type == 1) final_flag = f->i64 ? 1 : 0;
+            else if (f->type == 3 && f->str && f->str[0]) {
+                final_flag = (strcmp(f->str, "假") != 0 && strcmp(f->str, "false") != 0
+                              && strcmp(f->str, "0") != 0);
+            }
+        }
+    }
+    unsigned char pend[16];
+    size_t pend_len = 0;
+    dv_utf8_dec_load_tail(self, pend, &pend_len);
+    size_t total = pend_len + inlen;
+    unsigned char* buf = (unsigned char*)malloc(total ? total : 1);
+    if (!buf) {
+        if (result) dv_str(result, "");
+        return;
+    }
+    if (pend_len) memcpy(buf, pend, pend_len);
+    if (inlen && in) memcpy(buf + pend_len, in, inlen);
+
+    DvU8Out out;
+    out.data = NULL;
+    out.len = 0;
+    out.cap = 0;
+    int replaced = 0;
+    static const unsigned char REPL[3] = {0xEF, 0xBF, 0xBD};
+    size_t i = 0;
+    size_t keep_from = total;
+    while (i < total) {
+        unsigned char c = buf[i];
+        if (c < 0x80) {
+            dv_u8out_put(&out, &c, 1);
+            i++;
+            continue;
+        }
+        int need = 0;
+        unsigned char second_lo = 0x80, second_hi = 0xBF;
+        if (c >= 0xC2 && c <= 0xDF) {
+            need = 2;
+        } else if (c >= 0xE0 && c <= 0xEF) {
+            need = 3;
+            if (c == 0xE0) second_lo = 0xA0;   /* 禁止过长编码 */
+            if (c == 0xED) second_hi = 0x9F;   /* 禁止 UTF-16 代理区 */
+        } else if (c >= 0xF0 && c <= 0xF4) {
+            need = 4;
+            if (c == 0xF0) second_lo = 0x90;   /* 禁止过长编码 */
+            if (c == 0xF4) second_hi = 0x8F;   /* <= U+10FFFF */
+        } else {
+            dv_u8out_put(&out, REPL, 3);
+            replaced = 1;
+            i++;
+            continue;
+        }
+        size_t avail = total - i;
+        int bad = 0;
+        size_t j = 1;
+        size_t limit = (avail < (size_t)need) ? avail : (size_t)need;
+        for (; j < limit; j++) {
+            unsigned char b = buf[i + j];
+            int ok = (b >= 0x80 && b <= 0xBF);
+            if (j == 1 && (b < second_lo || b > second_hi)) ok = 0;
+            if (!ok) { bad = 1; break; }
+        }
+        if (bad) {
+            /* 非法 continuation：只替换已确认的最大合法前缀（j 字节）为 1 个 U+FFFD，
+               随后从出错字节重新解码（与 Python errors="replace" 同口径）。 */
+            dv_u8out_put(&out, REPL, 3);
+            replaced = 1;
+            i += j;
+            continue;
+        }
+        if (avail < (size_t)need) {
+            if (final_flag) {
+                dv_u8out_put(&out, REPL, 3);
+                replaced = 1;
+                i = total;
+                keep_from = total;
+                break;
+            }
+            keep_from = i;
+            break;
+        }
+        /* 完整且合法的 UTF-8 序列：原样输出字节 */
+        dv_u8out_put(&out, buf + i, (size_t)need);
+        i += need;
+    }
+    if (final_flag) keep_from = total;
+    dv_utf8_dec_store_tail(self, keep_from < total ? buf + keep_from : NULL,
+                           keep_from < total ? total - keep_from : 0);
+    if (replaced) dv_utf8_dec_set_replaced(self, 1);
+
+    if (out.data && out.len > 0) {
+        dv_str(result, (const char*)out.data);
+    } else {
+        dv_str(result, "");
+    }
+    free(out.data);
+    free(buf);
+}
+
+static void dv_utf8_dec_method_tail_len(LightValue* result, LightValue* self,
+                                        LightValue* args, int num_args) {
+    (void)args; (void)num_args;
+    if (result) dv_int(result, 0);
+    if (!self) return;
+    unsigned char tmp[16];
+    size_t n = 0;
+    dv_utf8_dec_load_tail(self, tmp, &n);
+    if (result) dv_int(result, (int64_t)n);
+}
+
+static void dv_utf8_dec_method_has_replaced(LightValue* result, LightValue* self,
+                                            LightValue* args, int num_args) {
+    (void)args; (void)num_args;
+    if (!result) return;
+    dv_bool(result, self ? dv_utf8_dec_get_replaced(self) : 0);
+}
+
+static void dv_utf8_decoder_register(void) {
+    if (dv_find_class(DV_UTF8_DEC_CLASS)) return;
+    dv_register_class(DV_UTF8_DEC_CLASS, "");
+    dv_register_attr(DV_UTF8_DEC_CLASS, "残尾");
+    dv_register_attr(DV_UTF8_DEC_CLASS, "已替换");
+    dv_register_method(DV_UTF8_DEC_CLASS, "增量解码", (void*)dv_utf8_dec_method_decode);
+    dv_register_method(DV_UTF8_DEC_CLASS, "取残尾长度", (void*)dv_utf8_dec_method_tail_len);
+    dv_register_method(DV_UTF8_DEC_CLASS, "有替换", (void*)dv_utf8_dec_method_has_replaced);
 }
