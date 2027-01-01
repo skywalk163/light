@@ -99,14 +99,25 @@ def test_integration_three_cases():
     assert p.returncode == 0, p.stdout[-1500:] + p.stderr[-500:]
     data = json.loads(p.stdout)
     assert data["schema"] == "light.lsp_e2e_check/v1"
-    assert data["summary"]["total"] == 3 and data["summary"]["passed"] == 3
-    assert len(data["cases"]) == 3
+    # T-1812：原有 3 例 + 新增 1 例非 ASCII 原始载荷用例
+    assert data["summary"]["total"] == 4 and data["summary"]["passed"] == 4
+    assert len(data["cases"]) == 4
+    names = [c["name"] for c in data["cases"]]
+    assert names == ["L0_core_设变量", "L1_baihua_计算", "real_project_主程序", "非ASCII载荷"]
     files = {c["file"] for c in data["cases"]}
     assert any("L0_core" in f for f in files) and any("L1_baihua" in f for f in files) and any("real_project" in f or "blog_system" in f for f in files)
     for c in data["cases"]:
         assert c["passed"] is True
         assert c["completion"]["items_count"] > 0
         assert c["definition"]["ok"] is True
+        proto = c["protocol"]
+        # 交互式真实 UTF-8 传输 + 响应顶层无双重包装 + 帧头无 \r\r\n
+        assert proto["interactive"] is True
+        assert proto["non_ascii_raw_utf8"] is True
+        assert proto["top_level_ok"] is True
+        assert proto["init_capabilities_ok"] is True
+        assert proto["no_double_crlf"] is True
+        assert proto["nested_result"] is False
 
 
 def test_report_exists_with_three_cases():
@@ -116,5 +127,5 @@ def test_report_exists_with_three_cases():
               "examples/L0_core/02_设_变量.light", "examples/L1_baihua/02_计算.light",
               "examples/real_project/主程序.light"):
         assert c in text, c
-    assert "3/3 通过" in text
+    assert "3/3 通过" in text  # T-1790 原始记录保留
     assert "不等于" in text and "VS Code" in text

@@ -13,14 +13,11 @@ textDocument/completion → textDocument/definition → shutdown → exit，并�
     python tools/lsp_e2e_check.py --json          # 结构化 JSON
     python tools/lsp_e2e_check.py --root PATH --out out.json
 
-实现备注（不修改 lsp/ 实现，仅记录实测边界）：
-* 服务端 ``_light_lsp.py::main`` 把 Content-Length 按字节数读取、却按解码后的字符切片，
-  因此非 ASCII 文本直接发会导致后续帧 JSON "Extra data"；本脚本用 ``ensure_ascii=True``
-  传输 JSON（同义 ASCII 转义），使字节数==字符数，协议语义不变。
-* 服务端 handle_request 返回完整 JSON-RPC 响应，stdio 入口再包一层 result；本脚本
-  ``unwrap_response`` 逐层拆到内层响应后取 result。
-* 服务端 stdout 以 Windows 文本模式写出 ``\\r\\n`` 会被转成 ``\\r\\r\\n``；``parse_frames``
-  先归一化行尾再按 Content-Length 正则解析。
+实现说明（T-1812 后）：
+* 以真实 UTF-8 原始 JSON 发送（``ensure_ascii=False``），不再用 ASCII 转义规避；
+* 交互式逐请求驱动：发一条请求即等待响应，不关闭 stdin 直到 exit；
+* 严格按字节解析 Content-Length 分帧，并断言响应为顶层 JSON-RPC（无双重包装）、
+  帧头不含 ``\\r\\r\\n``；``unwrap_response`` 仅保留向后兼容。
 """
 from __future__ import annotations
 
@@ -55,17 +52,25 @@ CASES = [
         "completion": {"line": 0, "character": 53},
         "definition": {"line": 25, "word": "学生"},  # 使用处：遍 人 于 学生:
     },
+    {
+        "name": "非ASCII载荷",
+        "file": "examples/L0_core/__lsp_e2e_非ASCII_测试.light",
+        "inline_text": '设 名称 为 "光明"\n印(名称)\n',
+        "completion": {"line": 0, "character": 5},
+        "definition": {"line": 1, "word": "名称"},
+    },
 ]
 
 BOUNDARIES = [
     "协议级 stdio 实测，不等于人工在 VS Code 界面点击验收（GUI 手工验收如需真做另记待执行）",
-    "服务端 Content-Length 按字符切片：非 ASCII 文本须 ensure_ascii=True 传输（脚本已规避，lsp/ 实现未改）",
+    "T-1812 后驱动为真实 UTF-8 原始 JSON + 交互式逐请求等待，不再以 ensure_ascii=True/批模式规避",
     "completion 为文件内单次请求的静态返回，不代表所有上下文补全质量",
 ]
 
 
 def encode_message(obj) -> bytes:
-    body = json.dumps(obj, ensure_ascii=True).encode("utf-8")
+    """标准 LSP 分帧：Content-Length 为 UTF-8 字节数，正文为真实 UTF-8 JSON。"""
+    body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
     return b"Content-Length: " + str(len(body)).encode("ascii") + b"\r\n\r\n" + body
 
 
@@ -171,42 +176,160 @@ def _resolve_pos(lines, spec):
     return line, spec["character"]
 
 
+def _read_frame(proc, buf: bytearray, raw: bytearray, timeout: float):
+    """从子进程 stdout 按字节读取一帧；返回 dict 或 None（EOF/超时）。"""
+    import select
+    fd = proc.stdout.fileno()
+    deadline = __import__("time").time() + timeout
+    while True:
+        he = buf.find(b"\r\n\r\n")
+        sep = 4
+        if he < 0:
+            he2 = buf.find(b"\n\n")
+            if he2 >= 0:
+                he, sep = he2, 2
+        if he >= 0:
+            head = bytes(buf[:he]).decode("ascii", "replace")
+            length = None
+            for line in head.splitlines():
+                if line.lower().startswith("content-length:"):
+                    try:
+                        length = int(line.split(":", 1)[1].strip())
+                    except ValueError:
+                        length = None
+                    break
+            if length is not None and len(buf) >= he + sep + length:
+                body = bytes(buf[he + sep:he + sep + length])
+                del buf[:he + sep + length]
+                try:
+                    return json.loads(body.decode("utf-8"))
+                except Exception:
+                    return None
+        remain = deadline - __import__("time").time()
+        if remain <= 0:
+            return None
+        try:
+            ready, _, _ = select.select([fd], [], [], min(remain, 0.5))
+        except Exception:
+            ready = [fd]
+        if not ready:
+            if proc.poll() is not None:
+                return None
+            continue
+        chunk = os.read(fd, 65536)
+        if not chunk:
+            return None
+        raw.extend(chunk)
+        buf.extend(chunk)
+
+
 def run_case(root: Path, case: dict, lsp_main: Path, python_exe: str = None, timeout: int = 60):
     python_exe = python_exe or sys.executable
     path = root / case["file"]
-    if not path.is_file():
-        raise FileNotFoundError(f"示例文件不存在: {path}")
-    text = path.read_text(encoding="utf-8")
+    if "inline_text" in case:
+        text = case["inline_text"]
+    else:
+        if not path.is_file():
+            raise FileNotFoundError(f"示例文件不存在: {path}")
+        text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
     uri = "file:///" + path.resolve().as_posix()
     c_line, c_char = int(case["completion"]["line"]), int(case["completion"]["character"])
     d_line, d_char = _resolve_pos(lines, case["definition"])
-    msgs = [
-        {"jsonrpc": "2.0", "id": 1, "method": "initialize",
-         "params": {"processId": os.getpid(), "rootUri": "file:///" + root.as_posix(), "capabilities": {}}},
-        {"jsonrpc": "2.0", "method": "initialized", "params": {}},
-        {"jsonrpc": "2.0", "method": "textDocument/didOpen",
-         "params": {"textDocument": {"uri": uri, "languageId": "light", "version": 1, "text": text}}},
-        {"jsonrpc": "2.0", "id": 2, "method": "textDocument/completion",
-         "params": {"textDocument": {"uri": uri}, "position": {"line": c_line, "character": c_char}}},
-        {"jsonrpc": "2.0", "id": 3, "method": "textDocument/definition",
-         "params": {"textDocument": {"uri": uri}, "position": {"line": d_line, "character": d_char}}},
-        {"jsonrpc": "2.0", "id": 4, "method": "shutdown", "params": None},
-        {"jsonrpc": "2.0", "method": "exit", "params": {}},
-    ]
-    payload = b"".join(encode_message(m) for m in msgs)
-    proc = subprocess.run(
-        [python_exe, str(lsp_main), "--stdio"], input=payload, capture_output=True,
-        cwd=str(root), timeout=timeout,
+
+    proc = subprocess.Popen(
+        [python_exe, str(lsp_main), "--stdio"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, cwd=str(root),
     )
-    frames = parse_frames(proc.stdout)
-    init_resp = find_response(frames, 1)
-    comp_resp = find_response(frames, 2)
-    def_resp = find_response(frames, 3)
-    shut_resp = find_response(frames, 4)
+    buf = bytearray()
+    raw = bytearray()
+    frames = []
+    seen_notifications = []
+
+    def send(obj):
+        proc.stdin.write(encode_message(obj))
+        proc.stdin.flush()
+
+    def request(obj, req_id, wait_timeout=timeout):
+        send(obj)
+        import time as _t
+        end = _t.time() + wait_timeout
+        while _t.time() < end:
+            msg = _read_frame(proc, buf, raw, max(0.1, end - _t.time()))
+            if msg is None:
+                break
+            frames.append(msg)
+            if isinstance(msg, dict) and "id" in msg and msg.get("id") == req_id and ("result" in msg or "error" in msg):
+                return msg
+            seen_notifications.append(msg)
+        return None
+
+    try:
+        # 交互式逐请求：发 initialize 立即等响应，再依次 didOpen/completion/definition/shutdown/exit
+        init_resp = request({
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": {"processId": os.getpid(), "rootUri": "file:///" + root.as_posix(), "capabilities": {}},
+        }, 1)
+        send({"jsonrpc": "2.0", "method": "initialized", "params": {}})
+        send({"jsonrpc": "2.0", "method": "textDocument/didOpen",
+              "params": {"textDocument": {"uri": uri, "languageId": "light", "version": 1, "text": text}}})
+        comp_resp = request({
+            "jsonrpc": "2.0", "id": 2, "method": "textDocument/completion",
+            "params": {"textDocument": {"uri": uri}, "position": {"line": c_line, "character": c_char}},
+        }, 2)
+        def_resp = request({
+            "jsonrpc": "2.0", "id": 3, "method": "textDocument/definition",
+            "params": {"textDocument": {"uri": uri}, "position": {"line": d_line, "character": d_char}},
+        }, 3)
+        shut_resp = request({
+            "jsonrpc": "2.0", "id": 4, "method": "shutdown", "params": None,
+        }, 4)
+        send({"jsonrpc": "2.0", "method": "exit", "params": {}})
+        try:
+            proc.stdin.close()
+        except Exception:
+            pass
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=3)
+    finally:
+        if proc.poll() is None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+        try:
+            stderr_bytes = proc.stderr.read()
+        except Exception:
+            stderr_bytes = b""
+
+    # 顶层响应（不经 unwrap）判定
+    raw_resps = {}
+    for m in frames:
+        if isinstance(m, dict) and "id" in m and ("result" in m or "error" in m):
+            raw_resps.setdefault(m.get("id"), m)
+
+    def _is_nested(r):
+        res = r.get("result") if isinstance(r, dict) else None
+        return isinstance(res, dict) and res.get("jsonrpc") == "2.0" and "result" in res
+
+    raw_text = bytes(raw).decode("utf-8", "replace")
+    top_level_ok = all(
+        rid in raw_resps and isinstance(raw_resps[rid].get("jsonrpc"), str) and not _is_nested(raw_resps[rid])
+        for rid in (1, 2, 3, 4)
+    )
+    init_caps_ok = bool(
+        isinstance(raw_resps.get(1), dict)
+        and isinstance(raw_resps[1].get("result"), dict)
+        and isinstance(raw_resps[1]["result"].get("capabilities"), dict)
+    )
+    no_double_crlf = "\r\r\n" not in raw_text
+
     comp = judge_completion(comp_resp, uri)
     definition = judge_definition(def_resp, uri, len(lines))
-    passed = bool(comp["ok"] and definition["ok"])
+    passed = bool(comp["ok"] and definition["ok"] and top_level_ok and init_caps_ok and no_double_crlf)
     return {
         "name": case["name"],
         "file": case["file"],
@@ -218,13 +341,18 @@ def run_case(root: Path, case: dict, lsp_main: Path, python_exe: str = None, tim
         "protocol": {
             "returncode": proc.returncode,
             "frames": len(frames),
+            "interactive": True,
+            "non_ascii_raw_utf8": True,
             "initialize_ok": bool(init_resp and isinstance(init_resp.get("result"), dict)),
             "shutdown_seen": shut_resp is not None,
-            "stderr_tail": proc.stderr.decode("utf-8", "replace")[-300:],
+            "top_level_ok": top_level_ok,
+            "init_capabilities_ok": init_caps_ok,
+            "no_double_crlf": no_double_crlf,
+            "nested_result": any(_is_nested(m) for m in frames if isinstance(m, dict)),
+            "stderr_tail": stderr_bytes.decode("utf-8", "replace")[-300:],
         },
         "passed": passed,
     }
-
 
 def run_all(root: Path, lsp_main: Path = None, timeout: int = 60):
     root = root.resolve()
@@ -264,7 +392,7 @@ def print_summary(result: dict):
                 print(f"       completion 失败: {comp['reason']}")
     s = result["summary"]
     print(f"[LSP 实测] 结论: {s['passed']}/{s['total']} 通过（{'PASS' if s['ok'] else 'FAIL'}）")
-    print("[LSP 实测] 诚实边界: 协议级 stdio 实测，不等于 VS Code GUI 人工验收；lsp/ 实现未改动。")
+    print("[LSP 实测] 诚实边界: 协议级 stdio 实测，不等于 VS Code GUI 人工验收；交互式真实 UTF-8 载荷。")
 
 
 def main(argv=None) -> int:
