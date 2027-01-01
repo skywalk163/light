@@ -1,0 +1,454 @@
+{
+  "schema": "light.indep_baseline_compare/v1",
+  "generated_at": "2027-01-01T23:31:57+08:00",
+  "head": "31ef3b7b7e7763b1349274f2709bc3b3bf8b6571",
+  "ok": true,
+  "violations": [],
+  "baseline_checks": {
+    "llvm_stdlib_readiness": {
+      "title": "LLVM stdlib 原生腿就绪度",
+      "file": "tools/ci/llvm_stdlib_readiness_baseline.json",
+      "built_from_commit": "c0e26e753",
+      "commit_reachable": true,
+      "commit_detail": "c0e26e753（c0e26e753b58）是 HEAD 的祖先 (rev=c0e26e753b58)",
+      "metrics": {
+        "ready": {
+          "current": 72,
+          "reference": 72,
+          "direction": "up"
+        },
+        "rate": {
+          "current": 0.8780487804878049,
+          "reference": 0.8780487804878049,
+          "direction": "up"
+        },
+        "other": {
+          "current": 10,
+          "reference": 10,
+          "direction": "down"
+        }
+      },
+      "violations": [],
+      "ok": true
+    },
+    "native_run_readiness": {
+      "title": "stdlib 原生腿「可跑」就绪度",
+      "file": "tools/ci/native_run_readiness_baseline.json",
+      "built_from_commit": "3845a5121",
+      "commit_reachable": true,
+      "commit_detail": "3845a5121（3845a5121105）是 HEAD 的祖先 (rev=3845a5121105)",
+      "metrics": {
+        "runnable": {
+          "current": 68,
+          "reference": 68,
+          "direction": "up"
+        },
+        "run_rate": {
+          "current": 1.0,
+          "reference": 1.0,
+          "direction": "up"
+        },
+        "pair_covered": {
+          "current": 57,
+          "reference": 57,
+          "direction": "up"
+        },
+        "pair_rate": {
+          "current": 0.7916666666666666,
+          "reference": 0.7916666666666666,
+          "direction": "up"
+        },
+        "crashed": {
+          "current": 0,
+          "reference": 0,
+          "direction": "down"
+        },
+        "uncompilable": {
+          "current": 0,
+          "reference": 0,
+          "direction": "down"
+        }
+      },
+      "violations": [],
+      "ok": true
+    },
+    "bootstrap_rate": {
+      "title": "自举率基线",
+      "file": "tools/ci/bootstrap_rate_baseline.json",
+      "built_from_commit": "ca493f7af12b",
+      "commit_reachable": true,
+      "commit_detail": "ca493f7af12b（ca493f7af12b）是 HEAD 的祖先 (rev=ca493f7af12b)",
+      "metrics": {
+        "file_dim_rate": {
+          "current": 0.8095238095238095,
+          "reference": 0.8095238095238095,
+          "direction": "up"
+        },
+        "stdlib_light_has_impl": {
+          "current": 102,
+          "reference": 102,
+          "direction": "up"
+        },
+        "critical_path_rate": {
+          "current": 1.0,
+          "reference": 1.0,
+          "direction": "up"
+        },
+        "critical_path_has_impl": {
+          "current": 24,
+          "reference": 24,
+          "direction": "up"
+        },
+        "shadow_count": {
+          "current": 26,
+          "reference": 26,
+          "direction": "down"
+        }
+      },
+      "violations": [],
+      "ok": true
+    },
+    "native_product": {
+      "title": "原生腿产品清单基线",
+      "file": "tools/ci/native_product_baseline.json",
+      "built_from_commit": "3ab1c7a37c90",
+      "commit_reachable": true,
+      "commit_detail": "3ab1c7a37c90（3ab1c7a37c90）是 HEAD 的祖先 (rev=3ab1c7a37c90)",
+      "metrics": {
+        "module_compilable": {
+          "current": 30,
+          "reference": 30,
+          "direction": "up"
+        },
+        "module_rate": {
+          "current": 0.24390243902439024,
+          "reference": 0.24390243902439024,
+          "direction": "up"
+        },
+        "matrix_passed": {
+          "current": 10,
+          "reference": 10,
+          "direction": "up"
+        },
+        "module_untested": {
+          "current": 0,
+          "reference": 0,
+          "direction": "down"
+        },
+        "matrix_untested": {
+          "current": 4,
+          "reference": 4,
+          "direction": "down"
+        },
+        "matrix_stub": {
+          "current": 2,
+          "reference": 2,
+          "direction": "down"
+        },
+        "cli_broken": {
+          "current": 0,
+          "reference": 0,
+          "direction": "down"
+        }
+      },
+      "violations": [],
+      "ok": true
+    }
+  },
+  "reruns": {
+    "bootstrap_rate": {
+      "mode": "full",
+      "command": "python3 tools/ci/bootstrap_rate.py --root .",
+      "metrics": {
+        "stdlib_light_total": 126,
+        "stdlib_light_has_impl": 102,
+        "file_dim_rate": 0.8095238095238095,
+        "shadow_count": 26,
+        "critical_path_total": 24,
+        "critical_path_has_impl": 24,
+        "critical_path_rate": 1.0
+      },
+      "baseline_metrics": {
+        "stdlib_light_total": 126,
+        "stdlib_light_has_impl": 102,
+        "file_dim_rate": 0.8095238095238095,
+        "shadow_count": 26,
+        "critical_path_total": 24,
+        "critical_path_has_impl": 24,
+        "critical_path_rate": 1.0
+      },
+      "deltas": {
+        "stdlib_light_total": 0,
+        "stdlib_light_has_impl": 0,
+        "file_dim_rate": 0.0,
+        "shadow_count": 0,
+        "critical_path_total": 0,
+        "critical_path_has_impl": 0,
+        "critical_path_rate": 0.0
+      },
+      "matches_baseline": true,
+      "extra": {
+        "fake_hits": 0,
+        "esc_stdlib_l4": 0,
+        "lightpub_light": 0,
+        "lightpub_py": 56
+      }
+    },
+    "native_product": {
+      "mode": "full",
+      "command": "python3 tools/ci/native_product.py --root .",
+      "problems": [],
+      "metrics": {
+        "module_total": 126,
+        "module_compilable": 31,
+        "module_untested": 0,
+        "module_rate": 0.24603174603174602,
+        "cli_broken": 0,
+        "cli_total": 9,
+        "matrix_untested": 4,
+        "matrix_passed": 10,
+        "matrix_stub": 2,
+        "matrix_total": 16
+      },
+      "baseline_metrics": {
+        "module_total": 123,
+        "module_compilable": 30,
+        "module_untested": 0,
+        "module_rate": 0.24390243902439024,
+        "cli_broken": 0,
+        "cli_total": 9,
+        "matrix_untested": 4,
+        "matrix_passed": 10,
+        "matrix_stub": 2,
+        "matrix_total": 16
+      },
+      "deltas": {
+        "module_total": 3,
+        "module_compilable": 1,
+        "module_untested": 0,
+        "module_rate": 0.0021293070073557796,
+        "cli_broken": 0,
+        "cli_total": 0,
+        "matrix_untested": 0,
+        "matrix_passed": 0,
+        "matrix_stub": 0,
+        "matrix_total": 0
+      },
+      "matches_baseline": true
+    },
+    "llvm_stdlib_readiness": {
+      "mode": "sample",
+      "total_in_baseline": 82,
+      "sample_count": 4,
+      "sample_modules": [
+        "Base64",
+        "JSON",
+        "HTTP服务端",
+        "并发"
+      ],
+      "results": [
+        {
+          "module": "Base64",
+          "rc": 0,
+          "bucket": "可编",
+          "baseline_bucket": "可编",
+          "same_bucket": true,
+          "seconds": 16.9,
+          "stdout_tail": "模块：Base64\n编译入口：compile_light_typed(多模块)\n桶：可编\nIR 长度：415090\n详情：（无）\n",
+          "stderr_tail": ""
+        },
+        {
+          "module": "JSON",
+          "rc": 0,
+          "bucket": "可编",
+          "baseline_bucket": "可编",
+          "same_bucket": true,
+          "seconds": 53.2,
+          "stdout_tail": "模块：JSON\n编译入口：compile_light_typed(多模块)\n桶：可编\nIR 长度：1783197\n详情：（无）\n",
+          "stderr_tail": ""
+        },
+        {
+          "module": "HTTP服务端",
+          "rc": 0,
+          "bucket": "其它错误",
+          "baseline_bucket": "其它错误",
+          "same_bucket": true,
+          "seconds": 1.4,
+          "stdout_tail": "模块：HTTP服务端\n编译入口：compile_light_typed(多模块)\n桶：其它错误\nIR 长度：-\n详情：NativeImportError: '选择器' 导入了 Python 生态/标准库模块 'ssl'，原生腿不加载 Python 生态模块：原生运行时是纯 C（src/llvm/runtime_typed.c，不嵌 CPython），没有 Python 互操作，也没有可链接的 Python 符号。\n",
+          "stderr_tail": ""
+        },
+        {
+          "module": "并发",
+          "rc": 0,
+          "bucket": "其它错误",
+          "baseline_bucket": "其它错误",
+          "same_bucket": true,
+          "seconds": 0.8,
+          "stdout_tail": "模块：并发\n编译入口：compile_light_typed(多模块)\n桶：其它错误\nIR 长度：-\n详情：NativeImportError: '并发' 导入了 Python 生态/标准库模块 'asyncio'，原生腿不加载 Python 生态模块：原生运行时是纯 C（src/llvm/runtime_typed.c，不嵌 CPython），没有 Python 互操作，也没有可链接的 Python 符号。\n",
+          "stderr_tail": ""
+        }
+      ],
+      "all_match_baseline": true,
+      "note": "单模块真编译耗时高（本机为本任务采样）；全量 126 模块交夜间全量。采样结果不改写基线文件。"
+    },
+    "native_run_readiness": {
+      "mode": "sample",
+      "total_in_baseline": 72,
+      "sample_count": 2,
+      "sample_modules": [
+        "Base64",
+        "JSON"
+      ],
+      "results": [
+        {
+          "module": "Base64",
+          "rc": 0,
+          "bucket": "可跑",
+          "baseline_bucket": "可跑",
+          "same_bucket": true,
+          "seconds": 17.0,
+          "stdout_tail": "模块：Base64\n驱动：_r131_scratch/smoke/驱动_Base64.light\n导入名：Base64编码 Base64解码 Base64编码字节 Base64解码字节 Base64URL编码 Base64URL解码 Base16编码 Base16解码\n编译入口：compile_light_typed(驱动模块)\n桶：可跑\n详情：（无）\nstdout：'SMOKE_OK\\n'\n",
+          "stderr_tail": ""
+        },
+        {
+          "module": "JSON",
+          "rc": 0,
+          "bucket": "可跑",
+          "baseline_bucket": "可跑",
+          "same_bucket": true,
+          "seconds": 50.8,
+          "stdout_tail": "模块：JSON\n驱动：_r131_scratch/smoke/驱动_JSON.light\n导入名：解析JSON 序列化JSON 美化JSON 读取JSON文件 写入JSON文件 生成JSON JSON转Python Python转JSON\n编译入口：compile_light_typed(驱动模块)\n桶：可跑\n详情：（无）\nstdout：'SMOKE_OK\\n'\n",
+          "stderr_tail": ""
+        }
+      ],
+      "all_match_baseline": true,
+      "note": "可跑重跑单模块需真编译+真执行，耗时高；全量 72 模块交夜间全量（25-50 分钟，不进 PR CI）。"
+    }
+  },
+  "manifest_alignment": {
+    "manifest_path": "任务书/原生腿产品清单.json",
+    "generated_at": "2026-09-07",
+    "summary_declared": {
+      "可编译": 25,
+      "不可编译": 89,
+      "总数": 114
+    },
+    "matrix_actual": {
+      "可编译": 31,
+      "不可编译": 95,
+      "总数": 126
+    },
+    "summary_vs_matrix_delta": {
+      "可编译": 6,
+      "不可编译": 6,
+      "总数": 12
+    },
+    "cli_rows": 9,
+    "platform_matrix": {
+      "total": 16,
+      "passed": 10,
+      "stub": 2,
+      "untested": 4
+    },
+    "current_product_rerun": {
+      "module_total": 126,
+      "module_compilable": 31,
+      "module_untested": 0,
+      "module_rate": 0.24603174603174602,
+      "cli_broken": 0,
+      "cli_total": 9,
+      "matrix_untested": 4,
+      "matrix_passed": 10,
+      "matrix_stub": 2,
+      "matrix_total": 16
+    },
+    "notes": [
+      "摘要（25/89/114）落后于矩阵实际（31/95/126）：差 +6/+6/+12，说明 2026-09-07 后新增模块未回填摘要（计划 §1 同时引用 25/89/114 与矩阵 31/126，此处按实数对齐）",
+      "矩阵 31/126 与当前 native_product 重跑 31/126 一致；平台矩阵 16 格（10 通过/2 桩/4 未实测）、CLI 9 条与重跑一致"
+    ]
+  },
+  "plan_alignment": {
+    "llvm_stdlib_readiness": {
+      "plan_baseline": {
+        "date": "2026-10-10",
+        "commit": "c0e26e753",
+        "total": 82,
+        "ready": 72,
+        "rate": 0.8780487804878049
+      },
+      "stored_baseline": {
+        "ready": 72,
+        "rate": 0.8780487804878049,
+        "other": 10
+      },
+      "matches_plan": true
+    },
+    "native_run_readiness": {
+      "plan_baseline": {
+        "date": "2026-10-17",
+        "commit": "3845a5121",
+        "total": 72,
+        "judged": 68,
+        "runnable": 68,
+        "pair_covered": 57,
+        "pair_rate": 0.7916666666666666
+      },
+      "stored_baseline": {
+        "runnable": 68,
+        "run_rate": 1.0,
+        "pair_covered": 57,
+        "pair_rate": 0.7916666666666666,
+        "crashed": 0,
+        "uncompilable": 0
+      },
+      "matches_plan": true
+    },
+    "bootstrap_rate": {
+      "plan_baseline": {
+        "commit": "ca493f7af12b",
+        "stdlib_light_total": 126,
+        "stdlib_light_has_impl": 102,
+        "file_dim_rate": 0.8095238095238095,
+        "shadow_count": 26,
+        "critical_path_total": 24,
+        "critical_path_has_impl": 24
+      },
+      "stored_baseline": {
+        "file_dim_rate": 0.8095238095238095,
+        "stdlib_light_has_impl": 102,
+        "critical_path_rate": 1.0,
+        "critical_path_has_impl": 24,
+        "shadow_count": 26
+      },
+      "matches_plan": true
+    },
+    "native_product": {
+      "plan_baseline": {
+        "commit": "3ab1c7a37c90",
+        "module_total": 123,
+        "module_compilable": 30,
+        "module_rate": 0.24390243902439024,
+        "matrix_passed": 10,
+        "matrix_total": 16,
+        "cli_total": 9,
+        "cli_broken": 0
+      },
+      "stored_baseline": {
+        "module_compilable": 30,
+        "module_rate": 0.24390243902439024,
+        "matrix_passed": 10,
+        "module_untested": 0,
+        "matrix_untested": 4,
+        "matrix_stub": 2,
+        "cli_broken": 0
+      },
+      "matches_plan": true
+    }
+  },
+  "rerun_summary": {
+    "bootstrap_rate_matches_baseline": true,
+    "native_product_matches_baseline": true,
+    "llvm_samples_match": true,
+    "native_run_samples_match": true
+  }
+}

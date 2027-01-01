@@ -1,0 +1,115 @@
+库名,文档路径,文档状态,py实现路径,py第三方依赖,py标准库依赖,匹配键,分类,证据
+NoSQL连接器,docs/lightpub/NoSQL连接器.md,🚧 规划中,,,,路径键:NoSQL连接器.md|包名键:NoSQL连接器,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+SQLite,docs/lightpub/SQLite.md,✅ 可用,stdlib/lightpub/SQLite.py,,sqlite3,路径键:SQLite.md|包名键:SQLite,需补门面,py 桥接仅依赖 Python 标准库: sqlite3
+缓存系统,docs/lightpub/缓存系统.md,✅ 可用,stdlib/lightpub/缓存系统.py,,"threading,time",路径键:缓存系统.md|包名键:缓存系统,需补门面,"py 桥接仅依赖 Python 标准库: threading,time"
+连接池,docs/lightpub/连接池.md,✅ 可用,stdlib/lightpub/连接池.py,,"queue,threading,time",路径键:连接池.md|包名键:连接池,需补门面,"py 桥接仅依赖 Python 标准库: queue,threading,time"
+2D绘图,docs/lightpub/2D绘图.md,🚧 规划中,,,,路径键:2D绘图.md|包名键:2D绘图,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+AI推理,docs/lightpub/AI推理.md,🚧 规划中,,,,路径键:AI推理.md|包名键:AI推理,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+API文档,docs/lightpub/API文档.md,🚧 规划中,,,,路径键:API文档.md|包名键:API文档,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+Actor模型,docs/lightpub/Actor模型.md,🚧 规划中,,,,路径键:Actor模型.md|包名键:Actor模型,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+CSV,docs/lightpub/CSV.md,✅ 可用,stdlib/lightpub/CSV.py,,"csv,io",路径键:CSV.md|包名键:CSV,需补门面,"py 桥接仅依赖 Python 标准库: csv,io"
+GUI框架,docs/lightpub/GUI框架.md,🚧 规划中,,,,路径键:GUI框架.md|包名键:GUI框架,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+JSON,docs/lightpub/JSON.md,✅ 可用,stdlib/lightpub/JSON.py,,json,路径键:JSON.md|包名键:JSON,原生可编,llvm_stdlib_readiness 基线「可编」名单命中；且有 stdlib/JSON.light
+Markdown,docs/lightpub/Markdown.md,🚧 规划中,,,,路径键:Markdown.md|包名键:Markdown,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+RPC框架,docs/lightpub/RPC框架.md,🚧 规划中,,,,路径键:RPC框架.md|包名键:RPC框架,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+Redis绑定,docs/lightpub/Redis绑定.md,🚧 规划中,,,,路径键:Redis绑定.md|包名键:Redis绑定,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+TOML,docs/lightpub/TOML.md,🚧 规划中,,,,路径键:TOML.md|包名键:TOML,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+Web框架,docs/lightpub/Web框架.md,✅ 可用,stdlib/lightpub/Web框架.py,,"collections,datetime,gzip,http,json,mimetypes,os,re,threading,time,urllib,uuid",路径键:Web框架.md|包名键:Web框架,需补门面,"py 桥接仅依赖 Python 标准库: collections,datetime,gzip,http,json,mimetypes"
+XML,docs/lightpub/XML.md,✅ 可用,,,,路径键:XML.md|包名键:XML,需补门面,纯光明 stdlib/XML.light 存在但未在 llvm 基线实测（未验证，待重测）
+YAML,docs/lightpub/YAML.md,🚧 规划中,,,,路径键:YAML.md|包名键:YAML,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+中间件集合,docs/lightpub/中间件集合.md,🚧 规划中,,,,路径键:中间件集合.md|包名键:中间件集合,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+二进制编码,docs/lightpub/二进制编码.md,✅ 可用,stdlib/lightpub/二进制编码.py,,"base64,binascii,urllib",路径键:二进制编码.md|包名键:二进制编码,需补门面,"py 桥接仅依赖 Python 标准库: base64,binascii,urllib"
+云存储,docs/lightpub/云存储.md,🚧 规划中,,,,路径键:云存储.md|包名键:云存储,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+代码格式化,docs/lightpub/代码格式化.md,🚧 规划中,,,,路径键:代码格式化.md|包名键:代码格式化,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+任务队列,docs/lightpub/任务队列.md,✅ 可用,stdlib/lightpub/任务队列.py,,"collections,threading,time,uuid",路径键:任务队列.md|包名键:任务队列,需补门面,"py 桥接仅依赖 Python 标准库: collections,threading,time,uuid"
+全文搜索,docs/lightpub/全文搜索.md,🚧 规划中,,,,路径键:全文搜索.md|包名键:全文搜索,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+内存管理,docs/lightpub/内存管理.md,🚧 规划中,,,,路径键:内存管理.md|包名键:内存管理,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+包管理增强,docs/lightpub/包管理增强.md,🚧 规划中,,,,路径键:包管理增强.md|包名键:包管理增强,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+协程,docs/lightpub/协程.md,✅ 可用,stdlib/lightpub/协程.py,,"asyncio,collections,inspect",路径键:协程.md|包名键:协程,需补门面,"py 桥接仅依赖 Python 标准库: asyncio,collections,inspect"
+压缩算法,docs/lightpub/压缩算法.md,✅ 可用,stdlib/lightpub/压缩算法.py,"lz4,zstandard","gzip,io,zlib",路径键:压缩算法.md|包名键:压缩算法,明确拒绝,"py 桥接依赖第三方 PyPI 包: lz4,zstandard"
+命令行参数,docs/lightpub/命令行参数.md,✅ 可用,stdlib/lightpub/命令行参数.py,,"argparse,sys",路径键:命令行参数.md|包名键:命令行参数,需补门面,"py 桥接仅依赖 Python 标准库: argparse,sys"
+哈希,docs/lightpub/哈希.md,✅ 可用,stdlib/lightpub/哈希.py,,"base64,hashlib,hmac",路径键:哈希.md|包名键:哈希,原生可编,llvm_stdlib_readiness 基线「可编」名单命中；且有 stdlib/哈希.light
+图像处理增强,docs/lightpub/图像处理增强.md,🚧 规划中,,,,路径键:图像处理增强.md|包名键:图像处理增强,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+图像编解码,docs/lightpub/图像编解码.md,🚧 规划中,,,,路径键:图像编解码.md|包名键:图像编解码,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+图表,docs/lightpub/图表.md,🚧 规划中,,,,路径键:图表.md|包名键:图表,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+地理计算,docs/lightpub/地理计算.md,🚧 规划中,,,,路径键:地理计算.md|包名键:地理计算,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+字体渲染,docs/lightpub/字体渲染.md,🚧 规划中,,,,路径键:字体渲染.md|包名键:字体渲染,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+字符串处理,docs/lightpub/字符串处理.md,✅ 可用,stdlib/lightpub/字符串处理.py,,"difflib,re,unicodedata",路径键:字符串处理.md|包名键:字符串处理,需补门面,"py 桥接仅依赖 Python 标准库: difflib,re,unicodedata"
+密码哈希,docs/lightpub/密码哈希.md,✅ 可用,stdlib/lightpub/密码哈希.py,,"base64,hashlib,os",路径键:密码哈希.md|包名键:密码哈希,需补门面,"py 桥接仅依赖 Python 标准库: base64,hashlib,os"
+对称加密,docs/lightpub/对称加密.md,🚧 规划中,,,,路径键:对称加密.md|包名键:对称加密,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+对话框,docs/lightpub/对话框.md,🚧 规划中,,,,路径键:对话框.md|包名键:对话框,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+对象存储,docs/lightpub/对象存储.md,🚧 规划中,,,,路径键:对象存储.md|包名键:对象存储,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+并行计算,docs/lightpub/并行计算.md,✅ 可用,stdlib/lightpub/并行计算.py,,concurrent,路径键:并行计算.md|包名键:并行计算,需补门面,py 桥接仅依赖 Python 标准库: concurrent
+异步运行时,docs/lightpub/异步运行时.md,✅ 可用,stdlib/lightpub/异步运行时.py,"aiofiles,aiohttp","asyncio,functools,threading,urllib",路径键:异步运行时.md|包名键:异步运行时,明确拒绝,"py 桥接依赖第三方 PyPI 包: aiofiles,aiohttp"
+性能分析,docs/lightpub/性能分析.md,✅ 可用,stdlib/lightpub/性能分析.py,psutil,"io,os,struct,sys,threading,time,tracemalloc",路径键:性能分析.md|包名键:性能分析,明确拒绝,py 桥接依赖第三方 PyPI 包: psutil
+排序与搜索,docs/lightpub/排序与搜索.md,✅ 可用,stdlib/lightpub/排序与搜索.py,,"bisect,heapq,math",路径键:排序与搜索.md|包名键:排序与搜索,需补门面,"py 桥接仅依赖 Python 标准库: bisect,heapq,math"
+控件库,docs/lightpub/控件库.md,🚧 规划中,,,,路径键:控件库.md|包名键:控件库,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+支付集成,docs/lightpub/支付集成.md,🚧 规划中,,,,路径键:支付集成.md|包名键:支付集成,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+数值工具,docs/lightpub/数值工具.md,🚧 规划中,,,,路径键:数值工具.md|包名键:数值工具,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+数值计算,docs/lightpub/数值计算.md,✅ 可用,stdlib/lightpub/数值计算.py,,math,路径键:数值计算.md|包名键:数值计算,需补门面,py 桥接仅依赖 Python 标准库: math
+数据可视化,docs/lightpub/数据可视化.md,🚧 规划中,,,,路径键:数据可视化.md|包名键:数据可视化,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+数据导入导出,docs/lightpub/数据导入导出.md,✅ 可用,stdlib/lightpub/数据导入导出.py,,"configparser,csv,io,json,os,xml",路径键:数据导入导出.md|包名键:数据导入导出,需补门面,"py 桥接仅依赖 Python 标准库: configparser,csv,io,json,os,xml"
+数据库迁移,docs/lightpub/数据库迁移.md,🚧 规划中,,,,路径键:数据库迁移.md|包名键:数据库迁移,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+数据框,docs/lightpub/数据框.md,🚧 规划中,,,,路径键:数据框.md|包名键:数据框,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+数据清洗,docs/lightpub/数据清洗.md,🚧 规划中,,,,路径键:数据清洗.md|包名键:数据清洗,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+数据结构,docs/lightpub/数据结构.md,✅ 可用,stdlib/lightpub/数据结构.py,,"collections,heapq",路径键:数据结构.md|包名键:数据结构,原生可编,llvm_stdlib_readiness 基线「可编」名单命中；且有 stdlib/数据结构.light
+文件上传,docs/lightpub/文件上传.md,✅ 可用,stdlib/lightpub/文件上传.py,,"hashlib,mimetypes,os,random,string,time,uuid",路径键:文件上传.md|包名键:文件上传,需补门面,"py 桥接仅依赖 Python 标准库: hashlib,mimetypes,os,random,string,time"
+文件系统,docs/lightpub/文件系统.md,✅ 可用,stdlib/lightpub/文件系统.py,,"os,pathlib,shutil,tempfile,time",路径键:文件系统.md|包名键:文件系统,原生可编,llvm_stdlib_readiness 基线「可编」名单命中；且有 stdlib/文件系统.light
+文档格式,docs/lightpub/文档格式.md,🚧 规划中,,,,路径键:文档格式.md|包名键:文档格式,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+日志系统,docs/lightpub/日志系统.md,✅ 可用,stdlib/lightpub/日志系统.py,,"logging,threading",路径键:日志系统.md|包名键:日志系统,需补门面,"py 桥接仅依赖 Python 标准库: logging,threading"
+日期序列,docs/lightpub/日期序列.md,✅ 可用,stdlib/lightpub/日期序列.py,,"calendar,datetime,math,time",路径键:日期序列.md|包名键:日期序列,需补门面,"py 桥接仅依赖 Python 标准库: calendar,datetime,math,time"
+时间日期,docs/lightpub/时间日期.md,🚧 规划中,,,,路径键:时间日期.md|包名键:时间日期,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+构建工具,docs/lightpub/构建工具.md,🚧 规划中,,,,路径键:构建工具.md|包名键:构建工具,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+模板渲染,docs/lightpub/模板渲染.md,✅ 可用,stdlib/lightpub/模板渲染.py,,"functools,html,json,re,string,urllib",路径键:模板渲染.md|包名键:模板渲染,需补门面,"py 桥接仅依赖 Python 标准库: functools,html,json,re,string,urllib"
+正则表达式,docs/lightpub/正则表达式.md,✅ 可用,stdlib/lightpub/正则表达式.py,,re,路径键:正则表达式.md|包名键:正则表达式,原生可编,llvm_stdlib_readiness 基线「可编」名单命中；且有 stdlib/正则表达式.light
+测试框架增强,docs/lightpub/测试框架增强.md,🚧 规划中,,,,路径键:测试框架增强.md|包名键:测试框架增强,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+游戏引擎绑定,docs/lightpub/游戏引擎绑定.md,🚧 规划中,,,,路径键:游戏引擎绑定.md|包名键:游戏引擎绑定,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+环境变量,docs/lightpub/环境变量.md,✅ 可用,stdlib/lightpub/环境变量.py,,"os,re",路径键:环境变量.md|包名键:环境变量,需补门面,"py 桥接仅依赖 Python 标准库: os,re"
+短信,docs/lightpub/短信.md,🚧 规划中,,,,路径键:短信.md|包名键:短信,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+科学计算,docs/lightpub/科学计算.md,🚧 规划中,,,,路径键:科学计算.md|包名键:科学计算,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+第三方登录,docs/lightpub/第三方登录.md,🚧 规划中,,,,路径键:第三方登录.md|包名键:第三方登录,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+算法工具,docs/lightpub/算法工具.md,✅ 可用,stdlib/lightpub/算法工具.py,,"bisect,heapq,itertools,math",路径键:算法工具.md|包名键:算法工具,需补门面,"py 桥接仅依赖 Python 标准库: bisect,heapq,itertools,math"
+类型工具,docs/lightpub/类型工具.md,✅ 可用,stdlib/lightpub/类型工具.py,,,路径键:类型工具.md|包名键:类型工具,需补门面,py 桥接仅依赖 Python 标准库: 无第三方
+系统信息,docs/lightpub/系统信息.md,✅ 可用,stdlib/lightpub/系统信息.py,psutil,"getpass,os,platform,socket,time",路径键:系统信息.md|包名键:系统信息,明确拒绝,py 桥接依赖第三方 PyPI 包: psutil
+系统托盘,docs/lightpub/系统托盘.md,🚧 规划中,,,,路径键:系统托盘.md|包名键:系统托盘,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+线程,docs/lightpub/线程.md,✅ 可用,stdlib/lightpub/线程.py,,"concurrent,threading,time",路径键:线程.md|包名键:线程,需补门面,"py 桥接仅依赖 Python 标准库: concurrent,threading,time"
+统计分析,docs/lightpub/统计分析.md,✅ 可用,stdlib/lightpub/统计分析.py,,"collections,itertools,math,random,statistics",路径键:统计分析.md|包名键:统计分析,需补门面,"py 桥接仅依赖 Python 标准库: collections,itertools,math,random,statistics"
+视频处理,docs/lightpub/视频处理.md,🚧 规划中,,,,路径键:视频处理.md|包名键:视频处理,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+认证授权,docs/lightpub/认证授权.md,🚧 规划中,,,,路径键:认证授权.md|包名键:认证授权,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+证书,docs/lightpub/证书.md,✅ 可用,stdlib/lightpub/证书.py,,"base64,datetime,hashlib,os,socket,ssl,tempfile",路径键:证书.md|包名键:证书,需补门面,"py 桥接仅依赖 Python 标准库: base64,datetime,hashlib,os,socket,ssl"
+请求验证,docs/lightpub/请求验证.md,🚧 规划中,,,,路径键:请求验证.md|包名键:请求验证,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+调试器,docs/lightpub/调试器.md,🚧 规划中,,,,路径键:调试器.md|包名键:调试器,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+路径处理,docs/lightpub/路径处理.md,✅ 可用,stdlib/lightpub/路径处理.py,,"glob,os,pathlib,tempfile",路径键:路径处理.md|包名键:路径处理,需补门面,"py 桥接仅依赖 Python 标准库: glob,os,pathlib,tempfile"
+路由,docs/lightpub/路由.md,🚧 规划中,,,,路径键:路由.md|包名键:路由,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+进程管理,docs/lightpub/进程管理.md,✅ 可用,stdlib/lightpub/进程管理.py,psutil,"os,signal,subprocess,time",路径键:进程管理.md|包名键:进程管理,明确拒绝,py 桥接依赖第三方 PyPI 包: psutil
+迭代器工具,docs/lightpub/迭代器工具.md,✅ 可用,stdlib/lightpub/迭代器工具.py,,"collections,functools,itertools",路径键:迭代器工具.md|包名键:迭代器工具,需补门面,"py 桥接仅依赖 Python 标准库: collections,functools,itertools"
+邮件,docs/lightpub/邮件.md,✅ 可用,stdlib/lightpub/邮件.py,,"base64,email,quopri,re,smtplib,time",路径键:邮件.md|包名键:邮件,需补门面,"py 桥接仅依赖 Python 标准库: base64,email,quopri,re,smtplib,time"
+错误处理,docs/lightpub/错误处理.md,✅ 可用,stdlib/lightpub/错误处理.py,,"sys,traceback",路径键:错误处理.md|包名键:错误处理,需补门面,"py 桥接仅依赖 Python 标准库: sys,traceback"
+随机数,docs/lightpub/随机数.md,✅ 可用,stdlib/lightpub/随机数.py,,"math,random",路径键:随机数.md|包名键:随机数,需补门面,"py 桥接仅依赖 Python 标准库: math,random"
+集合扩展,docs/lightpub/集合扩展.md,✅ 可用,stdlib/lightpub/集合扩展.py,,,路径键:集合扩展.md|包名键:集合扩展,需补门面,py 桥接仅依赖 Python 标准库: 无第三方
+静态分析,docs/lightpub/静态分析.md,🚧 规划中,,,,路径键:静态分析.md|包名键:静态分析,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+非对称加密,docs/lightpub/非对称加密.md,🚧 规划中,,,,路径键:非对称加密.md|包名键:非对称加密,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+音频处理,docs/lightpub/音频处理.md,🚧 规划中,,,,路径键:音频处理.md|包名键:音频处理,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+图形渲染,docs/lightpub/图形渲染.md,🚧 规划中,,,,路径键:图形渲染.md|包名键:图形渲染,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+消息队列,docs/lightpub/消息队列.md,✅ 可用,stdlib/lightpub/消息队列.py,,"queue,threading",路径键:消息队列.md|包名键:消息队列,需补门面,"py 桥接仅依赖 Python 标准库: queue,threading"
+事件驱动,docs/lightpub/事件驱动.md,✅ 可用,stdlib/lightpub/事件驱动.py,,asyncio,路径键:事件驱动.md|包名键:事件驱动,需补门面,py 桥接仅依赖 Python 标准库: asyncio
+响应式编程,docs/lightpub/响应式编程.md,🚧 规划中,,,,路径键:响应式编程.md|包名键:响应式编程,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+图像处理,docs/lightpub/图像处理.md,🚧 规划中,,,,路径键:图像处理.md|包名键:图像处理,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+DNS,docs/lightpub/DNS.md,🚧 规划中,,,,路径键:DNS.md|包名键:DNS,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+HTTP客户端,docs/lightpub/HTTP客户端.md,✅ 可用,stdlib/lightpub/HTTP客户端.py,"aiohttp,requests,urllib3","json,os,socket,ssl,typing,urllib,warnings",路径键:HTTP客户端.md|包名键:HTTP客户端,明确拒绝,"py 桥接依赖第三方 PyPI 包: aiohttp,requests,urllib3"
+HTTP服务端,docs/lightpub/HTTP服务端.md,✅ 可用,stdlib/lightpub/HTTP服务端.py,,"datetime,http,json,mimetypes,os,re,threading,urllib",路径键:HTTP服务端.md|包名键:HTTP服务端,需补门面,"py 桥接仅依赖 Python 标准库: datetime,http,json,mimetypes,os,re"
+Socket,docs/lightpub/Socket.md,✅ 可用,stdlib/lightpub/Socket.py,,"select,socket",路径键:Socket.md|包名键:Socket,需补门面,"py 桥接仅依赖 Python 标准库: select,socket"
+URL解析,docs/lightpub/URL解析.md,✅ 可用,stdlib/lightpub/URL解析.py,,urllib,路径键:URL解析.md|包名键:URL解析,需补门面,py 桥接仅依赖 Python 标准库: urllib
+WebSocket,docs/lightpub/WebSocket.md,🚧 规划中,,,,路径键:WebSocket.md|包名键:WebSocket,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+网络工具,docs/lightpub/网络工具.md,✅ 可用,stdlib/lightpub/网络工具.py,psutil,"ipaddress,platform,re,socket,struct,subprocess,time",路径键:网络工具.md|包名键:网络工具,明确拒绝,py 桥接依赖第三方 PyPI 包: psutil
+文档生成,docs/lightpub/文档生成.md,🚧 规划中,,,,路径键:文档生成.md|包名键:文档生成,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+JWT,docs/lightpub/JWT.md,🚧 规划中,,,,路径键:JWT.md|包名键:JWT,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+OAuth客户端,docs/lightpub/OAuth客户端.md,🚧 规划中,,,,路径键:OAuth客户端.md|包名键:OAuth客户端,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+加密算法,docs/lightpub/加密算法.md,✅ 可用,stdlib/lightpub/加密算法.py,,"base64,hashlib,os",路径键:加密算法.md|包名键:加密算法,需补门面,"py 桥接仅依赖 Python 标准库: base64,hashlib,os"
+哈希算法,docs/lightpub/哈希算法.md,🚧 规划中,,,,路径键:哈希算法.md|包名键:哈希算法,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+数字签名,docs/lightpub/数字签名.md,🚧 规划中,,,,路径键:数字签名.md|包名键:数字签名,仅文档规划、无实现,README 实现状态=🚧 规划中；无 py 桥接、未入可编名单
+加密,,无文档,stdlib/lightpub/加密.py,,"base64,hashlib,hmac",未匹配（路径键/包名键均无对应文档）,待确认,有 py 实现但 docs/lightpub 无同名/同路径文档；第三方依赖=无
+单元测试框架,,无文档,stdlib/lightpub/单元测试框架.py,,"functools,io,sys,time,types,unittest",未匹配（路径键/包名键均无对应文档）,待确认,有 py 实现但 docs/lightpub 无同名/同路径文档；第三方依赖=无
+数学运算,,无文档,stdlib/lightpub/数学运算.py,,math,未匹配（路径键/包名键均无对应文档）,待确认,有 py 实现但 docs/lightpub 无同名/同路径文档；第三方依赖=无
+日期时间,,无文档,stdlib/lightpub/日期时间.py,,"calendar,datetime,time",未匹配（路径键/包名键均无对应文档）,待确认,有 py 实现但 docs/lightpub 无同名/同路径文档；第三方依赖=无
+配置管理,,无文档,stdlib/lightpub/配置管理.py,"tomli,tomli_w,yaml","configparser,json,os,tomllib",未匹配（路径键/包名键均无对应文档）,待确认,"有 py 实现但 docs/lightpub 无同名/同路径文档；第三方依赖=tomli,tomli_w,yaml"
