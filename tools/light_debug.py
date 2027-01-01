@@ -168,12 +168,13 @@ class LightDebugger:
         self.current_file = file
         
         if self.should_stop_here(file, line):
+            # 在回调（可能阻塞等待 next/continue）之前消费掉本次单步模式，
+            # 否则回调期间客户端发来的下一步请求会被回调返回后的重置清掉。
+            self.step_mode = self.STEP_NONE
             self.running = False
             if self.frame_callback:
                 self.frame_callback(file, line, frame)
-        
-        # 重置单步模式
-        if self.step_mode != self.STEP_NONE:
+        elif self.step_mode != self.STEP_NONE:
             self.step_mode = self.STEP_NONE
     
     def start(self):
@@ -267,9 +268,17 @@ class LightDebugger:
 class DebuggerContext:
     """调试上下文管理器"""
     
-    def __init__(self, debugger: LightDebugger):
+    def __init__(self, debugger: LightDebugger, line_mapper=None, target_file=None, mapped_lines=None):
         self.debugger = debugger
         self.old_trace = None
+        # 可选：把生成 Python 行号换算为源文件行号（如光明源码行号）
+        self.line_mapper = line_mapper
+        # 可选：只跟踪该文件（被调试的光明生成代码），跳过标准库/编译器内部帧，
+        # 否则启动时 import stdlib 会触发数百万行级事件导致启动极慢。
+        self.target_file = target_file
+        # 可选：有光明源码映射的生成行集合；生成器前导/运行时辅助函数不在其中，
+        # 单步时应跳过它们，否则会停在 `_light_output` 之类的内部辅助帧上。
+        self.mapped_lines = mapped_lines
         
     def __enter__(self):
         """进入调试上下文"""
@@ -287,18 +296,29 @@ class DebuggerContext:
         filename = frame.f_code.co_filename
         lineno = frame.f_lineno
 
+        if self.target_file is not None and filename != self.target_file:
+            return None
+
+        if event == 'call' and self.mapped_lines is not None:
+            if lineno not in self.mapped_lines and frame.f_code.co_name != '<module>':
+                return None
+
         if event == 'line':
-            self.debugger.on_line_change(filename, lineno, frame)
+            if self.mapped_lines is not None and lineno not in self.mapped_lines:
+                return self._trace_func
+            eff_line = self.line_mapper(lineno) if self.line_mapper else lineno
+            self.debugger.on_line_change(filename, eff_line, frame)
 
             # 如果调试器停止，等待恢复
             if not self.debugger.running:
                 return None
 
         elif event == 'call':
+            eff_line = self.line_mapper(lineno) if self.line_mapper else lineno
             self.debugger.call_stack.append(StackFrame(
                 name=frame.f_code.co_name,
                 filename=filename,
-                lineno=lineno,
+                lineno=eff_line,
                 locals=dict(frame.f_locals),
                 globals=dict(frame.f_globals)
             ))

@@ -20,6 +20,19 @@ from code_generator_unified import UnifiedCodeGenerator
 from errors import format_exception
 from light_debug import LightDebugger, DebuggerContext, StackFrame
 
+# 协议输出通道：模块加载时固定保存原始二进制 stdout，之后与 sys.stdout 完全解耦。
+# 被调试程序捕获/替换 sys.stdout（LightOutputCapture）时，协议帧仍只写这个通道。
+_PROTO_OUT = getattr(sys.stdout, 'buffer', None) or getattr(sys.__stdout__, 'buffer', None)
+_PROTO_LOCK = threading.Lock()
+
+
+def _get_proto_out():
+    """返回协议专用的原始二进制输出通道（测试可 monkeypatch _PROTO_OUT）。"""
+    global _PROTO_OUT
+    if _PROTO_OUT is None:
+        _PROTO_OUT = getattr(sys.__stdout__, 'buffer', None) or getattr(sys.stdout, 'buffer', None)
+    return _PROTO_OUT
+
 
 class DebugAdapter:
     """调试适配器基类"""
@@ -47,7 +60,19 @@ class DebugAdapter:
         # 变量引用系统（用于嵌套展开）
         self._variable_reference_counter = 2
         self._variable_references: Dict[int, tuple] = {}
-        
+        # 生成 Python 行号 -> 光明源码行号 的反查表
+        self._py_to_src_line: Dict[int, int] = {}
+        # launch 时准备好的程序线程；等 configurationDone 后才真正开始执行
+        self._pending_start = None
+
+    def _next_seq(self) -> int:
+        self.seq += 1
+        return self.seq
+
+    def _map_line(self, py_line: int) -> int:
+        """把生成 Python 行号换算成光明源码行号（无映射时原样返回）。"""
+        return self._py_to_src_line.get(py_line, py_line)
+
     def send_response(self, request_seq: int, success: bool, body: Dict = None, command: str = '', message: str = ''):
         """发送响应"""
         response = {
@@ -73,12 +98,26 @@ class DebugAdapter:
         self._send_message(event_msg)
     
     def _send_message(self, message: Dict):
-        """发送消息到调试器客户端"""
-        content = json.dumps(message, ensure_ascii=False)
-        content_bytes = content.encode('utf-8')
-        sys.stdout.write(f'Content-Length: {len(content_bytes)}\r\n\r\n')
-        sys.stdout.buffer.write(content_bytes)
-        sys.stdout.flush()
+        """发送消息到调试器客户端。
+
+        协议帧只走模块加载时保存的二进制通道（_PROTO_OUT），全程按字节写：
+        - 自动分配单调递增的 DAP seq；
+        - 头与体之间只有单个 CRLF（不经文本模式翻译，不会出现 \r\r\n）；
+        - Content-Length 取 UTF-8 字节长度；
+        - 不触碰 sys.stdout，因此被调试程序替换 sys.stdout 后仍可正常通信。
+        """
+        with _PROTO_LOCK:
+            if 'seq' not in message:
+                message['seq'] = self._next_seq()
+            content = json.dumps(message, ensure_ascii=False)
+            content_bytes = content.encode('utf-8')
+            header = f'Content-Length: {len(content_bytes)}\r\n\r\n'.encode('ascii')
+            out = _get_proto_out()
+            out.write(header + content_bytes)
+            try:
+                out.flush()
+            except Exception:
+                pass
     
     def handle_message(self, message: Dict):
         """处理调试器消息"""
@@ -167,7 +206,7 @@ class DebugAdapter:
         }
     
     def _handle_launch(self, args: Dict) -> Dict:
-        """处理启动请求"""
+        """处理启动请求：编译并准备程序线程，等 configurationDone 后再开始执行。"""
         self.running = True
         program = args.get('program', '')
         if program:
@@ -180,7 +219,13 @@ class DebugAdapter:
         source_path = source.get('path', '')
         breakpoints = args.get('breakpoints', [])
         
-        self.breakpoints[source_path] = [bp.get('line', 1) for bp in breakpoints]
+        lines = [bp.get('line', 1) for bp in breakpoints]
+        self.breakpoints[source_path] = lines
+
+        # 动态同步到调试器（setBreakpoints 可能在 launch 之后到达，必须立即生效）
+        self.debugger.breakpoints[source_path] = {}
+        for line in lines:
+            self.debugger.set_breakpoint(source_path, line)
         
         # 返回实际设置的断点
         actual_breakpoints = []
@@ -213,7 +258,11 @@ class DebugAdapter:
         return {}
     
     def _handle_configuration_done(self, args: Dict) -> Dict:
-        """处理配置完成请求"""
+        """处理配置完成请求：此时断点已设置完毕，启动待执行的程序线程。"""
+        pending = self._pending_start
+        self._pending_start = None
+        if pending is not None:
+            pending.start()
         self.send_event('continued', {
             'allThreadsContinued': True
         })
@@ -707,12 +756,22 @@ class DebugAdapter:
                 self.send_event('terminated')
                 return
 
-            codegen = UnifiedCodeGenerator()
-            python_code = codegen.generate(result['ast'])
+            # 使用 src 后端生成器（与 `light compile` 同一条路径）：它会为每条
+            # 光明语句输出 `# LIGHT_SRC:<源行号>` 锚点，供行号反查使用。
+            try:
+                from code_generator import PythonCodeGenerator
+                python_code = PythonCodeGenerator().generate(result.get('ast_raw'), is_main=True)
+            except Exception:
+                # 兼容退化路径：至少保留可运行代码
+                python_code = UnifiedCodeGenerator().generate(result['ast'])
             python_code = self._inject_line_mapping(source, python_code)
+
+            # 解析 # LIGHT_SRC 锚点，构建 生成行 -> 源行 反查表
+            self._py_to_src_line = self._build_line_map(python_code)
 
             # 同步断点到调试器
             for file_path, lines in self.breakpoints.items():
+                self.debugger.breakpoints[file_path] = {}
                 for line in lines:
                     self.debugger.set_breakpoint(file_path, line)
 
@@ -722,7 +781,8 @@ class DebugAdapter:
                 self.current_line = line
                 self.variables = dict(frame.f_locals) if frame else {}
                 self.call_stack = [
-                    {'name': f.f_code.co_name, 'file': f.f_code.co_filename, 'line': f.f_lineno}
+                    {'name': f.f_code.co_name, 'file': f.f_code.co_filename,
+                     'line': self._map_line(f.f_lineno) if f.f_code.co_filename == program_path else f.f_lineno}
                     for f in self._get_frames(frame)
                 ]
 
@@ -755,7 +815,8 @@ class DebugAdapter:
                 sys.stdout = LightOutputCapture(self)
                 try:
                     self.debugger.start()
-                    with DebuggerContext(self.debugger):
+                    with DebuggerContext(self.debugger, line_mapper=self._map_line, target_file=program_path,
+                                        mapped_lines=set(self._py_to_src_line)):
                         compiled = compile(python_code, program_path, 'exec')
                         exec_globals = {'__name__': '__main__', '__file__': program_path}
                         exec(compiled, exec_globals)
@@ -788,7 +849,18 @@ class DebugAdapter:
                     self.send_event('terminated')
 
             self._program_thread = threading.Thread(target=run_thread, daemon=True)
-            self._program_thread.start()
+            # 不立即 start：等 configurationDone（断点配置完成）后再启动，
+            # 避免程序在 setBreakpoints 到达之前就执行完。
+            self._pending_start = self._program_thread
+
+            # 兜底：若客户端不发 configurationDone， launching 后短暂等待即启动
+            def _delayed_start():
+                import time as _time
+                _time.sleep(1.0)
+                if self._pending_start is self._program_thread and not self._program_thread.is_alive():
+                    self._pending_start = None
+                    self._program_thread.start()
+            threading.Thread(target=_delayed_start, daemon=True).start()
 
         except Exception as e:
             self.send_event('output', {
@@ -808,15 +880,40 @@ class DebugAdapter:
         return frames
 
     def _inject_line_mapping(self, source: str, python_code: str) -> str:
-        """在生成代码前注入源码行号映射表"""
-        source_lines = source.split('\n')
-        mapping_lines = []
-        for i, line in enumerate(source_lines, 1):
-            stripped = line.strip()
-            if stripped and not stripped.startswith('#'):
-                mapping_lines.append(f"# LIGHT_SRC:{i}:{stripped[:40]}")
-        mapping_header = '\n'.join(mapping_lines)
-        return f"# -*- coding: utf-8 -*-\n# 光明源码行号映射\n{mapping_header}\n\n{python_code}"
+        """确保生成代码可被 Python 编译；映射改为语句级 # LIGHT_SRC 注释。
+
+        生成器已经在每条光明语句前输出 `# LIGHT_SRC:<源行号>`。这里不再把
+        所有源码非空行堆到文件头（那会把真实锚点冲掉），只在缺失锚点时补一个
+        文件头说明，并保留源码块注释信息供排查。
+        """
+        header = "# -*- coding: utf-8 -*-\n"
+        if '# LIGHT_SRC:' not in python_code:
+            source_lines = source.split('\n')
+            mapping_lines = []
+            for i, line in enumerate(source_lines, 1):
+                stripped = line.strip()
+                if stripped and not stripped.startswith('#'):
+                    mapping_lines.append(f"# LIGHT_SRC:{i}:{stripped[:40]}")
+            header += "# 光明源码行号映射\n" + '\n'.join(mapping_lines) + "\n\n"
+        return header + python_code
+
+    @staticmethod
+    def _build_line_map(python_code: str) -> Dict[int, int]:
+        """从生成 Python 代码的 # LIGHT_SRC:<n> 锚点构建 行号 -> 源行 反查表。
+
+        `# LIGHT_SRC` 锚点写在语句前一行，故从锚点行起至下一个锚点行之前
+        的所有生成行都归到该源行号（注释锚点行本身也归入）。
+        """
+        import re as _re
+        mapping: Dict[int, int] = {}
+        cur = None
+        for idx, line in enumerate(python_code.split('\n'), 1):
+            m = _re.match(r'^\s*#\s*LIGHT_SRC:(\d+)', line)
+            if m:
+                cur = int(m.group(1))
+            if cur is not None:
+                mapping[idx] = cur
+        return mapping
 
     def _format_light_error(self, e: Exception, source: str, python_code: str) -> str:
         """将 Python 异常转换为带光明源码行号的错误信息"""
@@ -832,7 +929,8 @@ class DebugAdapter:
                 filename = frame.f_code.co_filename
                 func_name = frame.f_code.co_name
                 if filename.endswith('.light'):
-                    # 获取对应源码行
+                    # 生成行号 -> 光明源码行号
+                    lineno = self._map_line(lineno)
                     source_lines = source.split('\n')
                     if 1 <= lineno <= len(source_lines):
                         src_line = source_lines[lineno - 1].strip()
@@ -891,44 +989,66 @@ class LightOutputCapture:
                 'output': self.buffer
             })
             self.buffer = ''
+            return
+        self.buffer = ''
+
+    def isatty(self):
+        return False
+
+    @property
+    def encoding(self):
+        return 'utf-8'
 
 
 def main():
-    """启动调试适配器"""
+    """启动调试适配器（按字节读写 Content-Length 分帧，交互式逐条处理）"""
     adapter = DebugAdapter()
-    
+    stdin_buf = getattr(sys.stdin, 'buffer', None) or sys.stdin
+
+    def _read_exact(n: int) -> bytes:
+        chunks = []
+        remaining = n
+        while remaining > 0:
+            chunk = stdin_buf.read(remaining)
+            if not chunk:
+                break
+            if isinstance(chunk, str):
+                chunk = chunk.encode('utf-8')
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        return b''.join(chunks)
+
     while True:
         try:
-            # Read Content-Length header
-            header = ''
+            # 逐行读头直到空行（兼容 \r\n 与 \n）
+            headers = []
             while True:
-                line = sys.stdin.readline()
+                line = stdin_buf.readline()
                 if not line:
                     return
-                header += line
-                if line == '\r\n' or line == '\n':
+                if isinstance(line, bytes):
+                    line = line.decode('ascii', 'replace')
+                if line in ('\r\n', '\n', ''):
                     break
-            
-            # Parse Content-Length
+                headers.append(line)
+            header = ''.join(headers)
             match = __import__('re').search(r'Content-Length:\s*(\d+)', header)
             if not match:
                 continue
-            
             content_length = int(match.group(1))
-            
-            # Read the JSON content
-            content = sys.stdin.read(content_length)
-            if not content:
+            raw = _read_exact(content_length)
+            if not raw:
                 continue
-            
-            message = json.loads(content)
+            message = json.loads(raw.decode('utf-8'))
             adapter.handle_message(message)
-            
         except Exception as e:
-            adapter.send_event('output', {
-                'category': 'stderr',
-                'output': f'适配器错误: {e}\n'
-            })
+            try:
+                adapter.send_event('output', {
+                    'category': 'stderr',
+                    'output': f'适配器错误: {e}\n'
+                })
+            except Exception:
+                pass
 
 
 if __name__ == '__main__':

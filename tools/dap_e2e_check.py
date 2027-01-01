@@ -62,7 +62,7 @@ CASES = [
 
 BOUNDARIES = [
     "协议级 stdio 实测，不等于 VS Code GUI 人工验收；GUI 手工验收如需真做另记待执行",
-    "不修改 debug-adapter/ 实现；发现的能力缺口在本脚本输出与 docs/DAP实测报告_2027Q1.md 逐条登记",
+    "T-1811 修复后复跑：协议级判定口径不变；最早启动需加载 stdlib 转译（约 10s），默认单步等待超时调到 60s",
 ]
 
 
@@ -157,7 +157,8 @@ class DapClient:
                 break
             buf += ch
             while True:
-                norm = buf.replace(b"\r\r\n", b"\n")
+                # 兼容标准 DAP 的 CRLF 帧头，以及历史 Windows 文本模式产生的 \r\r\n
+                norm = buf.replace(b"\r\r\n", b"\n").replace(b"\r\n", b"\n")
                 p = norm.find(b"Content-Length:")
                 if p < 0:
                     break
@@ -258,7 +259,7 @@ def _top_frame_line(stack_resp):
     return None
 
 
-def run_case(adapter: Path, root: Path, case: dict, timeout: float = 5.0):
+def run_case(adapter: Path, root: Path, case: dict, timeout: float = 60.0):
     path = root / case["file"]
     result = {
         "name": case["name"],
@@ -387,7 +388,7 @@ def run_case(adapter: Path, root: Path, case: dict, timeout: float = 5.0):
     return result
 
 
-def run_all(root: Path, adapter: Path = None, timeout: float = 5.0):
+def run_all(root: Path, adapter: Path = None, timeout: float = 60.0):
     root = root.resolve()
     adapter = Path(adapter) if adapter else root / "debug-adapter" / "light_debug_adapter.py"
     cases = [run_case(adapter, root, c, timeout=timeout) for c in CASES]
@@ -414,7 +415,7 @@ def print_summary(result: dict):
             print(f"       ✗ {r}")
     s = result["summary"]
     print(f"[DAP 实测] 结论: {s['passed']}/{s['total']} 通过（{'PASS' if s['ok'] else 'FAIL'}）")
-    print("[DAP 实测] 诚实边界: 协议级 stdio 实测，不等于 VS Code GUI 人工验收；debug-adapter/ 实现未改动，失败项见报告。")
+    print("[DAP 实测] 诚实边界: 协议级 stdio 实测，不等于 VS Code GUI 人工验收；失败项见报告。")
 
 
 def main(argv=None) -> int:
@@ -422,7 +423,7 @@ def main(argv=None) -> int:
     ap.add_argument("--root", default=None, help="light 仓根（默认本脚本上一级）")
     ap.add_argument("--json", action="store_true", help="输出结构化 JSON")
     ap.add_argument("--out", default=None, help="把 JSON 结果另存到文件")
-    ap.add_argument("--timeout", type=float, default=5.0)
+    ap.add_argument("--timeout", type=float, default=60.0)
     args = ap.parse_args(argv)
     try:
         root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[1]
