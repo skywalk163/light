@@ -1,0 +1,577 @@
+{
+  "schema": "light.indep_l4_scan/v1",
+  "generated_at": "2027-01-01T22:51:21+08:00",
+  "root": "/Users/skywalk/.hive/wt/doubao-mac/T-1845",
+  "siblings": {
+    "lightharness": "/Users/skywalk/.hive/wt/doubao-mac/lightharness",
+    "lightplugin": "/Users/skywalk/.hive/wt/doubao-mac/lightplugin"
+  },
+  "rules": {
+    "header_regex": "^\\s*引\\s*(Python|Py|C|Go|MoonBit)(?![A-Za-z0-9_])",
+    "exclude": [
+      "行首 # 注释",
+      "只扫 .light 源码",
+      "tests/ 不计入命中"
+    ],
+    "classification": {
+      "必需桥接": "examples/packages/**、examples/real_project/** 以及非示例源码命中",
+      "可选扩展": "其余 examples/** 示例（可标为扩展示例或走 --enable-l4）"
+    }
+  },
+  "summary": {
+    "surfaces": {
+      "light_src": {
+        "id": "light_src",
+        "dir": "src",
+        "present": true,
+        "files_scanned": 7,
+        "files_with_hits": 0,
+        "hits": 0,
+        "by_language": {},
+        "status": "scanned",
+        "by_classification": {}
+      },
+      "light_stdlib": {
+        "id": "light_stdlib",
+        "dir": "stdlib",
+        "present": true,
+        "files_scanned": 126,
+        "files_with_hits": 0,
+        "hits": 0,
+        "by_language": {},
+        "status": "scanned",
+        "by_classification": {}
+      },
+      "light_examples": {
+        "id": "light_examples",
+        "dir": "examples",
+        "present": true,
+        "files_scanned": 180,
+        "files_with_hits": 22,
+        "hits": 24,
+        "by_language": {
+          "Python": 21,
+          "C": 1,
+          "Go": 1,
+          "MoonBit": 1
+        },
+        "status": "scanned",
+        "by_classification": {
+          "可选扩展": 20,
+          "必需桥接": 4
+        }
+      },
+      "lightharness_src": {
+        "id": "lightharness_src",
+        "dir": "src",
+        "present": true,
+        "files_scanned": 300,
+        "files_with_hits": 0,
+        "hits": 0,
+        "by_language": {},
+        "status": "scanned",
+        "by_classification": {}
+      },
+      "lightharness_stdlib": {
+        "id": "lightharness_stdlib",
+        "dir": "stdlib",
+        "present": true,
+        "files_scanned": 96,
+        "files_with_hits": 0,
+        "hits": 0,
+        "by_language": {},
+        "status": "scanned",
+        "by_classification": {}
+      },
+      "lightplugin_plugins": {
+        "id": "lightplugin_plugins",
+        "dir": "插件",
+        "present": true,
+        "files_scanned": 157,
+        "files_with_hits": 0,
+        "hits": 0,
+        "by_language": {},
+        "status": "scanned",
+        "by_classification": {}
+      }
+    },
+    "total_hits_in_source_surfaces": 24,
+    "total_files_with_hits": 22,
+    "by_classification": {
+      "必需桥接": 4,
+      "可选扩展": 20
+    }
+  },
+  "hits": [
+    {
+      "file": "examples/E阶段_L3L4原生语法/E4_L4_沙箱隔离验证.light",
+      "line": 11,
+      "module": "E阶段_L3L4原生语法/E4_L4_沙箱隔离验证",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python 工具库:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/E阶段_L3L4原生语法/E4_L4_沙箱隔离验证.light",
+      "line": 33,
+      "module": "E阶段_L3L4原生语法/E4_L4_沙箱隔离验证",
+      "language": "Python",
+      "block_index": 2,
+      "text": "引 Python 敏感数据:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/E阶段_L3L4原生语法/E4_L4_沙箱隔离验证.light",
+      "line": 72,
+      "module": "E阶段_L3L4原生语法/E4_L4_沙箱隔离验证",
+      "language": "Python",
+      "block_index": 3,
+      "text": "引 Python 辅助:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/J阶段_L4_C_Go_MoonBit/J1_C_快速求和.light",
+      "line": 4,
+      "module": "J阶段_L4_C_Go_MoonBit/J1_C_快速求和",
+      "language": "C",
+      "block_index": 1,
+      "text": "引 C:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/J阶段_L4_C_Go_MoonBit/J2_Go_斐波那契.light",
+      "line": 4,
+      "module": "J阶段_L4_C_Go_MoonBit/J2_Go_斐波那契",
+      "language": "Go",
+      "block_index": 1,
+      "text": "引 Go:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/J阶段_L4_C_Go_MoonBit/J3_MoonBit_快速排序.light",
+      "line": 4,
+      "module": "J阶段_L4_C_Go_MoonBit/J3_MoonBit_快速排序",
+      "language": "MoonBit",
+      "block_index": 1,
+      "text": "引 MoonBit:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/L0_core/10_导_模块导入.light",
+      "line": 23,
+      "module": "L0_core/10_导_模块导入",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/L1_baihua/10_引Python画笑脸.light",
+      "line": 10,
+      "module": "L1_baihua/10_引Python画笑脸",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/L3_domain/all_in_one_L3_demo.light",
+      "line": 5,
+      "module": "L3_domain/all_in_one_L3_demo",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/L3_domain/demo1_sql.light",
+      "line": 5,
+      "module": "L3_domain/demo1_sql",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/L3_domain/demo2_regex.light",
+      "line": 5,
+      "module": "L3_domain/demo2_regex",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/L3_domain/demo3_math.light",
+      "line": 5,
+      "module": "L3_domain/demo3_math",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/L3_domain/demo4_echarts.light",
+      "line": 5,
+      "module": "L3_domain/demo4_echarts",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/L3_domain/demo5_markdown.light",
+      "line": 5,
+      "module": "L3_domain/demo5_markdown",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/L4_python/all_in_one_demo.light",
+      "line": 5,
+      "module": "L4_python/all_in_one_demo",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/L4_python/demo1_numpy_mean.light",
+      "line": 4,
+      "module": "L4_python/demo1_numpy_mean",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/L4_python/demo2_pandas_csv.light",
+      "line": 4,
+      "module": "L4_python/demo2_pandas_csv",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/L4_python/demo3_matplotlib_plot.light",
+      "line": 4,
+      "module": "L4_python/demo3_matplotlib_plot",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/L4_python/demo4_requests_http.light",
+      "line": 4,
+      "module": "L4_python/demo4_requests_http",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/L4_python/demo5_sklearn_iris.light",
+      "line": 4,
+      "module": "L4_python/demo5_sklearn_iris",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "可选扩展",
+      "classification_reason": "示例目录中的扩展演示：可标为扩展示例或走 --enable-l4",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/packages/客户端.light",
+      "line": 7,
+      "module": "packages/客户端",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "必需桥接",
+      "classification_reason": "应用实现目录 examples/packages/**：功能依赖该 Python/外语言桥",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/packages/数据库.light",
+      "line": 10,
+      "module": "packages/数据库",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "必需桥接",
+      "classification_reason": "应用实现目录 examples/packages/**：功能依赖该 Python/外语言桥",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/real_project/客户端.light",
+      "line": 7,
+      "module": "real_project/客户端",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "必需桥接",
+      "classification_reason": "应用实现目录 examples/real_project/**：功能依赖该 Python/外语言桥",
+      "surface": "light_examples"
+    },
+    {
+      "file": "examples/real_project/数据库.light",
+      "line": 10,
+      "module": "real_project/数据库",
+      "language": "Python",
+      "block_index": 1,
+      "text": "引 Python:",
+      "classification": "必需桥接",
+      "classification_reason": "应用实现目录 examples/real_project/**：功能依赖该 Python/外语言桥",
+      "surface": "light_examples"
+    }
+  ],
+  "tests_excluded": {
+    "present": true,
+    "note": "tests/ 字符串与测试样例不是源码命中，仅作排除样本透明登记；不计入任何源码面 hits",
+    "head_pattern_hits_in_py_or_md": 35,
+    "files_with_head_pattern_hits": [
+      "tests/e2e/test_L3_domain_e2e.py",
+      "tests/e2e/test_L4_compiled_e2e.py",
+      "tests/e2e/test_L4_python_e2e.py",
+      "tests/test_ffi_stdlib_mock.py"
+    ],
+    "raw_mentions_anywhere": 111,
+    "light_files_with_block_header": 0
+  },
+  "python_ecosystem_imports_3g2": {
+    "lightharness_src": {
+      "present": true,
+      "note": "`导入 <Python生态名>` 属 3G2，不是 L4 块；仅作相邻线索登记",
+      "modules": {
+        "asyncio": {
+          "count": 1,
+          "files": [
+            "异步代理.light"
+          ]
+        },
+        "os": {
+          "count": 3,
+          "files": [
+            "沙箱_bwrap.light",
+            "沙箱_freebsd.light",
+            "终端.light"
+          ]
+        },
+        "shutil": {
+          "count": 2,
+          "files": [
+            "沙箱_bwrap.light",
+            "沙箱探测.light"
+          ]
+        },
+        "socket": {
+          "count": 1,
+          "files": [
+            "真实HTTP客户端.light"
+          ]
+        },
+        "subprocess": {
+          "count": 5,
+          "files": [
+            "e2b客户端.light",
+            "mcp客户端.light",
+            "代码运行时.light",
+            "总入口.light",
+            "终端.light"
+          ]
+        },
+        "sys": {
+          "count": 6,
+          "files": [
+            "工具_bash.light",
+            "总入口.light",
+            "沙箱_seatbelt.light",
+            "沙箱_windows.light",
+            "沙箱探测.light",
+            "沙箱统一.light"
+          ]
+        },
+        "tempfile": {
+          "count": 1,
+          "files": [
+            "沙箱_bwrap.light"
+          ]
+        },
+        "threading": {
+          "count": 3,
+          "files": [
+            "mcp客户端.light",
+            "工具_路径安全.light",
+            "终端.light"
+          ]
+        },
+        "time": {
+          "count": 4,
+          "files": [
+            "异步PTY.light",
+            "异步子进程.light",
+            "沙箱探测.light",
+            "终端.light"
+          ]
+        }
+      },
+      "total_import_lines": 26
+    },
+    "lightharness_stdlib": {
+      "present": true,
+      "note": "`导入 <Python生态名>` 属 3G2，不是 L4 块；仅作相邻线索登记",
+      "modules": {
+        "codecs": {
+          "count": 1,
+          "files": [
+            "进程树.light"
+          ]
+        },
+        "ctypes": {
+          "count": 1,
+          "files": [
+            "伪终端.light"
+          ]
+        },
+        "errno": {
+          "count": 1,
+          "files": [
+            "选择器.light"
+          ]
+        },
+        "locale": {
+          "count": 1,
+          "files": [
+            "进程树.light"
+          ]
+        },
+        "os": {
+          "count": 3,
+          "files": [
+            "伪终端.light",
+            "大模型客户端.light",
+            "进程树.light"
+          ]
+        },
+        "selectors": {
+          "count": 1,
+          "files": [
+            "选择器.light"
+          ]
+        },
+        "signal": {
+          "count": 1,
+          "files": [
+            "进程树.light"
+          ]
+        },
+        "socket": {
+          "count": 4,
+          "files": [
+            "HTTP服务端.light",
+            "套接字.light",
+            "流式.light",
+            "流式TLS.light"
+          ]
+        },
+        "struct": {
+          "count": 1,
+          "files": [
+            "伪终端.light"
+          ]
+        },
+        "subprocess": {
+          "count": 2,
+          "files": [
+            "伪终端.light",
+            "进程树.light"
+          ]
+        },
+        "sys": {
+          "count": 5,
+          "files": [
+            "HTTP服务端.light",
+            "伪终端.light",
+            "套接字.light",
+            "流式.light",
+            "进程树.light"
+          ]
+        },
+        "tempfile": {
+          "count": 1,
+          "files": [
+            "进程树.light"
+          ]
+        },
+        "threading": {
+          "count": 3,
+          "files": [
+            "代理运行时.light",
+            "伪终端.light",
+            "进程树.light"
+          ]
+        },
+        "time": {
+          "count": 5,
+          "files": [
+            "HTTP服务端.light",
+            "伪终端.light",
+            "流式.light",
+            "进程树.light",
+            "选择器.light"
+          ]
+        }
+      },
+      "total_import_lines": 30
+    },
+    "lightplugin_plugins": {
+      "present": true,
+      "note": "`导入 <Python生态名>` 属 3G2，不是 L4 块；仅作相邻线索登记",
+      "modules": {},
+      "total_import_lines": 0
+    }
+  }
+}
