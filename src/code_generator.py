@@ -440,6 +440,8 @@ class PythonCodeGenerator:
             # 码点（字符 <-> 码位），原生腿在 src/llvm/runtime_typed.c 用 dv_ord/dv_chr 实现
             '码位': 'ord',
             '字符自码位': 'chr',
+            # T-1813：增量 UTF-8 解码器（src 后端映射到 codecs 增量解码器）
+            'UTF8增量解码器': '_LightUTF8Decoder',
             # 大写十六进制（无 0x 前缀），与 dv_hex 一致
             '十六进制': 'lambda n: format(n, "X")',
             '首': 'lambda x: x[0]',
@@ -1560,6 +1562,28 @@ class PythonCodeGenerator:
         self._add_line("")
         self._add_line("def _light_output(*a, **k):")
         self._add_line("    print(*[_light_out_fmt(x) for x in a], **k)")
+        self._add_line("")
+        # T-1813：UTF8增量解码器 —— src 后端映射到标准库 codecs 的增量 UTF-8 解码器
+        # （errors="replace" 与原生腿 U+FFFD 口径一致），对外接口与原生腿同名：
+        #   增量解码(块, 是否最终) -> str；取残尾长度() -> int；有替换() -> bool。
+        self._add_line("class _LightUTF8Decoder:")
+        self._add_line("    def __init__(self):")
+        self._add_line("        import codecs as _codecs")
+        self._add_line("        self._dec = _codecs.getincrementaldecoder('utf-8')('replace')")
+        self._add_line("        self._replaced = False")
+        self._add_line("    def 增量解码(self, chunk, final=False):")
+        self._add_line("        text = self._dec.decode(chunk, bool(final))")
+        self._add_line("        if '\ufffd' in text:")
+        self._add_line("            self._replaced = True")
+        self._add_line("        return text")
+        self._add_line("    def 取残尾长度(self):")
+        self._add_line("        st = self._dec.getstate()")
+        self._add_line("        pend = st[0] if st else b''")
+        self._add_line("        if isinstance(pend, str):")
+        self._add_line("            return len(pend.encode('utf-8'))")
+        self._add_line("        return len(pend)")
+        self._add_line("    def 有替换(self):")
+        self._add_line("        return self._replaced")
         self._add_line("")
         
         # 添加标准库导入
