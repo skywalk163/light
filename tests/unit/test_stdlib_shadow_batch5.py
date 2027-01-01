@@ -40,7 +40,7 @@ def _hook():
     yield
 
 
-def test_math_pure_light_active_and_py_kept_for_oracle():
+def test_math_pure_light_active_and_py_removed():
     light_path = os.path.join(STDLIB_DIR, "数学.light")
     with open(light_path, "r", encoding="utf-8-sig") as fh:
         head = fh.readline() + fh.readline()
@@ -50,12 +50,14 @@ def test_math_pure_light_active_and_py_kept_for_oracle():
     assert M.绝对值(-3) == 3
     assert M.平方根(9) == 3.0
     assert M.求和([1, 2, 3]) == 6
-    # 既有测试用 数学.py 作 oracle → .py 保留（删了 test_R148 会 36 errors）
-    assert os.path.isfile(os.path.join(STDLIB_DIR, "数学.py"))
+    # T-1814：R148 已解除 oracle 依赖，stdlib/数学.py 已删除；数学.light 仍带魔数并经 hook 加载
+    assert not os.path.exists(os.path.join(STDLIB_DIR, "数学.py")), "stdlib/数学.py 应已删除（T-1814）"
     t148 = open(os.path.join(REPO_ROOT, "tests", "unit", "test_R148_数学JSON_Tier2.py"), encoding="utf-8").read()
-    assert '_load_py("数学")' in t148
+    assert '_load_py("数学")' not in t148
+    assert "statistics" in t148
+    assert os.path.isfile(light_path)
     report = open(REPORT, encoding="utf-8").read()
-    assert "test_R148" in report and "数学.py" in report
+    assert "T-1814" in report and "已解除" in report
 
 
 def test_report_declares_structural():

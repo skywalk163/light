@@ -2,7 +2,8 @@
 """R148-C：Tier2 纯 .light 统计函数族 + JSON 高级工具 三腿对拍。
 
 口径：经 _light_import_hook 加载 stdlib/统计.light（纯光明）、stdlib/JSON核心.light（纯光明），
-与 stdlib/数学.py（参考实现，薄包装 statistics 模块）及 Python 内联参考实现语义对拍。
+与 Python 标准库 statistics/math 独立参考实现语义对拍（T-1814 起不再加载
+stdlib/数学.py 作为 oracle；参考实现与被测的 统计.light 完全独立）。
 
 三腿说明：本文件覆盖 src 腿（hook 解释执行 .light）对拍 Python 参考；native 腿由
 bootstrap / native readiness 门禁统一覆盖。
@@ -10,9 +11,9 @@ bootstrap / native readiness 门禁统一覆盖。
 本轮三腿对拍发现并修复：统计.light 众数/多众数 用 `字典获取(频次, v) + 1`（缺省值 None）
 导致首次出现的值 `None + 1` 崩溃 —— 已改为 `字典获取(频次, v, 0)`。
 """
-import importlib.util
 import math
 import os
+import statistics
 import sys
 
 import pytest
@@ -30,14 +31,57 @@ _light_import_hook.install([os.path.abspath(_STDLIB)])
 sys.dont_write_bytecode = True
 
 
-def _load_py(name):
-    """按绝对路径加载 .py 参考实现（避开 hook 对同名模块的接管）。"""
-    spec = importlib.util.spec_from_file_location(
-        name + "_py_ref", os.path.join(_STDLIB, name + ".py")
-    )
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+class _数学参考:
+    """独立参考实现：仅用 Python 标准库 statistics / 内置 sum（不加载被测实现，
+    也不依赖已删除的 stdlib/数学.py；T-1814 于 2027-01-01 解除 oracle 依赖）。"""
+
+    @staticmethod
+    def 平均数(数据):
+        return statistics.mean(数据)
+
+    @staticmethod
+    def 中位数(数据):
+        return statistics.median(数据)
+
+    @staticmethod
+    def 众数(数据):
+        try:
+            return statistics.mode(数据)
+        except statistics.StatisticsError:
+            raise RuntimeError("众数不存在：所有值出现次数相同")
+
+    @staticmethod
+    def 方差(数据):
+        return statistics.pvariance(数据)
+
+    @staticmethod
+    def 样本方差(数据):
+        if len(数据) < 2:
+            raise RuntimeError("样本数量不足，至少需要 2 个数据")
+        return statistics.variance(数据)
+
+    @staticmethod
+    def 标准差(数据):
+        return statistics.pstdev(数据)
+
+    @staticmethod
+    def 样本标准差(数据):
+        if len(数据) < 2:
+            raise RuntimeError("样本数量不足，至少需要 2 个数据")
+        return statistics.stdev(数据)
+
+    @staticmethod
+    def 求和(数据):
+        return sum(数据)
+
+    @staticmethod
+    def 累积和(数据):
+        result = []
+        total = 0
+        for v in 数据:
+            total += v
+            result.append(total)
+        return result
 
 
 @pytest.fixture()
@@ -48,10 +92,10 @@ def stat():
 
 @pytest.fixture()
 def math_ref():
-    return _load_py("数学")
+    return _数学参考
 
 
-# ---------- 统计函数族（统计.light vs 数学.py） ----------
+# ---------- 统计函数族（统计.light vs Python 标准库独立参考） ----------
 
 _DATASETS = [
     [1, 2, 3, 4],
