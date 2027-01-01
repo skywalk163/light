@@ -1,0 +1,97 @@
+模块,路径,层级,纯光明魔数(首2行),含纯光明实现字样,同名py,light同名基线桶,lh独有,分类,证据
+Base64,lightharness/stdlib/Base64.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 Base64.light
+CSV,lightharness/stdlib/CSV.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+CSV读写器,lightharness/stdlib/CSV读写器.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+FFI,lightharness/stdlib/FFI.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+FFI增强,lightharness/stdlib/FFI增强.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+HTTP,lightharness/stdlib/HTTP.light,顶层,否,是,是,不在基线,否,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+HTTP服务端,lightharness/stdlib/HTTP服务端.light,顶层,是,是,否,其它错误,否,其它错误（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=其它错误（未验证）
+JSON,lightharness/stdlib/JSON.light,顶层,否,是,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 JSON.light
+JSONL,lightharness/stdlib/JSONL.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 JSONL.light
+JSON核心,lightharness/stdlib/JSON核心.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 JSON核心.light
+JSON编解码,lightharness/stdlib/JSON编解码.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 JSON编解码.light
+SSE,lightharness/stdlib/SSE.light,顶层,否,否,否,不在基线,否,需补门面,无「纯光明实现」字样
+UTF8增量解码器,lightharness/stdlib/UTF8增量解码器.light,顶层,否,否,否,不在基线,是,需补门面,无「纯光明实现」字样
+XML,lightharness/stdlib/XML.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+errno,lightharness/stdlib/errno.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 errno.light
+中文NLP,lightharness/stdlib/中文NLP.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+中文文本,lightharness/stdlib/中文文本.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+临时文件,lightharness/stdlib/临时文件.light,顶层,否,是,是,不在基线,否,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+事件循环,lightharness/stdlib/事件循环.light,顶层,是,是,否,不在基线,是,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+事件总线,lightharness/stdlib/事件总线.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 事件总线.light
+代理工具集,lightharness/stdlib/代理工具集.light,顶层,是,是,否,其它错误,否,其它错误（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=其它错误（未验证）
+代理运行时,lightharness/stdlib/代理运行时.light,顶层,是,是,否,不在基线,是,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+伪终端,lightharness/stdlib/伪终端.light,顶层,否,是,否,不在基线,否,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+信号,lightharness/stdlib/信号.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+内置核心列表,lightharness/stdlib/内置核心列表.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 内置核心列表.light
+内置核心判型,lightharness/stdlib/内置核心判型.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 内置核心判型.light
+内置核心字典,lightharness/stdlib/内置核心字典.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 内置核心字典.light
+内置核心字符串,lightharness/stdlib/内置核心字符串.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 内置核心字符串.light
+内置核心系统,lightharness/stdlib/内置核心系统.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 内置核心系统.light
+内置核心路径,lightharness/stdlib/内置核心路径.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 内置核心路径.light
+内置核心转换,lightharness/stdlib/内置核心转换.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 内置核心转换.light
+分词,lightharness/stdlib/分词.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+列表工具,lightharness/stdlib/列表工具.light,顶层,否,是,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 列表工具.light
+加密,lightharness/stdlib/加密.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+历法,lightharness/stdlib/历法.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+参数解析,lightharness/stdlib/参数解析.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 参数解析.light
+向量,lightharness/stdlib/向量.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 向量.light
+哈希,lightharness/stdlib/哈希.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 哈希.light
+复数,lightharness/stdlib/复数.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 复数.light
+外部命令,lightharness/stdlib/外部命令.light,顶层,否,是,是,不在基线,否,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+大模型客户端,lightharness/stdlib/大模型客户端.light,顶层,是,是,否,其它错误,否,其它错误（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=其它错误（未验证）
+套接字,lightharness/stdlib/套接字.light,顶层,是,是,否,不在基线,是,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+字符串处理,lightharness/stdlib/字符串处理.light,顶层,否,是,是,不在基线,否,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+字符串工具轻量,lightharness/stdlib/字符串工具轻量.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 字符串工具轻量.light
+字符串常量,lightharness/stdlib/字符串常量.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 字符串常量.light
+字节缓冲,lightharness/stdlib/字节缓冲.light,顶层,否,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 字节缓冲.light
+对象池缓存,lightharness/stdlib/对象池缓存.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 对象池缓存.light
+并发,lightharness/stdlib/并发.light,顶层,是,是,否,其它错误,否,其它错误（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=其它错误（未验证）
+度量,lightharness/stdlib/度量.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 度量.light
+性能,lightharness/stdlib/性能.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+排序,lightharness/stdlib/排序.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 排序.light
+排版,lightharness/stdlib/排版.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+插件,lightharness/stdlib/插件.light,顶层,否,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 插件.light
+操作系统,lightharness/stdlib/操作系统.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 操作系统.light
+数学,lightharness/stdlib/数学.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 数学.light
+数据结构轻量,lightharness/stdlib/数据结构轻量.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 数据结构轻量.light
+文件匹配,lightharness/stdlib/文件匹配.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+文件流,lightharness/stdlib/文件流.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 文件流.light
+文件系统,lightharness/stdlib/文件系统.light,顶层,否,是,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 文件系统.light
+断言工具轻量,lightharness/stdlib/断言工具轻量.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 断言工具轻量.light
+日志,lightharness/stdlib/日志.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+日志系统增强,lightharness/stdlib/日志系统增强.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+日期时间,lightharness/stdlib/日期时间.light,顶层,否,是,是,不在基线,否,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+日期时间轻量,lightharness/stdlib/日期时间轻量.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 日期时间轻量.light
+时间管理,lightharness/stdlib/时间管理.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+格式化,lightharness/stdlib/格式化.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 格式化.light
+模式校验,lightharness/stdlib/模式校验.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 模式校验.light
+模板,lightharness/stdlib/模板.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 模板.light
+正则表达式,lightharness/stdlib/正则表达式.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 正则表达式.light
+流式,lightharness/stdlib/流式.light,顶层,是,是,否,其它错误,否,其它错误（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=其它错误（未验证）
+流式TLS,lightharness/stdlib/流式TLS.light,顶层,否,否,否,不在基线,是,需补门面,无「纯光明实现」字样
+测试,lightharness/stdlib/测试.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+环境,lightharness/stdlib/环境.light,顶层,否,是,是,不在基线,否,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+系统接口,lightharness/stdlib/系统接口.light,顶层,否,是,是,不在基线,否,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+线程,lightharness/stdlib/线程.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+统计,lightharness/stdlib/统计.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 统计.light
+编码,lightharness/stdlib/编码.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 编码.light
+编码解码,lightharness/stdlib/编码解码.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 编码解码.light
+网络,lightharness/stdlib/网络.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+装饰器,lightharness/stdlib/装饰器.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+路径护栏,lightharness/stdlib/路径护栏.light,顶层,否,是,否,不在基线,否,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+路径运算,lightharness/stdlib/路径运算.light,顶层,是,是,否,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 路径运算.light
+进程,lightharness/stdlib/进程.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+进程树,lightharness/stdlib/进程树.light,顶层,否,是,否,不在基线,否,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+选择器,lightharness/stdlib/选择器.light,顶层,是,是,否,其它错误,否,其它错误（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=其它错误（未验证）
+配置,lightharness/stdlib/配置.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+重试,lightharness/stdlib/重试.light,顶层,是,是,否,其它错误,否,其它错误（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=其它错误（未验证）
+随机,lightharness/stdlib/随机.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+集合,lightharness/stdlib/集合.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+集合工具,lightharness/stdlib/集合工具.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+集合操作,lightharness/stdlib/集合操作.light,顶层,否,否,是,不在基线,否,需补门面,无「纯光明实现」字样；有同名 .py（薄门面）
+颜色,lightharness/stdlib/颜色.light,顶层,否,否,是,可编,否,可编（同名基线证据）,light llvm_stdlib_readiness 基线同名桶=可编；lh 文件 颜色.light
+主控,lightharness/stdlib/分布式/主控.light,子目录,是,是,否,（子目录不适用）,否,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+节点,lightharness/stdlib/分布式/节点.light,子目录,是,是,否,（子目录不适用）,否,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+节点核心,lightharness/stdlib/分布式/节点核心.light,子目录,是,是,否,（子目录不适用）,否,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
+调度核心,lightharness/stdlib/分布式/调度核心.light,子目录,是,是,否,（子目录不适用）,否,未测（纯光明魔数，本轮未真编）,含「纯光明实现」字样；未在 light 基线同名命中，本轮未真编（未验证）
