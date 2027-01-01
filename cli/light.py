@@ -373,9 +373,6 @@ def _resolve_local_imports(source: str, source_dir: str, stdlib_dir: str | None 
         # 编译
         gen = PythonCodeGenerator(stdlib_dir=stdlib_dir)
         code = gen.generate(mod_module)
-        # L-093：附带 .light 源码文本与路径，供跨模块异常位置块归因。
-        result[mod_name] = {'code': code, 'source': mod_src,
-                            'path': str(mod_path)}
 
         # 递归解析子导入（L-001 修正）：
         # - 点号模块名（a.b.c）是「从项目根目录出发的绝对包路径」，
@@ -389,6 +386,21 @@ def _resolve_local_imports(source: str, source_dir: str, stdlib_dir: str | None 
             if child_mod not in visited and getattr(imp, 'language', None) is None:
                 child_base = source_dir if ('.' in child_mod) else mod_dir
                 _resolve_one(child_mod, child_base)
+
+        # T-1816：后序写入 result（先子依赖、后当前模块）。
+        # _run_src 按 result 的插入顺序把依赖代码内联到主代码之前，并把
+        # `from <模块> import ...` 行注释掉（依赖「被导入符号在内联命名空间
+        # 里已定义」）。若这里预序写入，入口导入 b、b 导入 c 时 result 顺序
+        # 是 [b, c]，b 的模块顶层代码（含 `段落 f(级别 = 级公开)` 的默认参数
+        # 在 def 时求值）会先于 c 的 `设 级公开 ...` 执行 → NameError
+        # （T-1789 src 后端 `级公开` is not defined 的根因）。
+        # 后序写入使顺序变为 [c, b]：被依赖者恒在依赖者之前。
+        # 环（a↔b）：visited 在进入时登记，回边直接跳过，不会无限递归/丢模块；
+        # result 保留回边相遇点的相对顺序（先被回边指向者、后发起回边者），
+        # 环上模块顶层互相引用无法线性满足，按普通 NameError 暴露，不 RecursionError。
+        # L-093：附带 .light 源码文本与路径，供跨模块异常位置块归因。
+        result[mod_name] = {'code': code, 'source': mod_src,
+                            'path': str(mod_path)}
 
     # 解析主文件的所有导入
     for imp in _collect_imports(module):
@@ -466,10 +478,27 @@ def _run_src(source: str, file_path: str | None = None, stdlib_dir: str | None =
         _dotted_plain_set = set()
 
     # 对所有代码，替换本地模块的 import 为注释
+    # T-1816：`from 模块 import 符号 as 别名`（光明写法 `导 模块 出 符号 为 别名`）
+    # 不能整行注释掉——注释后 `别名` 一个名字都没绑定，用到即 NameError。
+    # 内联后 `符号` 已在命名空间里，改写为 `别名 = 符号`。
+    def _rewrite_from_import(match, _mod):
+        body = match.group(1)
+        binds = []
+        for _item in body.split(','):
+            _item = _item.strip()
+            _m = re.match(r'^(.*?)\s+as\s+(\S+)$', _item)
+            if _m:
+                _sym, _alias = _m.group(1).strip(), _m.group(2).strip()
+                if _sym.isidentifier() and _alias.isidentifier():
+                    binds.append(f'{_alias} = {_sym}')
+        if binds:
+            return '\n'.join(binds)
+        return f'# 已注入: from {_mod} import ... (模块代码已内联)'
+
     for mod_name in dep_modules:
         py_code = re.sub(
-            rf'^from\s+{re.escape(mod_name)}\s+import\s+.*$',
-            f'# 已注入: from {mod_name} import ... (模块代码已内联)',
+            rf'^from\s+{re.escape(mod_name)}\s+import\s+(.*)$',
+            lambda m, _mn=mod_name: _rewrite_from_import(m, _mn),
             py_code,
             flags=re.MULTILINE
         )
