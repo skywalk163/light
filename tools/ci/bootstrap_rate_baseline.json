@@ -4,7 +4,7 @@
   "file_dim_rate": 0.8095238095238095,
   "stdlib_light_total": 126,
   "stdlib_light_has_impl": 102,
-  "shadow_count": 27,
+  "shadow_count": 26,
   "critical_path_total": 24,
   "critical_path_has_impl": 24,
   "critical_path_rate": 1.0,
@@ -34,5 +34,5 @@
     "HTTP服务端",
     "调度核心"
   ],
-  "built_from_commit": "441073793e36"
+  "built_from_commit": "ca493f7af12b"
 }
