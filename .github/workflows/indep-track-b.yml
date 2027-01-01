@@ -1,0 +1,122 @@
+# 光明 Light · 独立化轨道 B（ADR-0A / T-1843）
+#
+# 双轨骨架：轨道 A = 现有 .github/workflows/ci.yml（src 默认路径 + 既有
+# lightharness/lightplugin 回归），轨道 B = 本文件（独立化路径：
+# --backend llvm-typed/native + 客户机镜像运行）。
+#
+# 双轨「独立触发、互不阻塞」：
+#   - 本 workflow 不 workflow_run 依赖 ci.yml，ci.yml 也不 needs 本文件；
+#   - 各自独立的 on.paths / concurrency group / job 超时；
+#   - Track B 只在触及独立化路径的改动上触发（cli、src/llvm、stdlib、原生桩、
+#     独立化工具/测试、本 workflow），不拖慢无关 PR 的 Track A。
+#
+# 客户机镜像定义（与 tools/ci/contract_freeze.py::validate_client_image 同口径）：
+#   PATH 中无处可解 python/python3/py，无系统 clang，无可导入 PyPI 包；
+#   运行期不依赖 Python。开发/CI 镜像允许 Python（仅构建/测试）与 clang、mbedTLS 开发包。
+#   本 workflow 通过「构建阶段用开发镜像 → 运行阶段把 PATH 换成客户机模拟目录 +
+#   python 垫片（命中即失败，exit 97）」在 ubuntu runner 上近似客户机镜像。
+name: Indep Track B
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indep-track-b-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cli/**"
+      - "src/llvm/**"
+      - "src/llvm_*.py"
+      - "src/llvm_backend*.py"
+      - "stdlib/**"
+      - "native_stubs/**"
+      - "tools/ci/contract_freeze.py"
+      - "tools/ci/python_shim.py"
+      - "tools/ci/test_baseline_snapshot.json"
+      - "tests/test_light_indep_*.py"
+      - ".github/workflows/indep-track-b.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "cli/**"
+      - "src/llvm/**"
+      - "src/llvm_*.py"
+      - "src/llvm_backend*.py"
+      - "stdlib/**"
+      - "native_stubs/**"
+      - "tools/ci/contract_freeze.py"
+      - "tools/ci/python_shim.py"
+      - "tools/ci/test_baseline_snapshot.json"
+      - "tests/test_light_indep_*.py"
+      - ".github/workflows/indep-track-b.yml"
+  workflow_dispatch:
+
+jobs:
+  track-b-client-image:
+    name: 轨道 B · 独立化路径 + 客户机镜像
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # 开发/CI 镜像：允许 Python（仅构建/测试）、clang、mbedTLS 开发包
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装构建依赖（开发镜像：clang + mbedTLS）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libmbedtls-dev
+
+      - name: 安装测试依赖
+        run: python -m pip install --upgrade pip pytest
+
+      - name: 轨道 B 独立化门禁自检（ADR-0A 契约冻结）
+        run: python -m pytest -q tests/test_light_indep_0a.py
+
+      # 构建：用开发镜像把 hello 编译成独立原生可执行文件（--backend native）
+      - name: 构建 hello 原生产物（--backend native）
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/client-bin" "$RUNNER_TEMP/shims" "$RUNNER_TEMP/src"
+          printf '输出("hello")\n' > "$RUNNER_TEMP/src/hello.light"
+          python -m cli.light compile "$RUNNER_TEMP/src/hello.light" --backend native \
+            -o "$RUNNER_TEMP/client-bin/light_hello_native"
+          chmod +x "$RUNNER_TEMP/client-bin/light_hello_native"
+
+      # 模拟客户机镜像的 PATH：目录里只有原生产物；Python 由「命中即失败」垫片拦截
+      - name: 生成客户机镜像 Python 垫片（命中即失败）
+        run: |
+          python tools/ci/python_shim.py install \
+            --dir "$RUNNER_TEMP/shims" --log "$RUNNER_TEMP/shim_hits.log"
+
+      - name: 校验客户机镜像 PATH 无 python/python3/py/clang
+        run: |
+          python tools/ci/contract_freeze.py validate-client-image \
+            --path "$RUNNER_TEMP/client-bin"
+
+      - name: 客户机镜像运行原生产物（PATH 仅客户机目录 + 垫片）
+        run: |
+          set -euo pipefail
+          env -i HOME="$RUNNER_TEMP" \
+            PATH="$RUNNER_TEMP/client-bin:$RUNNER_TEMP/shims" \
+            LIGHT_SHIM_LOG="$RUNNER_TEMP/shim_hits.log" \
+            "$RUNNER_TEMP/client-bin/light_hello_native" | tee "$RUNNER_TEMP/hello.out"
+          grep -qx "hello" "$RUNNER_TEMP/hello.out"
+          python tools/ci/python_shim.py status --log "$RUNNER_TEMP/shim_hits.log"
+
+      # 独立化路径（--backend llvm-typed/native）功能探针：模块导入/JSON 用例
+      - name: 独立化路径探针（--backend llvm-typed）
+        run: |
+          set -euo pipefail
+          python -m cli.light run examples/mvp/05_pkg_module.light --backend llvm-typed
+          python -m cli.light run examples/mvp/01_file_io.light --backend llvm-typed
