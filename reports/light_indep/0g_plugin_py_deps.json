@@ -1,0 +1,252 @@
+{
+  "schema": "light.indep.plugin_py_deps.v1",
+  "task": "T-1849",
+  "adr": "ADR-0G",
+  "generated_on": "2027-01-01",
+  "scope": {
+    "plugin_root": "lightplugin",
+    "host_root": "lightharness",
+    "note": "按能力归属登记 JEPA/DSH插件桥/运行时Python 与宿主侧 Python 运行依赖；文件路径以各仓库根为基准。"
+  },
+  "classification_legend": {
+    "must_native": "必须改原生：无 Python 验收路径不可保留 Python 依赖，须在目标阶段用原生能力替换",
+    "python_compat": "可标 Python 兼容：能力本身以 Python 为输入/对象或明确保留为可选兼容，必须显式标注且不阻塞核心无 Python",
+    "test_only": "测试专用：仅测试/开发工具链使用，不进入运行时发布物与无 Python 验收"
+  },
+  "dependencies": [
+    {
+      "id": "jepa-harness-py-hashlib",
+      "repo": "lightplugin",
+      "file": "插件/JEPA/JEPA.light",
+      "symbols": [
+        "解析解释器",
+        "读取图片Base64",
+        "读取图片元信息"
+      ],
+      "kind": "python_subprocess",
+      "classification": "must_native",
+      "signals": [
+        "HARNESS_PY",
+        "PYTHON",
+        "python3",
+        "hashlib",
+        "base64",
+        "执行命令"
+      ],
+      "current_behavior": "以 HARNESS_PY（缺省 PYTHON/python3）启动 python -c 子进程读取图片二进制并计算 base64/sha256 与 mtime/size。",
+      "why": "依赖 HARNESS_PY 注入，无 Python 环境直接失败；二进制读+SHA-256/Base64 应走原生能力。",
+      "target_action": "用原生二进制文件读取、Base64 编码与 SHA-256（ADR-3A/3E3）替换；删除 解析解释器 对 Python 的依赖。",
+      "target_stage": "M3",
+      "verification": "无 python/python3 PATH 下读取图片Base64/读取图片元信息 成功且 sha256 与 Python hashlib 对拍一致。"
+    },
+    {
+      "id": "dsh-bridge-test-harness-py",
+      "repo": "lightplugin",
+      "file": "插件/DSH插件桥/测试_DSH插件桥.light",
+      "symbols": [
+        "测试_DSH插件桥 (HARNESS_PY fake node fixture)"
+      ],
+      "kind": "test_fixture_python",
+      "classification": "test_only",
+      "signals": [
+        "HARNESS_PY",
+        "Python",
+        "python"
+      ],
+      "current_behavior": "测试把 HARNESS_PY 指向的解释器当作假 node 脚本执行器来跑 fake_sidecar.py 夹具。",
+      "why": "仅测试夹具使用；生产侧车为 node host.mjs，不经 Python。",
+      "target_action": "保留为测试专用；M4 测试清理时改为平台无关夹具（或标注 allowed_python_test_only），不进入发布包。",
+      "target_stage": "M4",
+      "verification": "发布清单不含该测试文件；无 Python 产品验收不依赖此用例。"
+    },
+    {
+      "id": "runtime-python-plugin-default-interpreter",
+      "repo": "lightplugin",
+      "file": "插件/运行时Python/运行时Python.light",
+      "symbols": [
+        "默认解释器",
+        "构造命令",
+        "执行脚本"
+      ],
+      "kind": "python_execution_tool",
+      "classification": "python_compat",
+      "signals": [
+        "默认解释器 = python",
+        "python -u -c"
+      ],
+      "current_behavior": "插件功能本身即执行 Python 代码，默认解释器写死 python，可传解释器覆盖。",
+      "why": "能力对象就是 Python 代码，无法原生化；但必须显式标为 Python 兼容，无 Python 时不得让核心 CLI/挂载崩溃。",
+      "target_action": "标注为 python_compat 可选插件；无 Python 时挂载返回可读不可用/降级原因；保留测试_运行时Python.light 断言默认值（测试专用夹具随插件保留）。",
+      "target_stage": "M4",
+      "verification": "无 Python 环境下全量挂载不崩溃，工具报告不可用原因；有 Python 时行为不变。"
+    },
+    {
+      "id": "host-native-runtime-env-branches",
+      "repo": "lightharness",
+      "file": "src/web服务器.light, src/总入口.light, src/生产挂载.light, src/会话存储.light, stdlib/系统接口.light",
+      "symbols": [
+        "HARNESS_NATIVE_RUNTIME 分支（12 处：web服务器 2、总入口 1、生产挂载 1、会话存储 3、系统接口 2，另含注释/检测点）"
+      ],
+      "kind": "runtime_switch_branch",
+      "classification": "must_native",
+      "signals": [
+        "HARNESS_NATIVE_RUNTIME"
+      ],
+      "current_behavior": "stdlib/系统接口.light 在原生腿探测时设置 HARNESS_NATIVE_RUNTIME=1；web服务器/总入口/生产挂载/会话存储 据该环境变量切换线程/存储/能力判定。",
+      "why": "环境变量自证不是能力查询；M4 无 Python 收口前必须改为显式运行时能力接口，避免「设了变量就假称原生」。",
+      "target_action": "由原生运行时能力接口统一暴露，保留过渡期环境变量兼容读取但不得作为唯一真源；web服务器/会话存储分支行为以双轨回归锁定。",
+      "target_stage": "M4",
+      "verification": "原生/转译两腿下能力查询结果一致；未设置环境变量时原生腿仍正确识别；无 Python 运行不依赖该变量。"
+    },
+    {
+      "id": "runner-harness-harness-py-inject",
+      "repo": "lightharness",
+      "file": "运行.py",
+      "symbols": [
+        "main (os.environ.setdefault('HARNESS_PY', sys.executable))"
+      ],
+      "kind": "runner_env_injection",
+      "classification": "must_native",
+      "signals": [
+        "HARNESS_PY"
+      ],
+      "current_behavior": "源码腿运行器注入 HARNESS_PY 供 .light 用例/插件再起 Python 子进程。",
+      "why": "该注入是 JEPA 等子进程依赖的供给源；原生 launcher 路径不得注入/不得读取。",
+      "target_action": "随 lightharness 运行器替换方案（本 ADR §runner）移出原生路径；过渡 运行.py 仅保留开发期兼容。",
+      "target_stage": "M4",
+      "verification": "原生产物运行环境不出现 HARNESS_PY；无 Python 验收路径通过。"
+    },
+    {
+      "id": "runner-plugin-harness-py-inject",
+      "repo": "lightplugin",
+      "file": "运行.py",
+      "symbols": [
+        "main (os.environ.setdefault('HARNESS_PY', sys.executable))"
+      ],
+      "kind": "runner_env_injection",
+      "classification": "must_native",
+      "signals": [
+        "HARNESS_PY"
+      ],
+      "current_behavior": "插件运行器注入 HARNESS_PY 与 HARNESS_ROOT/LIGHTPLUGIN/LIGHT_MERGE。",
+      "why": "同上，属运行器供给链；替换为原生插件 runner 后不再注入。",
+      "target_action": "随 lightplugin 运行器替换方案移出原生路径。",
+      "target_stage": "M4",
+      "verification": "原生插件 runner 无 HARNESS_PY 注入且纯光明插件可加载。"
+    },
+    {
+      "id": "host-code-runtime-python-subprocess",
+      "repo": "lightharness",
+      "file": "src/代码运行时.light",
+      "symbols": [
+        "代码运行时.执行"
+      ],
+      "kind": "python_execution_tool",
+      "classification": "python_compat",
+      "signals": [
+        "subprocess.run([\"python\", \"-c\", 代码])"
+      ],
+      "current_behavior": "工具在隔离子进程执行 Python 代码，v1 明确仅支持 Python。",
+      "why": "能力对象是 Python 代码，与 运行时Python 同类。",
+      "target_action": "显式标 python_compat（可选生态工具）；无 Python 时返回不可用原因；不作为无 Python 验收工具。",
+      "target_stage": "M4",
+      "verification": "无 Python 环境挂载不崩溃并报告降级；不影响核心工具。"
+    },
+    {
+      "id": "host-e2b-local-sim-python",
+      "repo": "lightharness",
+      "file": "src/e2b客户端.light",
+      "symbols": [
+        "E2BClient.执行代码 本地模拟分支"
+      ],
+      "kind": "python_subprocess",
+      "classification": "test_only",
+      "signals": [
+        "subprocess.run([\"python\", \"-c\", 代码])"
+      ],
+      "current_behavior": "无 API key 时本地模拟模式用 python -c 执行代码，用于开发/测试。",
+      "why": "生产走远程 e2b API；本地模拟属测试/开发替代路径。",
+      "target_action": "保留为测试专用模拟；文档与能力清单标明需 Python，不进入无 Python 产品验收。",
+      "target_stage": "M4",
+      "verification": "发布验收不调用本地模拟；无 Python 时远程模式不受影响。"
+    },
+    {
+      "id": "host-windows-sandbox-sysexecutable",
+      "repo": "lightharness",
+      "file": "src/沙箱_windows.light",
+      "symbols": [
+        "构造运行器头 (sys.executable -c 包装代码)"
+      ],
+      "classification": "must_native",
+      "signals": [
+        "sys.executable",
+        "ctypes",
+        "CreateProcessAsUserW"
+      ],
+      "current_behavior": "Windows ACL 受限 token 启动器以内嵌 Python 代码形式由 sys.executable 启动。",
+      "why": "Windows 沙箱语义在原生腿不能依赖 Python 进程；需原生实现同契约运行器。",
+      "target_action": "由原生运行时/独立原生小工具承接同一 ACL 规格与退出码契约（不改沙箱语义，仅换承载）；保持 DSH_WIN_ACL_RUNNER 外部运行器覆盖口。",
+      "target_stage": "M3",
+      "verification": "无 Python 环境 Windows 沙箱用例通过；ACL 规格与恢复语义对拍一致。"
+    },
+    {
+      "id": "plugin-jet-hub-hmac-py",
+      "repo": "lightplugin",
+      "file": "插件/jet-hub/标准HMAC.py（被 插件/jet-hub/codearts转发器.light 导入）；插件/jet-hub/真HMAC.py（同目录备用）",
+      "symbols": [
+        "标准HMAC_SHA256",
+        "真HMAC_SHA256"
+      ],
+      "kind": "python_module",
+      "classification": "must_native",
+      "signals": [
+        "import hashlib",
+        "import hmac"
+      ],
+      "current_behavior": "codearts 转发器导入纯 Python 模块 标准HMAC.py 以 CPython hmac/hashlib 计算真 HMAC-SHA256（因运行时 _hmac_sha256 实现为 pbkdf2 非 RFC2104 HMAC）。",
+      "why": "是运行期插件依赖且暴露运行时哈希原语缺陷；ADR-3E3 加密基础/哈希覆盖。",
+      "target_action": "修正原生/运行时 HMAC-SHA256 原语（ADR-3E3）后，将 标准HMAC.py 逻辑迁入光明标准库并删除/退役 .py 模块；真HMAC.py 若确认无引用则删除。",
+      "target_stage": "M3",
+      "verification": "RFC 4231 测试向量对拍；codearts转发器 不再导入任何 .py 模块。"
+    },
+    {
+      "id": "plugin-repo-tooling-py",
+      "repo": "lightplugin",
+      "file": "归档.py, 数据集/覆盖率评测.py, 集成/生成宿主冒烟.py, 集成/生成全量挂载.py",
+      "symbols": [
+        "开发/生成工具脚本"
+      ],
+      "kind": "dev_tooling",
+      "classification": "test_only",
+      "signals": [
+        "hashlib",
+        "json",
+        "pathlib"
+      ],
+      "current_behavior": "仓库开发期归档、数据集评测与挂载生成脚本，不被 运行.py 或插件运行时导入。",
+      "why": "开发测试工具链，不进入插件运行包。",
+      "target_action": "保持 test_only；发布打包排除。",
+      "target_stage": "N/A",
+      "verification": "发布清单/验收路径不引用。"
+    }
+  ],
+  "summary": {
+    "total": 11,
+    "by_classification": {
+      "must_native": 6,
+      "python_compat": 2,
+      "test_only": 3
+    },
+    "known_required_covered": {
+      "jepa_harness_py_hashlib": "jepa-harness-py-hashlib",
+      "dsh_bridge_test_harness_py": "dsh-bridge-test-harness-py",
+      "runtime_python_default_interpreter": "runtime-python-plugin-default-interpreter",
+      "harness_native_runtime_branches": "host-native-runtime-env-branches"
+    }
+  },
+  "handler_policy": {
+    "must_native": "列原生替换任务并在对应阶段验收；无 Python 门禁禁止其 Python 路径被调用。",
+    "python_compat": "在 --help/文档/能力清单标注需 Python；无 Python 环境挂载不崩溃，返回可读降级原因；不进入无 Python 验收通过项。",
+    "test_only": "仅测试/开发使用；发布包排除；无 Python 产品验证据此可排除相关夹具。"
+  }
+}

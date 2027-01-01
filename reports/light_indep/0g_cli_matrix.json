@@ -1,0 +1,577 @@
+{
+  "schema": "light.indep.cli_matrix.v1",
+  "task": "T-1849",
+  "adr": "ADR-0G",
+  "decision_ref": "D10",
+  "generated_on": "2027-01-01",
+  "source_of_truth": {
+    "cli_entry": "cli/light.py",
+    "cli_main_line": 3995,
+    "top_level_subparsers_assignment": "subparsers = parser.add_subparsers(...)",
+    "feedback_registration": "src/feedback_collector.py::setup_feedback_subparser(subparsers) -> add_parser('feedback')",
+    "extraction_tool": "tools/ci/indep_cli_matrix.py"
+  },
+  "card_discrepancy": {
+    "card_declared_subcommands": 22,
+    "actual_parser_subcommands": 24,
+    "card_declared_set": [
+      "ai",
+      "ast",
+      "check",
+      "compile",
+      "doc",
+      "fmt",
+      "harness",
+      "init",
+      "install",
+      "lsp",
+      "patch",
+      "pkg",
+      "profile",
+      "publish",
+      "py2light",
+      "repl",
+      "spec",
+      "symbols",
+      "test",
+      "tokens",
+      "tutorial",
+      "type-check"
+    ],
+    "extra_actual_subcommands": [
+      "run",
+      "feedback"
+    ],
+    "explanation": "卡面列出的 22 条是 cli/light.py 顶层子命令的子集；实测 argparse 顶层还注册了 run（主执行入口）与 feedback（feedback_collector 动态注册）。为避免遗漏，矩阵全量登记 24 行，并对卡面 22 条逐条保留 card_listed=true；验收按 24 行全覆盖 + 22 条卡面集合完整校验。"
+  },
+  "stage_legend": {
+    "M1": "ADR-1A..1D：原生编译最小闭环与独立压缩包",
+    "M2": "ADR-2A..2F：字节码/VM 与默认切换",
+    "M3": "ADR-3A..3H：运行时语义补齐",
+    "M4": "ADR-4A..4F：包生态与 lightharness/lightplugin 无 Python 验收",
+    "compat": "显式 Python 兼容入口：保留实现，不承诺 37 ADR 内原生重写，不阻塞无 Python 主链",
+    "defer": "后置或删除：非核心主链，M4 后按保留/迁出/删除三选一重新评估"
+  },
+  "category_legend": {
+    "native_no_python": "独立无 Python 路径（目标阶段交付原生实现）",
+    "python_compat_explicit": "保留为需 Python 的显式兼容（文档与启动提示明确标注）",
+    "defer_or_delete": "后置或删除（不进入无 Python 验收）"
+  },
+  "summary": {
+    "actual_total": 24,
+    "card_listed_total": 22,
+    "by_category": {
+      "defer_or_delete": 5,
+      "native_no_python": 14,
+      "python_compat_explicit": 5
+    },
+    "by_target_stage": {
+      "M1": 5,
+      "M2": 6,
+      "M4": 3,
+      "compat": 5,
+      "defer": 5
+    }
+  },
+  "commands": [
+    {
+      "command": "run",
+      "card_listed": false,
+      "category": "native_no_python",
+      "owner": "runtime-vm",
+      "target_stage": "M2",
+      "current_entry": "cmd_run (cli/light.py:922)",
+      "rationale": "主执行入口。M1 先按 T-1247/ADR-1C 契约执行原生编译产物；M2 默认执行形态切换（ADR-2D/2E）后保持 argv/退出码/--stdlib-dir 口径不变。"
+    },
+    {
+      "command": "compile",
+      "card_listed": true,
+      "category": "native_no_python",
+      "owner": "compiler-core",
+      "target_stage": "M1",
+      "current_entry": "cmd_compile (cli/light.py:968)",
+      "rationale": "ADR-1A 编译器原生驱动最小闭环的首批命令：产出原生可执行/对象，不再生成 Python 文件作为唯一产物。"
+    },
+    {
+      "command": "ast",
+      "card_listed": true,
+      "category": "native_no_python",
+      "owner": "compiler-core",
+      "target_stage": "M1",
+      "current_entry": "cmd_ast (cli/light.py:1102)",
+      "rationale": "语法树结构化输出，随原生解析器/编译器一并落地；无 Python 运行时依赖。"
+    },
+    {
+      "command": "tokens",
+      "card_listed": true,
+      "category": "native_no_python",
+      "owner": "compiler-core",
+      "target_stage": "M1",
+      "current_entry": "cmd_tokens (cli/light.py:1121)",
+      "rationale": "词法 token 输出，随原生词法器落地；无 Python 运行时依赖。"
+    },
+    {
+      "command": "spec",
+      "card_listed": true,
+      "category": "native_no_python",
+      "owner": "compiler-core",
+      "target_stage": "M1",
+      "current_entry": "cmd_spec (cli/light.py:2404)",
+      "rationale": "规格表输出/校验，本质是纯数据读取与比对，原生实现成本低，随 M1 工具链交付。"
+    },
+    {
+      "command": "init",
+      "card_listed": true,
+      "category": "native_no_python",
+      "owner": "cli-tools",
+      "target_stage": "M1",
+      "current_entry": "cmd_init (cli/light.py:1324)",
+      "rationale": "项目脚手架，只做目录/文件写入，不依赖 Python 运行时；随 M1 原生 CLI 提供。"
+    },
+    {
+      "command": "check",
+      "card_listed": true,
+      "category": "native_no_python",
+      "owner": "compiler-core",
+      "target_stage": "M2",
+      "current_entry": "cmd_check (cli/light.py:1139)",
+      "rationale": "语法检查+默认类型检查；依赖 M2 原生类型检查器与诊断输出稳定后切换。"
+    },
+    {
+      "command": "type-check",
+      "card_listed": true,
+      "category": "native_no_python",
+      "owner": "compiler-core",
+      "target_stage": "M2",
+      "current_entry": "cmd_type_check (cli/light.py:1318)",
+      "rationale": "独立类型检查；与 check 共用原生类型检查器，目标阶段 M2。"
+    },
+    {
+      "command": "symbols",
+      "card_listed": true,
+      "category": "native_no_python",
+      "owner": "compiler-core",
+      "target_stage": "M2",
+      "current_entry": "cmd_symbols (cli/light.py:2265)",
+      "rationale": "符号表导出依赖完整语义/作用域分析，随 M2 编译器前端完善后原生提供。"
+    },
+    {
+      "command": "patch",
+      "card_listed": true,
+      "category": "native_no_python",
+      "owner": "compiler-core",
+      "target_stage": "M2",
+      "current_entry": "cmd_patch (cli/light.py:2319)",
+      "rationale": "按 span 的确定性局部替换，依赖原生解析器的准确 span 与源码映射，目标 M2。"
+    },
+    {
+      "command": "fmt",
+      "card_listed": true,
+      "category": "native_no_python",
+      "owner": "cli-tools",
+      "target_stage": "M2",
+      "current_entry": "cmd_fmt (cli/light.py:1660)",
+      "rationale": "空白安全格式化；依赖原生解析器（保留注释/空白信息），目标 M2。"
+    },
+    {
+      "command": "pkg",
+      "card_listed": true,
+      "category": "native_no_python",
+      "owner": "pkg-ecosystem",
+      "target_stage": "M4",
+      "current_entry": "cmd_pkg (cli/light.py:1525)",
+      "rationale": "包管理总入口（init/build/run/native/search/info/list/update/publish），对接 ADR-4A..4C 纯光明包格式与索引，目标 M4。"
+    },
+    {
+      "command": "install",
+      "card_listed": true,
+      "category": "native_no_python",
+      "owner": "pkg-ecosystem",
+      "target_stage": "M4",
+      "current_entry": "cmd_install (cli/light.py:1680)",
+      "rationale": "安装光明包，走 ADR-4B1 下载/校验/解包与本地包库，目标 M4。"
+    },
+    {
+      "command": "publish",
+      "card_listed": true,
+      "category": "native_no_python",
+      "owner": "pkg-ecosystem",
+      "target_stage": "M4",
+      "current_entry": "cmd_publish (cli/light.py:1689)",
+      "rationale": "发布包到 duanpub 索引，依赖 ADR-4A/4C 原生包协议，目标 M4。"
+    },
+    {
+      "command": "ai",
+      "card_listed": true,
+      "category": "python_compat_explicit",
+      "owner": "python-compat",
+      "target_stage": "compat",
+      "current_entry": "_cmd_ai (cli/light.py:3632)",
+      "rationale": "AI 辅助（prompt/card/lint/check/generate/fix/translate 等）为开发期可选工具；卡面明确不强行在 37 ADR 内重写，保留为需 Python 的显式兼容入口，不阻塞无 Python 主链。"
+    },
+    {
+      "command": "test",
+      "card_listed": true,
+      "category": "python_compat_explicit",
+      "owner": "python-compat",
+      "target_stage": "compat",
+      "current_entry": "cmd_test (cli/light.py:1640)",
+      "rationale": "光明测试运行器现复用 Python 侧执行链；卡面不承诺 37 ADR 内原生重写，保留显式 Python 兼容；M4 后可按需另立 ADR。"
+    },
+    {
+      "command": "repl",
+      "card_listed": true,
+      "category": "python_compat_explicit",
+      "owner": "python-compat",
+      "target_stage": "compat",
+      "current_entry": "inline dispatch -> src.repl.core.LightREPL (main)",
+      "rationale": "交互式 REPL 现基于 Python 运行时；卡面明确不强行重写，保留显式 Python 兼容入口。"
+    },
+    {
+      "command": "lsp",
+      "card_listed": true,
+      "category": "python_compat_explicit",
+      "owner": "python-compat",
+      "target_stage": "compat",
+      "current_entry": "cmd_lsp (cli/light.py:1786)",
+      "rationale": "语言服务器现为 Python 进程；卡面明确不强行重写，保留显式 Python 兼容，供编辑器按需启用。"
+    },
+    {
+      "command": "py2light",
+      "card_listed": true,
+      "category": "python_compat_explicit",
+      "owner": "python-compat",
+      "target_stage": "compat",
+      "current_entry": "cmd_py2light (cli/light.py:1809)",
+      "rationale": "Python→光明转译器以 Python 生态为输入源，天然依赖 Python；显式兼容，不纳入无 Python 验收。"
+    },
+    {
+      "command": "doc",
+      "card_listed": true,
+      "category": "defer_or_delete",
+      "owner": "deferred",
+      "target_stage": "defer",
+      "current_entry": "cmd_doc (cli/light.py:1667)",
+      "rationale": "文档生成非核心编译链且卡面明确不强行重写；后置到 M4 之后重新评估（保留/迁出/删除三选一），当前不承诺原生。"
+    },
+    {
+      "command": "profile",
+      "card_listed": true,
+      "category": "defer_or_delete",
+      "owner": "deferred",
+      "target_stage": "defer",
+      "current_entry": "cmd_profile (cli/light.py:1674)",
+      "rationale": "性能分析绑定 Python 运行时剖析设施；原生剖析器待 VM 稳定后另行评估，本阶段后置，不阻塞 M1-M4。"
+    },
+    {
+      "command": "tutorial",
+      "card_listed": true,
+      "category": "defer_or_delete",
+      "owner": "deferred",
+      "target_stage": "defer",
+      "current_entry": "inline dispatch -> cli.tutorial:main",
+      "rationale": "交互式教程属教学附属物，非产品主链；后置或迁出核心 CLI（可作为独立 Python 工具保留）。"
+    },
+    {
+      "command": "harness",
+      "card_listed": true,
+      "category": "defer_or_delete",
+      "owner": "deferred",
+      "target_stage": "defer",
+      "current_entry": "cmd_harness (cli/light.py:765)",
+      "rationale": "deepseek-harness MVP 评测包装，属评估夹具；后置/迁出主 CLI，M4 无 Python 验收不依赖该子命令。"
+    },
+    {
+      "command": "feedback",
+      "card_listed": false,
+      "category": "defer_or_delete",
+      "owner": "deferred",
+      "target_stage": "defer",
+      "current_entry": "inline dispatch -> feedback_collector:run_feedback_cli (main)",
+      "rationale": "用户反馈收集子命令，经 setup_feedback_subparser 动态注册；非编译主链，后置/迁出核心 CLI。"
+    }
+  ],
+  "aliases_and_defaults": {
+    "console_scripts": {
+      "light": "cli.light:main（统一入口，默认 --backend src）",
+      "lightc": "cli.lightc:main（旧版编译器，位置参数 .light 文件，默认编译为同名 .py，不自动运行）"
+    },
+    "python_module": "python -m light -> cli.light:main",
+    "chinese_subcommand_aliases": {
+      "运行": "run",
+      "检查": "check",
+      "编译": "compile",
+      "测试": "test",
+      "格式化": "fmt"
+    },
+    "frozen_rules": [
+      "light 为产品主入口；lightc 作为旧版编译器兼容入口保持可用，行为与参数面冻结（不新增子命令）。",
+      "light 无子命令时打印帮助并以退出码 1 结束（维持现状）。",
+      "中文子命令别名仅替换第一个非选项 token，`--` 之后原样传给脚本；与英文命令逐字等价含退出码。",
+      "lightc 默认行为：编译到输出 .py 文件；仅显式 --run 才执行；不引入 --stdlib-dir。"
+    ],
+    "embedding_note": "lightHARNESS/lightplugin 运行器通过 `sys.argv=['light','run','--stdlib-dir',<stdlib>,<entry>]` 调用 cli.light:main；这是 --stdlib-dir 冻结契约的首要消费者。"
+  },
+  "stdlib_dir_contract": {
+    "flag": "--stdlib-dir",
+    "accepted_by": [
+      "run"
+    ],
+    "default": null,
+    "value_semantics": "显式 stdlib 目录路径字符串；编译期把该路径写入生成代码引导，作为地板 builtins.py 与纯光明模块解析的第一优先级来源。",
+    "resolution_order_when_provided_and_valid": [
+      "显式 --stdlib-dir（注入 _light_stdlib，跳过 cwd 探测）"
+    ],
+    "resolution_order_when_absent_or_invalid": [
+      "脚本文件所在目录/stdlib",
+      "脚本文件所在目录/../stdlib",
+      "当前工作目录 cwd/stdlib",
+      "脚本文件所在目录/../../stdlib"
+    ],
+    "backend_matrix": {
+      "src": "生效：传入 PythonCodeGenerator(stdlib_dir=...)，决定地板 builtins 与 stdlib 解析优先级；cwd 中同名 stdlib 不遮蔽显式目录。",
+      "antlr": "argparse 接受但当前实现不消费（保持现状，不新增语义）。",
+      "native": "argparse 接受但当前实现不消费；目标契约（M2 起）：原生 runner 以同一标志作为 stdlib 搜索根第一优先级，flag 名称/默认值不变。",
+      "llvm-typed": "同 native（native 为一等别名）。"
+    },
+    "invalid_or_missing_dir": "若路径不存在或不是目录，生成引导回退到缺省探测链，不中断执行、不改变退出码（现状冻结）。",
+    "non_run_subcommands": "未注册该选项；对其它子命令传入 --stdlib-dir 由 argparse 以退出码 2 拒绝。",
+    "script_argument_passthrough": "`light run --stdlib-dir <dir> <entry> -- <args...>` 中 `--` 之后实参不受影响；用户实参映射仍为 用户参数()/参数列表()。",
+    "frozen_invariants": [
+      "标志名固定 --stdlib-dir，仅在 run 子命令注册，默认 None。",
+      "有效显式目录优先于 cwd/stdlib；cwd 中存在同名 stdlib 时不得反向遮蔽显式目录。",
+      "无效目录必须回退探测而非报错退出（与 R98/D 注释口径一致）。",
+      "不改变脚本退出码与 `--` 后用户实参传递。",
+      "原生后端在 M2 必须遵守同一契约，不得改名或改为仅环境变量。"
+    ],
+    "contract_tests": [
+      "tests/test_light_indep_0g.py::test_stdlib_dir_explicit_overrides_cwd_poison",
+      "tests/test_light_indep_0g.py::test_stdlib_dir_absent_falls_back_to_cwd",
+      "tests/test_light_indep_0g.py::test_stdlib_dir_invalid_directory_falls_back",
+      "tests/test_light_indep_0g.py::test_stdlib_dir_rejected_by_other_subcommands",
+      "tests/test_light_indep_0g.py::test_stdlib_dir_help_is_frozen"
+    ]
+  },
+  "runners": [
+    {
+      "id": "lightharness",
+      "current_path": "lightharness/运行.py",
+      "current_role": "lightharness 源码腿运行器：定位 light 编译器与自带 stdlib，注入 HARNESS_PY/HARNESS_PROJECT_ROOT/LIGHTPLUGIN，配置 sys.path/导入钩子后调用 cli.light:main(['light','run','--stdlib-dir',<stdlib>,<entry>])",
+      "current_python_dependency": [
+        "import cli.light",
+        "HARNESS_PY=sys.executable",
+        "sys.path/import hook manipulation",
+        "python 运行.py <entry>"
+      ],
+      "contract_hooks": [
+        "lightharness/src/原生入口.light（产物入口模块、CLI 参数表、健康检查字段表、产物入口摘要）",
+        "lightharness/examples/运行Web服务器.light（CLI+Web 双模统一入口）",
+        "lightharness/docs/native_entry_contract.md（T-1247 契约：argv 优先于 HARNESS_*，未知参数/非法端口退出码 2）",
+        "lightharness/scripts/build_native_release.py（T-1248 构建：resolve_native_entry 读取 src/原生入口.light 的 产物入口模块）"
+      ],
+      "replacement": {
+        "target_form": "原生 launcher（lightharness-<平台>-<架构>[.exe]），由 build_native_release.py 从 examples/运行Web服务器.light 编译产出，由 T-1247 契约接管 argv/环境变量/资源定位。",
+        "steps": [
+          "1. 保持 T-1247 契约不变：产物直接执行，缺省 Web 模式、--cli 转无头 CLI；显式 argv 优先于 HARNESS_*；--help 退出 0；未知参数/非法端口退出 2。",
+          "2. 源码腿 运行.py 收窄为过渡适配层：仅保留旧命令兼容；检测到安装后的原生 launcher 时透传 argv/退出码（os.execv 语义），不再作为无 Python 验收路径。",
+          "3. 原 运行.py 注入的 HARNESS_PROJECT_ROOT/LIGHTPLUGIN 由原生 launcher 按 T-1247「产物目录相对资源解析」规则推导；HARNESS_PY 在原生路径不再注入、不读取。",
+          "4. 无 Python 验收门禁用原生产物启动，PATH 中移除 python/python3 并清空 PYTHONHOME/PYTHONPATH，校验 GET /api/health 字段（native_backend/loop_backend/tls_backend/pty_mode/capabilities）齐全且无密钥泄漏。"
+        ],
+        "no_python_acceptance_entry": "lightharness-<平台>-<架构>[.exe]（T-1247 原生编译产物；禁止使用 Python 运行器）",
+        "transitional_entry_allowed": "运行.py（过渡适配层：仅源码腿/开发期兼容，必须显式标注需 Python，不参与无 Python 验收）"
+      },
+      "acceptance_gate": [
+        "原生产物在无 python/python3 的 PATH 下 --cli --help 退出 0 且不出现 ModuleNotFoundError/traceback",
+        "原生产物启动 Web 后 GET /api/health 返回 T-1247 约定字段，native_backend 非 python-source",
+        "argv 与 HARNESS_* 优先级、未知参数退出码 2、--port 越界退出码 2 与 T-1247 契约一致",
+        "运行.py 过渡适配层行为回归：存在原生 launcher 时退出码逐字透传"
+      ]
+    },
+    {
+      "id": "lightplugin",
+      "current_path": "lightplugin/运行.py",
+      "current_role": "lightplugin 源码腿运行器：解析兄弟仓 LIGHT_MERGE/LIGHTHARNESS，构造宿主优先 sys.path 与导入钩子，Windows 短临时目录，注入 HARNESS_PY/HARNESS_ROOT/LIGHTPLUGIN/LIGHT_MERGE 后调用 cli.light:main(['light','run','--stdlib-dir',<lightharness/stdlib>,<entry>])",
+      "current_python_dependency": [
+        "import cli.light",
+        "HARNESS_PY=sys.executable",
+        "Windows tempfile/atexit shutil.rmtree",
+        "sys.path/import hook manipulation",
+        "python 运行.py <entry>"
+      ],
+      "contract_hooks": [
+        "lightharness/src/原生入口.light（插件挂载根与动态加载能力清单）",
+        "lightharness/examples/运行Web服务器.light（统一入口与产物目录相对解析）",
+        "ADR-3H/ADR-4D（动态加载分层：核心静态注册 + 外部光明插件动态加载）",
+        "lightharness/scripts/build_native_release.py（D12 发布链）",
+        "T-1247 独立产物入口契约（产物目录相对资源解析、无 Python 产物入口）"
+      ],
+      "replacement": {
+        "target_form": "原生 `light` CLI 插件运行子路径（M4 由 ADR-4C/4D 落地的 `light run --plugin-root <lightplugin> --search-path ...` 或独立原生 launcher `light-plugin-run`；二选一由 ADR-4D 定稿），统一由 same binary 执行 Light 入口，不依赖 Python 与 运行.py。",
+        "steps": [
+          "1. 在 M4 前冻结行为契约：入口解析（相对 lightplugin 根）、插件一级目录搜索顺序、宿主 stdlib 优先、LIGHTPLUGIN/LIGHTHARNESS/LIGHT_MERGE/HARNESS_ROOT 默认值语义、退出码透传。",
+          "2. lightplugin/运行.py 收窄为过渡适配层：存在原生插件 runner 时透传 argv/退出码；否则保留旧逻辑并打印「需 Python 兼容」提示。",
+          "3. 原生 runner 负责：插件目录搜索路径注入（ADR-3H 动态加载）、--stdlib-dir 等价 stdlib 根、不注入 HARNESS_PY；Windows 短临时目录需求由原生运行时 temp 能力替代（ADR-3A/4E）。",
+          "4. 无 Python 验收：PATH 移除 python/python3，运行真实插件入口（如 DSH插件桥/JEPA 的原生替换后入口）并核对工具注册/调用结果；需 Python 的插件（运行时Python）显式返回不可用/降级而不崩溃。"
+        ],
+        "no_python_acceptance_entry": "light 原生插件运行路径（light run --plugin-root ... 或 light-plugin-run，M4 由 ADR-4D 定稿）",
+        "transitional_entry_allowed": "运行.py（过渡适配层：仅源码腿/开发期兼容，必须显式标注需 Python，不参与无 Python 验收）"
+      },
+      "acceptance_gate": [
+        "无 python/python3 环境下原生插件 runner 能加载至少一个纯光明插件入口并注册工具",
+        "LIGHTPLUGIN/HARNESS_ROOT 默认值与显式覆盖语义与现 运行.py 一致",
+        "退出码与用户实参透传一致；Windows 短临时目录不产生长路径删除失败",
+        "需 Python 的插件（运行时Python/JEPA 未替换前）在无 Python 环境下显式降级并给出可读原因"
+      ]
+    }
+  ],
+  "lightharness_modification_budget": {
+    "decision_ref": "D10",
+    "files_max": 10,
+    "lines_max": 500,
+    "excludes": [
+      "生成的标准库同步文件（如 stdlib 同步产物）"
+    ],
+    "planned_files": [
+      {
+        "path": "lightharness/运行.py",
+        "est_lines": 40,
+        "purpose": "收窄为过渡适配层：存在原生 launcher 时透传，不再作为无 Python 验收路径"
+      },
+      {
+        "path": "lightharness/src/总入口.light",
+        "est_lines": 60,
+        "purpose": "原生 runner/插件根/资源目录规则与 T-1247 契约对齐"
+      },
+      {
+        "path": "lightharness/src/原生入口.light",
+        "est_lines": 25,
+        "purpose": "补充 runner/插件根契约常量与摘要字段"
+      },
+      {
+        "path": "lightharness/src/生产挂载.light",
+        "est_lines": 35,
+        "purpose": "原生能力门控与降级原因可读化（不改工具语义）"
+      },
+      {
+        "path": "lightharness/src/权限.light",
+        "est_lines": 20,
+        "purpose": "无 Python 能力缺失时的显式降级说明"
+      },
+      {
+        "path": "lightharness/stdlib/系统接口.light",
+        "est_lines": 30,
+        "purpose": "运行期环境探测不再以设置 HARNESS_NATIVE_RUNTIME 自证，改由运行时能力接口读取"
+      },
+      {
+        "path": "lightharness/native_stubs/dual_track.py",
+        "est_lines": 50,
+        "purpose": "D13 上游化切换与编译入口标记"
+      },
+      {
+        "path": "lightharness/scripts/build_native_release.py",
+        "est_lines": 80,
+        "purpose": "D12 发布清单写入 CLI/插件兼容面与 Python 兼容策略字段"
+      },
+      {
+        "path": "lightharness/tests/unit/test_native_cli_runner_contract.py",
+        "est_lines": 120,
+        "purpose": "runner 替换契约与无 Python 验收回归"
+      }
+    ],
+    "planned_files_count": 9,
+    "planned_lines_total": 460,
+    "allowed_scope": [
+      "runner（运行.py 过渡适配层）",
+      "TLS 门面",
+      "标准库同步",
+      "插件适配层",
+      "动态加载接线",
+      "原生入口/发布脚本衔接字段"
+    ],
+    "forbidden_scope": [
+      "agent-loop 行为与状态机",
+      "工具注册表语义与工具 schema",
+      "沙箱语义（权限/隔离策略）",
+      "Web/SSE 协议语义与前端行为",
+      "题目/expect/checker/TokenSpace"
+    ],
+    "over_budget_rule": "超出任一上限（>10 文件或 >500 行，不含生成的标准库同步）必须另立 ADR 评审，不得以本卡预算名义顺手改动。"
+  },
+  "native_stubs_policy": {
+    "decision_ref": "D13",
+    "selected_option": "upstreamize",
+    "selected_label": "上游化",
+    "options": [
+      "upstreamize（上游化）",
+      "explicit_fork（显式 fork）",
+      "deprecate_and_replace（废弃替换）"
+    ],
+    "rationale": "native_stubs/gate0 的 ssl/codecs 最小桩在 docs/native_runtime_boundaries.md 中明确要求标记 legacy_stub；长期 fork 会双维护，废弃替换需原语先到位。选择上游化：把可复用能力收敛进 light 原生运行时/标准库（TLS 走 ADR-3C2a/3G2，codecs 走 UTF-8 原生解码），gate0 桩仅作过渡并在能力到位后删除。",
+    "interim_rule": "过渡期保留 native_stubs/gate0/*，能力清单标 legacy_stub；不得新增依赖 Python 的桩；不得把桩成功伪装成原生能力。",
+    "exit_criteria": [
+      "ssl 门面由 ADR-3C2a/3G2 原生 TLS 能力承接，gate0/ssl.light 删除或降为纯测试夹具",
+      "codecs 增量 UTF-8 解码由原生运行时/标准库承接，gate0/codecs.light 删除",
+      "lightharness 能力清单不再出现 legacy_stub 项，tests/unit/test_native_gate0_vertical.py 同步更新"
+    ],
+    "fallback_trigger": "若上游化在 M3 末未满足 exit_criteria，转显式 fork 必须另立 ADR 并指定 owner 与同步节奏，不得静默无限期保留。"
+  },
+  "release_chain_d12": {
+    "script": "lightharness/scripts/build_native_release.py",
+    "existing_hooks": [
+      "resolve_native_entry() 从 src/原生入口.light 读取 产物入口模块，缺省 examples/运行Web服务器.light",
+      "check_layout()/prepare_layout() 校验静态资源、运行目录、manifest（native-release-manifest.json）",
+      "PLATFORMS 四平台矩阵（windows-x64/linux-x64/darwin-arm64/darwin-x64）",
+      "STATIC_ASSETS/RUNTIME_DIRS/CLI_ARGS/HEALTH_ENDPOINT 常量与 T-1247 契约一致",
+      "secrets_bundled=false，绝不复制 .env/密钥"
+    ],
+    "g_0g_integration_points": [
+      "manifest 增加 cli_compat_surface 字段（引用本矩阵 24 行摘要：22 card + run + feedback 的分类/阶段），供发布审计核对兼容面。",
+      "manifest 增加 plugin_python_policy 字段（引用 0g_plugin_py_deps.json：python_compat 插件列表与无 Python 验收排除清单）。",
+      "发布校验新增无 Python 门禁：原生产物在 PATH 无 python/python3 下启动并通过 GET /api/health；需 Python 的显式兼容入口必须打印可读降级原因而非 traceback。",
+      "构建后按 D13 策略检查 native_stubs 使用标记：legacy_stub 项不得进入「原生完全能力」宣称。"
+    ],
+    "no_python_acceptance_rule": "无 Python 验收入口只能是原生编译产物（T-1247 契约），不得以 Python 运行器/薄 Python 适配脚本充当通过证据。"
+  },
+  "baseline_snapshot_rerun": {
+    "purpose": "统一 0G 之后测试基线快照的生成与复跑口径，避免「未实测写通过」和口径漂移。",
+    "snapshot_schema": "light.indep.test_baseline.v1",
+    "required_fields": [
+      "commit",
+      "platform",
+      "python_version",
+      "command",
+      "exit_code",
+      "passed",
+      "failed",
+      "skipped",
+      "duration_s",
+      "notes"
+    ],
+    "commands": [
+      {
+        "id": "0g_matrix_tool",
+        "cmd": "python tools/ci/indep_cli_matrix.py --check --json"
+      },
+      {
+        "id": "0g_tests",
+        "cmd": "python -m pytest -q tests/test_light_indep_0g.py"
+      },
+      {
+        "id": "lightharness_t1247",
+        "cmd": "python -m pytest -q -o addopts=--timeout=300 tests/unit/test_native_distribution_entry.py",
+        "cwd": "lightharness"
+      }
+    ],
+    "rerun_criteria": {
+      "environment": "同一平台族/同一 Python 主次版本/同一提交；跨平台需分别记录，不得合并计数",
+      "pass_rule": "failed=0 且 exit_code=0；passed 数不得低于上次快照（新增用例须在 notes 说明）",
+      "skip_rule": "skipped 必须逐项在 notes 写明原因与恢复条件；关键判据不得 skip",
+      "variance_rule": "允许 duration 波动；任何测试集合变化（增/删/改名）都要重录快照并在 notes 记录差异",
+      "missing_environment_rule": "缺少依赖/兄弟仓导致无法运行时记录 blocked 与可复现命令，不得写通过"
+    },
+    "recorded_at_0g": {
+      "status": "not_recorded_at_0g",
+      "note": "0G 只定义口径与本卡 verify 用例；lightharness 侧 T-1247 基线需在具备 lightharness 仓库与依赖的构建环境执行后按 schema 落盘。"
+    }
+  }
+}
