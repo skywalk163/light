@@ -1,0 +1,348 @@
+{
+  "decision": "B",
+  "rule": "bundle_private_clang_lld",
+  "customer_no_python_no_clang_ok": true,
+  "schemes": {
+    "A": {
+      "name": "编译器进程内链接 libLLVM/lld（或随包 LLVM 库）",
+      "package_impact": "需随包/静态链接 libLLVM + lld 库（本机未安装可链接开发库；体积未量化，通常远大于仅工具链）",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "platform_coverage": "需每平台产出 libLLVM/lld 开发库；本机未验证",
+      "implementation_cost": "高：需绑定/链接 LLVM 与 lld C++ 库、处理目标后端与平台差异",
+      "feasible_on_host": false,
+      "verdict": "不选（本机缺可链接 libLLVM/lld 开发库，硬前提不满足）"
+    },
+    "B": {
+      "name": "随包附带私有 clang/lld 工具链（绝对路径调用，不依赖系统 PATH）",
+      "package_impact": "本机实测 Win-x64 clang.exe + lld-link.exe = 176202240 字节（168.04 MiB，未压缩）",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "platform_coverage": "Win-x64 本机已实测；Linux/FreeBSD/macOS 未验证（需在构建机同法测量）",
+      "implementation_cost": "中：1A 在 compiler.py 中优先调用随包工具链绝对路径；保留系统 clang 作开发/CI 回退",
+      "feasible_on_host": true,
+      "verdict": "候选/按实测选定（以 probe 结果为准）"
+    },
+    "C": {
+      "name": "A/B 均不可行时明确记录并重估 M1 范围",
+      "package_impact": "—",
+      "license": "—",
+      "platform_coverage": "—",
+      "implementation_cost": "—",
+      "feasible_on_host": null,
+      "verdict": "仅当 A/B 均不可行时启用；不得静默要求客户装 clang"
+    }
+  },
+  "probes": {
+    "minimal_ir_to_exe": {
+      "ok": true,
+      "method": "bundled_private_clang_lld",
+      "sanitized_path": "G:\\t\\ir_jm6qwmzq\\cleanbin",
+      "steps": {
+        "compile_ir": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "warning: overriding the module target triple with x86_64-pc-windows-msvc19.29.30159 [-Woverride-module]\r\n1 warning generated.\r\n",
+          "timed_out": false,
+          "elapsed_s": 2.323
+        },
+        "link": {
+          "rc": 0,
+          "stdout": "",
+          "stderr": "",
+          "timed_out": false,
+          "elapsed_s": 1.317
+        },
+        "run": {
+          "rc": 42,
+          "stdout": "",
+          "stderr": "",
+          "timed_out": false,
+          "elapsed_s": 0.054
+        }
+      },
+      "error": "",
+      "exe_rc": 42,
+      "exe_bytes": 1024,
+      "clean_path_check": {
+        "path_value": "G:\\t\\ir_jm6qwmzq\\cleanbin",
+        "shim_dir": "G:\\t\\ir_jm6qwmzq\\cleanbin",
+        "shim_files": [
+          "G:\\t\\ir_jm6qwmzq\\cleanbin\\python.cmd",
+          "G:\\t\\ir_jm6qwmzq\\cleanbin\\python3.cmd",
+          "G:\\t\\ir_jm6qwmzq\\cleanbin\\py.cmd"
+        ],
+        "python_names_shimmed": [
+          "python",
+          "python3",
+          "py"
+        ],
+        "clang_on_path": [],
+        "python_shim_hits": 0,
+        "python_shim_hit_lines": [],
+        "clean_ok": true
+      },
+      "staged_toolchain": {
+        "files": {
+          "clang.EXE": {
+            "bytes": 104745472,
+            "source": "C:\\Program Files\\LLVM\\bin\\clang.EXE"
+          },
+          "lld-link.EXE": {
+            "bytes": 71456768,
+            "source": "C:\\Program Files\\LLVM\\bin\\lld-link.EXE"
+          }
+        },
+        "total_bytes": 176202240,
+        "total_mib": 168.04
+      }
+    },
+    "native_leg_no_clang": {
+      "label": "无 clang（LIGHT_CLANG 指向不存在路径 + 清洗 PATH）",
+      "ok": false,
+      "light_clang": "G:\\t\\tc_ta5mtas5\\__no_such_clang__\\clang.exe",
+      "sanitized_path": "G:\\t\\nl_9803peg3\\cleanbin",
+      "elapsed_s": 0.577,
+      "error": "RuntimeError: LIGHT_CLANG 指向的路径不存在: G:\\t\\tc_ta5mtas5\\__no_such_clang__\\clang.exe\n（这个环境变量是显式覆盖，设了就不再回落候选表；指到不存在的路径即用于模拟「本机没有 clang」）",
+      "exe": "",
+      "run_stdout": "",
+      "run_rc": null,
+      "clean_path_check": {
+        "path_value": "G:\\t\\nl_9803peg3\\cleanbin",
+        "shim_dir": "G:\\t\\nl_9803peg3\\cleanbin",
+        "shim_files": [
+          "G:\\t\\nl_9803peg3\\cleanbin\\python.cmd",
+          "G:\\t\\nl_9803peg3\\cleanbin\\python3.cmd",
+          "G:\\t\\nl_9803peg3\\cleanbin\\py.cmd"
+        ],
+        "python_names_shimmed": [
+          "python",
+          "python3",
+          "py"
+        ],
+        "clang_on_path": [],
+        "python_shim_hits": 0,
+        "python_shim_hit_lines": [],
+        "clean_ok": true
+      }
+    },
+    "native_leg_bundled_toolchain": {
+      "label": "随包私有 clang（清洗 PATH + LIGHT_CLANG 指向临时工具链）",
+      "ok": true,
+      "light_clang": "G:\\t\\tc_ta5mtas5\\bin\\clang.EXE",
+      "sanitized_path": "G:\\t\\nl_t_bvkoxd\\cleanbin",
+      "elapsed_s": 2.932,
+      "error": "",
+      "exe": "G:\\t\\nl_t_bvkoxd\\hello_native.exe",
+      "run_stdout": "hello-0f",
+      "run_rc": 0,
+      "clean_path_check": {
+        "path_value": "G:\\t\\nl_t_bvkoxd\\cleanbin",
+        "shim_dir": "G:\\t\\nl_t_bvkoxd\\cleanbin",
+        "shim_files": [
+          "G:\\t\\nl_t_bvkoxd\\cleanbin\\python.cmd",
+          "G:\\t\\nl_t_bvkoxd\\cleanbin\\python3.cmd",
+          "G:\\t\\nl_t_bvkoxd\\cleanbin\\py.cmd"
+        ],
+        "python_names_shimmed": [
+          "python",
+          "python3",
+          "py"
+        ],
+        "clang_on_path": [],
+        "python_shim_hits": 0,
+        "python_shim_hit_lines": [],
+        "clean_ok": true
+      }
+    }
+  },
+  "tls": {
+    "windows": {
+      "backend": "Schannel",
+      "macro": "（无需额外宏，runtime_typed.c 默认启用 Schannel 分支）",
+      "link_libs": [
+        "-lws2_32",
+        "-lsecur32",
+        "-lcrypt32",
+        "-lshell32"
+      ],
+      "source": "src/llvm/compiler.py::get_link_libs()（现有）",
+      "runtime_lib": "预编译 runtime_typed 目标文件（1B 产出）",
+      "system_libs_redistributable": false
+    },
+    "posix": {
+      "backend": "mbedTLS",
+      "macro": "-DLIGHT_TLS_MBEDTLS",
+      "link_libs": [
+        "-lmbedtls",
+        "-lmbedx509",
+        "-lmbedcrypto",
+        "-lm",
+        "-pthread"
+      ],
+      "static_preferred": true,
+      "runtime_lib": "预编译 runtime_typed（带 -DLIGHT_TLS_MBEDTLS）+ 随包 mbedTLS 静态库（1B 产出）",
+      "cert_verify": "默认开启；支持 CA 路径/显式信任锚；不得静默降级明文",
+      "host_mbedtls": {
+        "headers_found": [],
+        "libs_found": [],
+        "available": false,
+        "status": "需安装开发包（头/库未找到，未验证 mbedTLS 静态库）"
+      },
+      "status": "需在构建机安装 mbedTLS 开发包并产出静态库；本机未安装，未验证"
+    },
+    "current_production_gap": "compiler.py::get_link_libs() 非 Windows 当前只返回 -lm -pthread，编译 runtime_typed.c 未传 -DLIGHT_TLS_MBEDTLS，链接无 mbedtls 三库；属 3C2/1B 范围，本卡只出 D9 与探测，不改产品实现"
+  },
+  "runtime_abi": {
+    "manifest_fields": [
+      "package_version",
+      "target_triple",
+      "runtime_abi_tag",
+      "llvm_version",
+      "runtime_typed_sha256",
+      "toolchain_sha256",
+      "stdlib_snapshot_sha256"
+    ],
+    "validation": "启动/编译前校验：目标三元组一致、runtime_abi_tag==编译期常量、工具链与运行时库 SHA256 与 manifest 一致；不匹配即报错退出，不静默混用。",
+    "tls_smoke": "调用 dv_tls_backend()：Windows 期望 \"Schannel\"，POSIX 期望 \"mbedTLS\"",
+    "target_triples": {
+      "win-x64": "x86_64-pc-windows-msvc",
+      "linux-x64": "x86_64-unknown-linux-gnu",
+      "macos-arm64": "arm64-apple-macosx"
+    }
+  },
+  "budgets": {
+    "package_uncompressed_mib_limit": 260.0,
+    "package_compressed_mib_limit": 110.0,
+    "mbedtls_static_libs_reserve_mib": 8.0,
+    "compile_hello_peak_rss_mib_limit": 512.0,
+    "runtime_process_rss_mib_limit": 128.0
+  },
+  "clean_env_definition": {
+    "no_python": true,
+    "python_probe_names": [
+      "python",
+      "python3",
+      "py"
+    ],
+    "no_system_clang": true,
+    "system_clang_probe_names": [
+      "clang",
+      "clang-cl",
+      "cc"
+    ],
+    "path_policy": "只保留操作系统必需目录（Windows: System32;Windows；POSIX: 空/最小系统目录），不得含 LLVM/编译器/Python 目录",
+    "toolchain_location": "随发行包附带私有工具链目录（默认 $LIGHT_HOME/toolchain/<target>/bin），由编译器按绝对路径调用，不依赖 PATH",
+    "install_shape": "解压发行包 + 可选安装脚本，无需 pip/系统编译器",
+    "shim_rule": "PATH 最前的 python/python3/py 记录型 shim 命中数必须为 0"
+  },
+  "build_machine_deps": [
+    "Python 3.10+（仅构建/测试/打包脚本用，不随客户包分发）",
+    "clang（本机实测 22.1.8；用于编译 runtime_typed.c 与产出随包私有工具链）",
+    "lld / lld-link（本机实测 22.1.8；随包私有链接器）",
+    "POSIX：mbedTLS 开发包（头文件 + 可链接静态库，如 libmbedtls-dev；本机缺，需安装开发包后产出静态库）",
+    "Windows：Windows SDK + MSVC 头/库（仅构建机预编译 runtime_typed 与链接系统导入库时用）",
+    "pytest（仅测试）"
+  ],
+  "licenses": [
+    {
+      "component": "LLVM / clang / lld",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "note": "随包私有工具链需附 LICENSE.TXT 与第三方声明"
+    },
+    {
+      "component": "mbedTLS（POSIX TLS 静态库）",
+      "license": "Apache-2.0 (mbedTLS 3.x dual: Apache-2.0 OR GPL-2.0-or-later; 选 Apache-2.0)",
+      "note": "1B 产出静态库时需附 mbedTLS LICENSE 与版本/配置清单"
+    },
+    {
+      "component": "Windows Schannel / 系统库",
+      "license": "操作系统组件，不随包再分发",
+      "note": "仅链接系统库 ws2_32/secur32/crypt32/shell32"
+    },
+    {
+      "component": "光明标准库（stdlib/*.light）",
+      "license": "MIT（仓库 LICENSE）",
+      "note": "纯光明源码随包；不得把 .py 实现伪装成纯光明源码"
+    }
+  ],
+  "clean_env": {
+    "definition": {
+      "no_python": true,
+      "python_probe_names": [
+        "python",
+        "python3",
+        "py"
+      ],
+      "no_system_clang": true,
+      "system_clang_probe_names": [
+        "clang",
+        "clang-cl",
+        "cc"
+      ],
+      "path_policy": "只保留操作系统必需目录（Windows: System32;Windows；POSIX: 空/最小系统目录），不得含 LLVM/编译器/Python 目录",
+      "toolchain_location": "随发行包附带私有工具链目录（默认 $LIGHT_HOME/toolchain/<target>/bin），由编译器按绝对路径调用，不依赖 PATH",
+      "install_shape": "解压发行包 + 可选安装脚本，无需 pip/系统编译器",
+      "shim_rule": "PATH 最前的 python/python3/py 记录型 shim 命中数必须为 0"
+    },
+    "note": "清洗 PATH 仅含临时 shim 目录；实际 clang/python 命中数见 probes.*.clean_path_check"
+  },
+  "host": {
+    "platform": "win32",
+    "machine": "AMD64",
+    "python_version": "3.13.14",
+    "release": "10"
+  },
+  "toolchain": {
+    "clang": {
+      "path": "C:\\Program Files\\LLVM\\bin\\clang.EXE",
+      "version": "clang version 22.1.8",
+      "bytes": 104745472,
+      "found": true
+    },
+    "linker": {
+      "path": "C:\\Program Files\\LLVM\\bin\\lld-link.EXE",
+      "name": "lld-link",
+      "version": "LLD 22.1.8",
+      "bytes": 71456768,
+      "found": true
+    }
+  },
+  "llvm_libs": {
+    "clang_bin_dir": "C:\\Program Files\\LLVM\\bin",
+    "lib_dir": "C:\\Program Files\\LLVM\\lib",
+    "llvm_dev_libs": [],
+    "llvm_runtime_dlls": [
+      {
+        "name": "LLVM-C.dll",
+        "bytes": 70980608
+      }
+    ],
+    "lld_dev_libs": [],
+    "has_libllvm_linkable": false,
+    "has_lld_linkable": false,
+    "scheme_a_ready": false,
+    "llvm_c_api": [
+      {
+        "name": "LLVM-C.lib",
+        "bytes": 297236
+      }
+    ]
+  },
+  "mbedtls": {
+    "headers_found": [],
+    "libs_found": [],
+    "available": false,
+    "status": "需安装开发包（头/库未找到，未验证 mbedTLS 静态库）"
+  },
+  "generated_at": "2027-01-01T23:08:59+08:00",
+  "adr": "ADR-0F",
+  "decision_id": "D9",
+  "report_version": 1,
+  "selected_scheme": "B",
+  "unverified": [
+    "POSIX(Linux/FreeBSD/macOS) 随包 clang/ld.lld 包体与无 clang 环境行为：本机未验证",
+    "mbedTLS 头/静态库：本机缺库，标“需安装开发包”，未验证编译/链接/握手",
+    "客户机同时无 Windows SDK/MSVC 的干净场景：本机有 SDK/MSVC，仅验证了工具链侧；1B 预编译运行时后需 1D 复验",
+    "编译 hello 峰值内存：本卡未做内存计量（初版预算上限见 budgets，0E/1D 复核）",
+    "macOS codesign/架构与 Linux glibc 版本基线：未验证"
+  ]
+}
