@@ -196,7 +196,14 @@ def test_native_dep_guard_codecs_status():
     dep_map = {d["module"]: d for d in tree["python_dependencies"]}
     assert "codecs" in dep_map, "进程树非 UTF-8 分支的 codecs 应如实登记"
     assert dep_map["codecs"]["points"] == 1
-    assert dep_map["codecs"]["references"][0]["line"] == 9
+    # 导入行号随文件演进可能平移：以源码当前 `导入 codecs` 行号为准
+    import_line = next(
+        (i for i, ln in enumerate(PROC_TREE.read_text(encoding="utf-8").splitlines(), 1)
+         if ln.strip() == "导入 codecs。"),
+        None,
+    )
+    assert import_line is not None
+    assert dep_map["codecs"]["references"][0]["line"] == import_line
 
     # 真实 lightharness 入口若存在则一并断言 codecs 仅剩进程树登记分支；不存在则如实跳过
     candidates = [
