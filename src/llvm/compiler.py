@@ -604,35 +604,64 @@ def compile_light_typed(source_path: str, output_path: str = None, verbose: bool
     # IR 验证：用 clang 解析 .ll 文件检查语法和结构正确性
     verify_ir_with_clang(ll_path, clang, verbose)
 
-    # 编译 typed 运行时库
-    runtime_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)))
-    runtime_c = os.path.join(runtime_dir, 'runtime_typed.c')
+    # D9/1A：客户机路径优先使用 1B 预编译运行时库，不在客户机重编 runtime_typed.c
+    clang_support = _clang_toolchain_support(clang)
+    clang_env = clang_support.get('env')
+    private_sysroot = clang_support.get('sysroot')
+    prebuilt = find_prebuilt_runtime_libs(clang)
     runtime_o = base_path + '_runtime.o'
+    runtime_objs = []
+    tls_libs = []
 
     # 使用优化级别对应的编译参数
     opt_flags = get_optimization_flags(optimize_level, optimize_size=optimize_size, lto=lto)
     arch_flags = get_arch_specific_cflags(target_arch)
     debug_flags = ['-g'] if debug else []
+    runtime_compiled = False
 
-    if verbose:
-        print("[3/6] 编译 typed 运行时库...")
+    if prebuilt:
+        runtime_objs.append(prebuilt['runtime'])
+        tls_libs.extend(prebuilt.get('tls', []))
+        if verbose:
+            print(f"[3/6] 使用预编译运行时库: {prebuilt['runtime']}")
+            if tls_libs:
+                print(f"      TLS 静态库: {', '.join(tls_libs)}")
+    else:
+        # 编译 typed 运行时库
+        runtime_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)))
+        runtime_c = os.path.join(runtime_dir, 'runtime_typed.c')
 
-    result = subprocess.run(
-        [clang, '-c', *opt_flags, *arch_flags, *debug_flags, *msvc_cflags, runtime_c, '-o', runtime_o],
-        capture_output=True, text=True, encoding='utf-8', errors='replace'
-    )
-    if result.returncode != 0:
-        raise RuntimeError(f"运行时库编译失败:\n{result.stderr}")
+        if verbose:
+            print("[3/6] 编译 typed 运行时库...")
+
+        _rt_cmd = [clang, '-c', *opt_flags, *arch_flags, *debug_flags, *msvc_cflags]
+        if private_sysroot:
+            _rt_cmd.extend(['-isysroot', private_sysroot])
+        _rt_cmd.extend([runtime_c, '-o', runtime_o])
+        result = subprocess.run(
+            _rt_cmd,
+            capture_output=True, text=True, encoding='utf-8', errors='replace',
+            env=clang_env,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"运行时库编译失败:\n{result.stderr}")
+        runtime_objs.append(runtime_o)
+        runtime_compiled = True
 
     # 编译 .ll 为 .o
     if verbose:
         print("[4/6] 编译 LLVM IR...")
 
     ir_o = base_path + '.o'
+    _ir_cmd = [clang, '-c', *clang_ir_compat_flags(clang), *opt_flags, *arch_flags,
+               *debug_flags, *msvc_cflags]
+    if private_sysroot:
+        _ir_cmd.extend(['-isysroot', private_sysroot])
+    _ir_cmd.extend([ll_path, '-o', ir_o])
     result = subprocess.run(
-        [clang, '-c', *clang_ir_compat_flags(clang), *opt_flags, *arch_flags,
-         *debug_flags, *msvc_cflags, ll_path, '-o', ir_o],
-        capture_output=True, text=True, encoding='utf-8', errors='replace'
+        _ir_cmd,
+        capture_output=True, text=True, encoding='utf-8', errors='replace',
+        env=clang_env,
     )
     if result.returncode != 0:
         raise RuntimeError(f"IR 编译失败:\n{result.stderr}")
@@ -643,7 +672,11 @@ def compile_light_typed(source_path: str, output_path: str = None, verbose: bool
     if verbose:
         print(f"[5/6] 链接为可执行文件...")
 
-    link_args = [clang, *arch_flags, *msvc_ldflags, ir_o, runtime_o, '-o', exe_path]
+    link_args = [clang, *clang_support.get('link_flags', []), *arch_flags, *msvc_ldflags,
+                 ir_o, *runtime_objs, *tls_libs]
+    if private_sysroot:
+        link_args.extend(['-isysroot', private_sysroot])
+    link_args.extend(['-o', exe_path])
     if debug:
         link_args.append('-g')
     link_args.extend(get_link_libs())
@@ -652,7 +685,8 @@ def compile_light_typed(source_path: str, output_path: str = None, verbose: bool
 
     result = subprocess.run(
         link_args,
-        capture_output=True, text=True, encoding='utf-8', errors='replace'
+        capture_output=True, text=True, encoding='utf-8', errors='replace',
+        env=clang_env,
     )
     if result.returncode != 0:
         raise RuntimeError(f"链接失败:\n{result.stderr}")
@@ -677,7 +711,8 @@ def compile_light_typed(source_path: str, output_path: str = None, verbose: bool
     if verbose:
         print(f"[6/6] 清理临时文件...")
 
-    for f in [ir_o, runtime_o]:
+    _cleanup = [ir_o] + ([runtime_o] if runtime_compiled else [])
+    for f in _cleanup:
         try:
             if os.path.exists(f):
                 os.remove(f)
@@ -750,10 +785,15 @@ def verify_ir_with_clang(ll_path: str, clang_path: str = None, verbose: bool = F
     if verbose:
         print("  验证 LLVM IR (clang -x ir)...")
 
+    _sup = _clang_toolchain_support(clang_path)
+    _verify_pre = []
+    if _sup.get('sysroot'):
+        _verify_pre.extend(['-isysroot', _sup['sysroot']])
     result = subprocess.run(
-        [clang_path, '-c', '-x', 'ir', *clang_ir_compat_flags(clang_path),
+        [clang_path, *_verify_pre, '-c', '-x', 'ir', *clang_ir_compat_flags(clang_path),
          ll_path, '-o', os.devnull],
-        capture_output=True, text=True, encoding='utf-8', errors='replace'
+        capture_output=True, text=True, encoding='utf-8', errors='replace',
+        env=_sup.get('env'),
     )
     if result.returncode != 0:
         raise RuntimeError(f"LLVM IR 验证失败（clang -x ir）:\n{result.stderr}")
@@ -827,6 +867,134 @@ def verify_ir(ll_path: str, verbose: bool = False) -> bool:
         raise
 
 
+
+def _indep_target_triple(target_arch: str = None) -> str:
+    """ADR-1A/D9：当前平台的目标三元组（与 1B/1D manifest 口径一致）。"""
+    import platform as _platform
+    plat = sys.platform
+    arch = (target_arch or _platform.machine() or '').lower()
+    if arch in ('x86_64', 'amd64'):
+        arch = 'x86_64'
+    elif arch in ('arm64', 'aarch64'):
+        arch = 'arm64' if plat == 'darwin' else 'aarch64'
+    if plat == 'darwin':
+        return ('arm64' if arch == 'arm64' else 'x86_64') + '-apple-macosx'
+    if plat == 'win32':
+        return ('aarch64' if arch in ('arm64', 'aarch64') else 'x86_64') + '-pc-windows-msvc'
+    return ('aarch64' if arch in ('arm64', 'aarch64') else 'x86_64') + '-unknown-linux-gnu'
+
+
+def _private_toolchain_clang(target_arch: str = None):
+    """ADR-0F/D9：优先解析随包私有工具链（不依赖 PATH / 系统 clang）。
+
+    优先级：
+      1) 环境变量 LIGHT_TOOLCHAIN_DIR（显式指定，若无效必须报错而不是静默回落）；
+      2) 环境变量 LIGHT_HOME 下的 toolchain/<triple>/bin/clang(.exe)。
+    返回 toolchain 根目录（含 bin/ 和元数据文件）或 None（未配置私有工具链）。
+    """
+    explicit = os.environ.get('LIGHT_TOOLCHAIN_DIR')
+    triple = _indep_target_triple(target_arch)
+    clang_name = 'clang.exe' if sys.platform == 'win32' else 'clang'
+    candidates = []
+    if explicit:
+        candidates.extend([
+            (explicit, os.path.join(explicit, 'bin', clang_name)),
+            (os.path.join(explicit, triple), os.path.join(explicit, triple, 'bin', clang_name)),
+        ])
+    home = os.environ.get('LIGHT_HOME')
+    if home:
+        td = os.path.join(home, 'toolchain', triple)
+        candidates.append((td, os.path.join(td, 'bin', clang_name)))
+    for td, clang_path in candidates:
+        if os.path.exists(clang_path):
+            return td
+    if explicit:
+        raise RuntimeError(
+            f"LIGHT_TOOLCHAIN_DIR 指向的私有工具链无效（缺少 bin/{clang_name}）: {explicit}"
+        )
+    return None
+
+
+def _clang_toolchain_support(clang_path: str):
+    """读取私有工具链元数据（sysroot / 链接参数 / 依赖库环境）；非私有工具链返回空支持。"""
+    info = {'toolchain_dir': None, 'ir_flags': [], 'link_flags': [], 'sysroot': None, 'env': None}
+    if not clang_path:
+        return info
+    try:
+        p = Path(clang_path).resolve()
+    except Exception:
+        p = Path(clang_path)
+    # <bundle>/toolchain/<triple>/bin/clang(.exe)
+    if p.parent.name != 'bin':
+        return info
+    td = p.parent.parent
+    if not (td / 'ir_flags.txt').is_file() and not (td / 'link_flags.txt').is_file():
+        return info
+    info['toolchain_dir'] = str(td)
+    try:
+        raw = (td / 'ir_flags.txt').read_text(encoding='utf-8').strip()
+        info['ir_flags'] = raw.split() if raw else []
+    except Exception:
+        pass
+    try:
+        raw = (td / 'link_flags.txt').read_text(encoding='utf-8').strip()
+        info['link_flags'] = raw.split() if raw else []
+    except Exception:
+        pass
+    sysroot_file = td / 'sysroot.txt'
+    if sysroot_file.is_file():
+        val = sysroot_file.read_text(encoding='utf-8').strip()
+        if val:
+            info['sysroot'] = val
+    libdir = td / 'lib'
+    if libdir.is_dir():
+        env = dict(os.environ)
+        old_dyld = env.get('DYLD_LIBRARY_PATH', '')
+        old_ld = env.get('LD_LIBRARY_PATH', '')
+        env['DYLD_LIBRARY_PATH'] = str(libdir) + (os.pathsep + old_dyld if old_dyld else '')
+        env['LD_LIBRARY_PATH'] = str(libdir) + (os.pathsep + old_ld if old_ld else '')
+        info['env'] = env
+    return info
+
+
+def find_prebuilt_runtime_libs(clang_path: str = None):
+    """ADR-1A/D9：定位 1B 预编译运行时与 TLS 静态库（客户机不重编 runtime_typed.c）。
+
+    搜索顺序：LIGHT_PREBUILT_RUNTIME_DIR → 私有 clang 所属包根 lib/ → LIGHT_HOME/lib/。
+    找到返回 {'runtime': path, 'tls': [paths...], 'root': lib_dir}；找不到返回 None。
+    """
+    roots = []
+    env_dir = os.environ.get('LIGHT_PREBUILT_RUNTIME_DIR')
+    if env_dir:
+        roots.append(Path(env_dir))
+        roots.append(Path(env_dir) / 'lib')
+    if clang_path:
+        support = _clang_toolchain_support(clang_path)
+        td = support.get('toolchain_dir')
+        if td:
+            # .../toolchain/<triple> -> 包根 lib/
+            roots.append(Path(td).parent.parent / 'lib')
+    home = os.environ.get('LIGHT_HOME')
+    if home:
+        roots.append(Path(home) / 'lib')
+    for root in roots:
+        for lib in (root, root / 'lib'):
+            runtime = lib / 'liblight_runtime_typed.a'
+            if runtime.is_file():
+                tls = []
+                tls_dir = lib / 'tls'
+                for name in ('libmbedtls.a', 'libmbedx509.a', 'libmbedcrypto.a'):
+                    p = tls_dir / name
+                    if p.is_file():
+                        tls.append(str(p))
+                return {
+                    'runtime': str(runtime),
+                    'tls': tls,
+                    'root': str(lib),
+                }
+    return None
+
+
 def find_clang(target_arch: str = None):
     """查找 clang 编译器（支持 MSVC 和 MinGW 两种模式）
 
@@ -853,6 +1021,14 @@ def find_clang(target_arch: str = None):
             f"LIGHT_CLANG 指向的路径不存在: {覆盖}\n"
             "（这个环境变量是显式覆盖，设了就不再回落候选表；"
             "指到不存在的路径即用于模拟「本机没有 clang」）")
+
+    # D9：随包私有工具链优先于系统候选与 PATH（客户机 PATH 无 clang 也能编译）
+    private_tc = _private_toolchain_clang(target_arch)
+    if private_tc:
+        clang_name = 'clang.exe' if sys.platform == 'win32' else 'clang'
+        private_clang = os.path.join(private_tc, 'bin', clang_name)
+        if os.path.exists(private_clang):
+            return private_clang
 
 
     # 如果指定了 ARM64 目标，先尝试查找交叉编译器
