@@ -1,0 +1,121 @@
+{
+  "schema": "light.indep.2b_bench/v1",
+  "generated_at": "2027-01-02T01:02:43Z",
+  "platform": "macos",
+  "platforms": {
+    "macos": {
+      "status": "measured",
+      "platform": "macos",
+      "target": "x86_64",
+      "os": "darwin",
+      "python": "3.14.7",
+      "hello_source_sha256": "096d83981caa966591766486e813257f6351a72d055d6e89b121ebf8f19a68a9",
+      "expected_stdout": "你好，世界\n",
+      "native": {
+        "n": 20,
+        "min_ms": 6.653,
+        "p50_ms": 11.514,
+        "p95_ms": 14.673,
+        "max_ms": 16.482,
+        "mean_ms": 10.764,
+        "samples_ms": [
+          12.977,
+          12.956,
+          6.653,
+          10.638,
+          7.364,
+          11.514,
+          6.976,
+          11.977,
+          11.726,
+          6.76,
+          11.415,
+          8.353,
+          14.443,
+          14.673,
+          16.482,
+          12.285,
+          6.975,
+          11.916,
+          11.796,
+          7.393
+        ],
+        "peak_rss_kib": 0,
+        "backend": "llvm-typed",
+        "exe_bytes": 348520,
+        "compile_seconds": 9.176,
+        "warmup": 3,
+        "command": "<temp>/hello_2b"
+      },
+      "src": {
+        "n": 5,
+        "min_ms": 4347.264,
+        "p50_ms": 4484.508,
+        "p95_ms": 6097.201,
+        "max_ms": 6097.201,
+        "mean_ms": 4869.017,
+        "samples_ms": [
+          4484.508,
+          5038.83,
+          4377.282,
+          4347.264,
+          6097.201
+        ],
+        "peak_rss_kib": 0,
+        "backend": "src",
+        "warmup": 1,
+        "command": "python cli/light.py run --backend src hello.light"
+      },
+      "gate": {
+        "relative_factor": 1.2,
+        "src_p95_ms": 6097.201,
+        "relative_limit_ms": 7316.641,
+        "native_p95_ms": 14.673,
+        "relative_pass": true,
+        "absolute_p50_limit_ms": 50.0,
+        "absolute_p95_limit_ms": 500.0,
+        "absolute_p50_pass": true,
+        "absolute_p95_pass": true,
+        "absolute_pass": true,
+        "passed": true,
+        "rule": "native P95 <= 1.2 * src P95 且 P50<=50ms 且 P95<=500ms（ADR-0E 初版上限，只收紧不放宽）"
+      }
+    },
+    "windows": {
+      "status": "未验证",
+      "platform": "windows",
+      "reason": "当前宿主为 macos，无 windows 实机；不伪造性能数字"
+    },
+    "linux": {
+      "status": "未验证",
+      "platform": "linux",
+      "reason": "当前宿主为 macos，无 linux 实机；不伪造性能数字"
+    }
+  },
+  "gate": {
+    "relative_factor": 1.2,
+    "src_p95_ms": 6097.201,
+    "relative_limit_ms": 7316.641,
+    "native_p95_ms": 14.673,
+    "relative_pass": true,
+    "absolute_p50_limit_ms": 50.0,
+    "absolute_p95_limit_ms": 500.0,
+    "absolute_p50_pass": true,
+    "absolute_p95_pass": true,
+    "absolute_pass": true,
+    "passed": true,
+    "rule": "native P95 <= 1.2 * src P95 且 P50<=50ms 且 P95<=500ms（ADR-0E 初版上限，只收紧不放宽）"
+  },
+  "passed": true,
+  "thresholds": {
+    "relative_factor": 1.2,
+    "abs_p50_limit_ms": 50.0,
+    "abs_p95_limit_ms": 500.0,
+    "source": "ADR-0E 阶段 0 初版上限（只收紧不放宽）"
+  },
+  "unverified": [
+    "windows: 该平台未测（无 windows 实机），不伪造数据",
+    "linux: 该平台未测（无 linux 实机），不伪造数据",
+    "内存 RSS 采样受宿主记账抖动影响，2E 将用更稳口径复测"
+  ]
+}
