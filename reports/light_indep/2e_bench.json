@@ -1,0 +1,317 @@
+{
+  "schema": "light.indep.2e_bench/v1",
+  "task": "T-1858",
+  "adr": "ADR-2E",
+  "generated_at": "2027-01-02T02:36:52Z",
+  "platform": "macos",
+  "env": {
+    "system": "Darwin",
+    "release": "21.6.0",
+    "machine": "x86_64",
+    "python": "3.14.7",
+    "python_executable": "/Users/skywalk/Library/Application Support/Doubao/sandbox_runtime/bases/48ab095c4d2616534fe16970f2c4b971/bin/python3",
+    "cpu_count": 4,
+    "loadavg_at_start": [
+      6.19,
+      9.17,
+      9.04
+    ],
+    "loadavg_at_end": [
+      5.55,
+      8.28,
+      8.72
+    ],
+    "repo_head": "88b511acf0488ac9bb25bac2071239a866012de4"
+  },
+  "hello": {
+    "source": "印(\"你好，世界\")\n",
+    "expected_stdout": "你好，世界\n",
+    "sha256": "096d83981caa966591766486e813257f6351a72d055d6e89b121ebf8f19a68a9"
+  },
+  "thresholds": {
+    "relative_factor": 1.2,
+    "native_p50_ms_max": 50.0,
+    "native_p95_ms_max": 500.0,
+    "hello_exe_bytes_max": 1048576,
+    "hello_peak_rss_kb_max": 32768,
+    "release_archive_bytes_max": 15728640,
+    "unpacked_bytes_max": 41943040,
+    "source": "ADR-0E 阶段 0 初版上限（只收紧不放宽）",
+    "thresholds_not_relaxed": true,
+    "pre_switch_reference": {
+      "source": "tools/ci/test_baseline_snapshot.json#startup_gate.platforms.macos",
+      "threshold_ms": 12015.4,
+      "src_p95_ms": 10012.8,
+      "samples": 12,
+      "rule": "2E 相对门槛 1.2×当前 src P95 不得高于切换前 0A 实测门槛"
+    }
+  },
+  "platforms": {
+    "macos": {
+      "status": "measured",
+      "platform": "macos",
+      "target": "x86_64",
+      "os": "darwin",
+      "python": "3.14.7",
+      "hello_source_sha256": "096d83981caa966591766486e813257f6351a72d055d6e89b121ebf8f19a68a9",
+      "expected_stdout": "你好，世界\n",
+      "sampling": {
+        "native_n": 30,
+        "native_warmup": 3,
+        "src_n": 20,
+        "src_warmup": 1,
+        "fixed": true,
+        "note": "沿用 ADR-0E 口径 + 0E §7 修订：2E src 样本量提升到 >=20，原生 30"
+      },
+      "native": {
+        "n": 30,
+        "min_ms": 17.56,
+        "p50_ms": 21.83,
+        "p95_ms": 27.682,
+        "max_ms": 33.194,
+        "mean_ms": 22.522,
+        "samples_ms": [
+          26.897,
+          21.83,
+          22.292,
+          20.353,
+          25.61,
+          18.923,
+          18.571,
+          26.131,
+          20.156,
+          23.363,
+          21.808,
+          20.567,
+          22.087,
+          23.199,
+          22.755,
+          18.076,
+          23.135,
+          33.194,
+          27.682,
+          20.845,
+          25.063,
+          24.746,
+          26.991,
+          20.122,
+          20.425,
+          20.358,
+          20.775,
+          18.834,
+          23.316,
+          17.56
+        ],
+        "warmup": 3,
+        "output_ok": true,
+        "exit_codes": [
+          0
+        ],
+        "compile_seconds": 12.679,
+        "exe_bytes": 348520,
+        "backend": "llvm-typed",
+        "command": "<temp>/hello_2e"
+      },
+      "src": {
+        "n": 20,
+        "min_ms": 4165.637,
+        "p50_ms": 4454.704,
+        "p95_ms": 5999.884,
+        "max_ms": 6677.495,
+        "mean_ms": 4809.208,
+        "samples_ms": [
+          4486.209,
+          4682.532,
+          5999.884,
+          6677.495,
+          4869.947,
+          5710.404,
+          4507.174,
+          4366.981,
+          4454.704,
+          5690.382,
+          4854.165,
+          4236.004,
+          4289.382,
+          4267.0,
+          4165.637,
+          4308.931,
+          5605.896,
+          4402.223,
+          4330.43,
+          4278.777
+        ],
+        "warmup": 1,
+        "output_ok": true,
+        "exit_codes": [
+          0
+        ],
+        "backend": "src",
+        "command": "python cli/light.py run --backend src hello.light",
+        "peak_rss_kb": 78964,
+        "peak_rss_method": "time -l (darwin, bytes->KiB)"
+      },
+      "memory": {
+        "native_peak_rss_kb": 1156,
+        "native_rss_samples": [
+          {
+            "kb": 1144,
+            "exit_code": 0
+          },
+          {
+            "kb": 1144,
+            "exit_code": 0
+          },
+          {
+            "kb": 1156,
+            "exit_code": 0
+          },
+          {
+            "kb": 1144,
+            "exit_code": 0
+          },
+          {
+            "kb": 1144,
+            "exit_code": 0
+          }
+        ],
+        "src_peak_rss_kb": 78964,
+        "method": " /usr/bin/time -l/-v 稳定峰值 RSS（修正 0E wait4 抖动）",
+        "limit_kb": 32768,
+        "passed": true
+      },
+      "package_size": {
+        "method": "复用 ADR-0E 可测组件口径（hello exe + runtime 对象/源码 + stdlib .light + mbedTLS 静态库）",
+        "components": {
+          "hello_exe_bytes": 348520,
+          "runtime_object_bytes": 378776,
+          "runtime_source_bytes": 698260,
+          "stdlib_light_files": 121,
+          "stdlib_light_bytes": 1365826,
+          "tls_static_lib_bytes": 1292488,
+          "tls_static_lib_files": [
+            "lib/tls/libmbedcrypto.a",
+            "lib/tls/libmbedtls.a",
+            "lib/tls/libmbedx509.a"
+          ],
+          "compiler_binary_bytes": null
+        },
+        "missing": [
+          {
+            "component": "compiler_binary_bytes",
+            "status": "未验证",
+            "reason": "独立编译器本体在 1D 构建产物目录，未随当前工作树；以 1D 归档报告为参考，不伪造大小"
+          }
+        ],
+        "complete": false,
+        "measured_subtotal_bytes": 4083870,
+        "checks": [
+          {
+            "item": "hello_exe_bytes",
+            "cap": 1048576,
+            "actual": 348520,
+            "passed": true
+          },
+          {
+            "item": "package_release_bytes_known_subtotal",
+            "cap": 15728640,
+            "actual": 4083870,
+            "passed": true
+          },
+          {
+            "item": "package_unpacked_bytes_known_subtotal",
+            "cap": 41943040,
+            "actual": 4083870,
+            "passed": true
+          }
+        ],
+        "all_passed": true,
+        "reference_1d_archive": {
+          "source": "reports/light_indep/1d_m1_report.json",
+          "archive_name": "light_indep_x86_64-apple-macosx.tar.gz",
+          "archive_size_bytes": 72288306,
+          "uncompressed_size_bytes": 224875192,
+          "within_d9_archive_limit": true,
+          "within_d9_uncompressed_limit": true,
+          "note": "1D 独立包含私有 clang 工具链，口径非 0E hello/组件子合计；此处仅记录参考，不用于放宽 0E 初版上限"
+        }
+      },
+      "pre_switch_reference": {
+        "source": "tools/ci/test_baseline_snapshot.json#startup_gate.platforms.macos",
+        "threshold_ms": 12015.4,
+        "src_p95_ms": 10012.8,
+        "samples": 12,
+        "rule": "2E 相对门槛 1.2×当前 src P95 不得高于切换前 0A 实测门槛"
+      },
+      "gate": {
+        "relative_factor": 1.2,
+        "src_p95_ms": 5999.884,
+        "relative_limit_ms": 7199.861,
+        "native_p50_ms": 21.83,
+        "native_p95_ms": 27.682,
+        "relative_pass": true,
+        "absolute_p50_limit_ms": 50.0,
+        "absolute_p95_limit_ms": 500.0,
+        "absolute_p50_pass": true,
+        "absolute_p95_pass": true,
+        "absolute_pass": true,
+        "exe_bytes": 348520,
+        "exe_bytes_limit": 1048576,
+        "exe_bytes_pass": true,
+        "peak_rss_kb": 1156,
+        "peak_rss_kb_limit": 32768,
+        "peak_rss_pass": true,
+        "package_pass": true,
+        "thresholds_not_relaxed": true,
+        "pre_switch_threshold_ms": 12015.4,
+        "threshold_not_higher_than_pre_switch": true,
+        "passed": true,
+        "rule": "native P95 <= 1.2*src P95 且 P50<=50ms 且 P95<=500ms 且 exe<=1MiB 且 RSS<=32MiB 且包体可测子合计<=0E 初版上限 且门槛未放宽/不高于切换前实测"
+      }
+    },
+    "windows": {
+      "status": "未验证",
+      "platform": "windows",
+      "label": "Windows",
+      "reason": "当前宿主为 macos，无 windows 实机；不伪造性能数字"
+    },
+    "linux": {
+      "status": "未验证",
+      "platform": "linux",
+      "label": "Linux",
+      "reason": "当前宿主为 macos，无 linux 实机；不伪造性能数字"
+    }
+  },
+  "gate": {
+    "relative_factor": 1.2,
+    "src_p95_ms": 5999.884,
+    "relative_limit_ms": 7199.861,
+    "native_p50_ms": 21.83,
+    "native_p95_ms": 27.682,
+    "relative_pass": true,
+    "absolute_p50_limit_ms": 50.0,
+    "absolute_p95_limit_ms": 500.0,
+    "absolute_p50_pass": true,
+    "absolute_p95_pass": true,
+    "absolute_pass": true,
+    "exe_bytes": 348520,
+    "exe_bytes_limit": 1048576,
+    "exe_bytes_pass": true,
+    "peak_rss_kb": 1156,
+    "peak_rss_kb_limit": 32768,
+    "peak_rss_pass": true,
+    "package_pass": true,
+    "thresholds_not_relaxed": true,
+    "pre_switch_threshold_ms": 12015.4,
+    "threshold_not_higher_than_pre_switch": true,
+    "passed": true,
+    "rule": "native P95 <= 1.2*src P95 且 P50<=50ms 且 P95<=500ms 且 exe<=1MiB 且 RSS<=32MiB 且包体可测子合计<=0E 初版上限 且门槛未放宽/不高于切换前实测"
+  },
+  "passed": true,
+  "unverified": [
+    "windows: 该平台未验证（无 windows 实机），不伪造数据",
+    "linux: 该平台未验证（无 linux 实机），不伪造数据",
+    "compiler_binary_bytes: 独立编译器本体未随当前工作树，包体子合计不含该组件（已列 missing，不写完整通过）"
+  ],
+  "raw_data_policy": "每个平台保留原始 samples_ms / rss 样本，百分比用 nearest-rank 可复算；门禁用固定阈值，未放宽"
+}
