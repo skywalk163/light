@@ -60,6 +60,22 @@ DEFAULT_REGISTRY_REGION = 'domestic'
 REGISTRY_REGION_ENV = 'LIGHT_REGISTRY_REGION'
 
 
+
+def legacy_backend_enabled(args=None) -> bool:
+    """旧 lightpkg/Python 包管理兼容开关（默认关闭，默认走纯光明独立包命令）。
+
+    打开方式：args.legacy=True，或环境变量 LIGHT_PKG_BACKEND=legacy/python/lightpkg，
+    或 LIGHT_PKG_LEGACY=1。保留旧实现仅作兼容回退，不删除任何旧函数。
+    """
+    import os
+    if getattr(args, 'legacy', False):
+        return True
+    backend = (os.environ.get('LIGHT_PKG_BACKEND') or '').strip().lower()
+    if backend in ('legacy', 'python', 'lightpkg'):
+        return True
+    return (os.environ.get('LIGHT_PKG_LEGACY') or '').strip() == '1'
+
+
 def resolve_registry_region(region: str = '') -> str:
     """解析 registry 区域 → 对应区域的 raw registry.json URL。
 
