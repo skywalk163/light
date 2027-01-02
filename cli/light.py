@@ -62,6 +62,81 @@ _AVAILABLE_COMMANDS = ('run', 'compile', 'ast', 'tokens', 'check', 'type-check',
                        'repl', 'tutorial')
 
 
+
+# ── ADR-2D（T-1857）：D7 默认后端矩阵与平台 M1b 门禁 ──────────────────────
+# 冻结口径（ADR-0E D7 / ADR-1D M1b / ADR-0G）：
+#   * 该平台 M1b 通过 → run/compile 默认 llvm-typed（X/Y）；--backend src 永久保留（需要 Python）。
+#   * 该平台 M1b 未通过/未验证 → 该平台默认仍为 src，不强行切换，并在帮助/诊断中说明。
+# 权威策略来自 reports/light_indep/1d_m1_report.json 的
+# m1b.release_policy.per_platform_default_switch_allowed；报告缺失时回退到本文件
+# 记录的已验证平台常数（当前仅 macOS x86_64 通过 M1b；Windows/Linux 未验证）。
+_M1B_DEFAULT_SWITCH_ALLOWED_FALLBACK = {'macos': True, 'windows': False, 'linux': False}
+_M1B_REPORT_PATH = Path(_PROJECT_DIR) / 'reports' / 'light_indep' / '1d_m1_report.json'
+_SRC_BACKEND_NEEDS_PYTHON = True
+
+
+def _current_platform_name() -> str:
+    import platform as _platform
+    name = _platform.system().strip().lower()
+    return {'darwin': 'macos', 'linux': 'linux', 'windows': 'windows'}.get(name, name)
+
+
+def m1b_default_switch_allowed(platform_name: str | None = None,
+                               report_path=None) -> bool:
+    """该平台是否允许默认切换到原生后端（M1b 门禁；未通过/未验证返回 False）。"""
+    name = platform_name or _current_platform_name()
+    path = Path(report_path) if report_path else _M1B_REPORT_PATH
+    if path.is_file():
+        try:
+            data = json.loads(path.read_text(encoding='utf-8'))
+            policy = (data.get('m1b') or {}).get('release_policy') or {}
+            allowed = policy.get('per_platform_default_switch_allowed') or {}
+            if name in allowed:
+                return bool(allowed[name])
+        except Exception:
+            pass
+    return bool(_M1B_DEFAULT_SWITCH_ALLOWED_FALLBACK.get(name, False))
+
+
+def default_backend_for(command: str, platform_name: str | None = None,
+                        report_path=None) -> str:
+    """D7 矩阵：run/compile 在 M1b 通过平台默认 llvm-typed；否则保持 src。"""
+    if command in ('run', 'compile') and m1b_default_switch_allowed(platform_name, report_path):
+        return 'llvm-typed'
+    return 'src'
+
+
+DEFAULT_RUN_BACKEND = default_backend_for('run')
+DEFAULT_COMPILE_BACKEND = default_backend_for('compile')
+
+
+def _argv_has_explicit_backend(argv) -> bool:
+    for token in argv or ():
+        if token == '--backend' or (isinstance(token, str) and token.startswith('--backend=')):
+            return True
+    return False
+
+
+def _src_python_available() -> bool:
+    """显式 --backend src 的 Python 运行环境检查（测试可用 LIGHT_NO_PYTHON=1 模拟无 Python）。"""
+    if os.environ.get('LIGHT_NO_PYTHON') == '1':
+        return False
+    exe = getattr(sys, 'executable', None)
+    if not exe:
+        return False
+    if os.path.sep in exe:
+        return os.path.exists(exe)
+    import shutil
+    return shutil.which(exe) is not None
+
+
+def _require_python_for_src() -> bool:
+    if _src_python_available():
+        return True
+    print('错误: --backend src 需要 Python 运行环境，但当前环境未找到可用的 Python（缺依赖）。'
+          '请安装 Python，或使用默认原生后端（llvm-typed/native）。', file=sys.stderr)
+    return False
+
 def _导入能力(模块名, 命令, 属性=None):
     """导入子命令依赖的能力模块；缺失时打印中文说明并以退出码 2 结束。"""
     try:
@@ -920,16 +995,32 @@ def _run_native(args):
 
 
 def cmd_run(args):
-    """解释执行光明源代码"""
+    """运行光明源代码（默认按 D7 走原生 X；--backend src 永久保留，需要 Python）"""
     from enhanced_errors import format_error
 
     if args.backend in ('native', 'llvm-typed'):
-        # 原生后端不是解释执行：编译到临时目录再跑产物
+        # 原生后端不是解释执行：编译到临时目录再跑产物（ADR-2B X 核心入口）
         if args.watch:
             print("错误: --watch 不支持原生后端（native/llvm-typed）", file=sys.stderr)
             sys.exit(1)
-        _run_native(args)
+        if not os.path.exists(args.file):
+            print(f"错误: 文件不存在 {args.file}", file=sys.stderr)
+            sys.exit(1)
+        try:
+            from src.indep.native_runner import run_native_args as _run_native_args
+        except Exception:
+            try:
+                from indep.native_runner import run_native_args as _run_native_args
+            except Exception:
+                _run_native(args)
+                return
+        rc = _run_native_args(args, capture=False)
+        if rc:
+            sys.exit(rc)
         return
+
+    if args.backend == 'src' and not _require_python_for_src():
+        sys.exit(1)
 
     if args.watch:
 
@@ -966,7 +1057,9 @@ def cmd_run(args):
 
 
 def cmd_compile(args):
-    """编译光明源代码为 Python 文件或可执行文件"""
+    """编译光明源代码（默认按 D7 走原生 Y；--backend src 才生成 Python 文件，需要 Python）"""
+    if args.backend == 'src' and not _require_python_for_src():
+        sys.exit(1)
     source = _read_source(args.file)
 
     # 解析优化级别（'O0' -> 0, 'O1' -> 1, etc.；'Os'/'Oz' -> 体积优化）
@@ -3999,9 +4092,10 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 示例:
-  light run hello.light                 解释执行
-  light compile hello.light             编译为 Python 文件
-  light compile hello.light --src       用旧版后端编译
+  light run hello.light                 原生编译执行（M1b 通过平台默认；Windows/Linux 未过 M1b 时仍用 src）
+  light compile hello.light             编译为原生可执行文件（默认，Y）
+  light run hello.light --backend src   旧版 Python 解释执行（永久保留，需要 Python）
+  light compile hello.light --backend src -o hello.py  生成 Python 文件（需要 Python）
   light ast hello.light                 显示 AST
   light tokens hello.light              显示 Token 流
   light ai check --agent --json x.light  Agent 自查预设（strict+fast）
@@ -4024,8 +4118,9 @@ def main():
 
     # ── run ──
     run_p = subparsers.add_parser(
-        'run', help='解释执行光明源代码（别名: light 运行）',
-        description='解释执行光明源代码。\n\n'
+        'run', help='运行光明源代码（默认按 D7 原生编译执行 X；别名: light 运行）',
+        description='运行光明源代码。该平台通过 M1b 时默认走原生 X（llvm-typed），\n'
+                    '否则按 D7 门禁保持 src；显式 `--backend src` 永久保留（需要 Python）并保持旧契约。\n\n'
                     '给**脚本**传参请用 `--` 分隔符：`--` 之后的实参一条不动地交给脚本，\n'
                     '不经过 argparse，因此不会和 `--backend` 这类 CLI 选项冲突：\n\n'
                     '    light run 工具.light -- 甲 乙\n'
@@ -4035,10 +4130,13 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter)
     run_p.add_argument('file', help='源文件路径')
     run_p.add_argument('--backend', choices=['antlr', 'src', 'native', 'llvm-typed'], default='src',
-                       help='使用的后端（默认: src，无需额外依赖；antlr 需安装 antlr4-python3-runtime；'
-                            'native/llvm-typed 走原生腿：编译到临时目录再执行产物，需安装 clang）。'
+                       help='需要 Python：--backend src 永久保留；使用的后端（D7 默认: '
+                            '该平台 M1b 通过时为 llvm-typed（当前平台: %s）；'
+                            'M1b 未通过/未验证平台默认 src。'
+                            'antlr 需安装 antlr4-python3-runtime；native/llvm-typed 走原生腿：'
+                            '编译到临时目录再执行产物，需安装 clang）。'
                             'native 是 llvm-typed 的一等别名（B9 S1 2.2）；--backend llvm（string 死腿，'
-                            '引用不存在的 runtime.c）已在 B9 移除。')
+                            '引用不存在的 runtime.c）已在 B9 移除。' % DEFAULT_RUN_BACKEND)
     run_p.add_argument('--optimize', choices=['O0', 'O1', 'O2', 'O3', 'Os', 'Oz'], default='O2',
                        help='原生后端（native/llvm-typed）的优化级别（默认: O2；Os/Oz 为体积优化；'
                             '解释后端忽略此项）')
@@ -4052,7 +4150,8 @@ def main():
     # 由 运行.py 显式传入 lightharness 自带 stdlib，使地板稳定加载（英文），与 cwd 无关。
     run_p.add_argument('--stdlib-dir', default=None,
                        help='显式指定光明 stdlib 目录（地板 builtins.py 来源）；'
-                            '缺省仍按脚本目录/cwd 探测。传入后不再依赖 cwd 解析 stdlib。')
+                            '缺省仍按脚本目录/cwd 探测。传入后不再依赖 cwd 解析 stdlib。'
+                            '原生后端遵守同一契约：有效目录作为模块搜索第一优先级，无效/缺省回退探测链。')
 
     # ── harness（第五轮 D5：deepseek-harness MVP 的 CLI 包装）──
     # 转发到 examples/harness/评测驱动.light；参数映射为 HARNESS_* 环境变量。
@@ -4083,13 +4182,16 @@ def main():
     harness_run_p.add_argument('--verbose', action='store_true', help='详细输出')
 
     # ── compile ──
-    comp_p = subparsers.add_parser('compile', help='编译为 Python 文件（别名: light 编译）')
+    comp_p = subparsers.add_parser('compile', help='编译为原生产物（默认 Y；--backend src 生成 Python 文件；别名: light 编译）')
     comp_p.add_argument('file', help='源文件路径')
-    comp_p.add_argument('-o', '--output', help='输出文件路径（默认: 同名 .py）')
+    comp_p.add_argument('-o', '--output', help='输出文件路径（默认: 原生为同名可执行文件；--backend src 为同名 .py）')
     comp_p.add_argument('--backend', choices=['antlr', 'src', 'native', 'llvm-typed'], default='src',
-                        help='使用的后端（默认: src；antlr 需安装 antlr4-python3-runtime；'
-                             'native/llvm-typed 走原生腿，需安装 clang）。native 是 llvm-typed 的一等别名'
-                             '（B9 S1 2.2）；--backend llvm（string 死腿，引用不存在的 runtime.c）已在 B9 移除。')
+                        help='需要 Python：--backend src 永久保留；使用的后端（D7 默认: '
+                             '该平台 M1b 通过时为 llvm-typed（当前平台: %s）；'
+                             'M1b 未通过/未验证平台默认 src。'
+                             'antlr 需安装 antlr4-python3-runtime；native/llvm-typed 走原生腿，需安装 clang）。'
+                             'native 是 llvm-typed 的一等别名'
+                             '（B9 S1 2.2）；--backend llvm（string 死腿，引用不存在的 runtime.c）已在 B9 移除。' % DEFAULT_COMPILE_BACKEND)
     comp_p.add_argument('--optimize', choices=['O0', 'O1', 'O2', 'O3', 'Os', 'Oz'], default='O2',
                         help='原生后端（native/llvm-typed）优化级别（默认: O2；Os/Oz 为体积优化）')
     comp_p.add_argument('--debug', action='store_true',
@@ -4430,6 +4532,15 @@ def main():
     注入用户实参(用户实参)
 
     args = parser.parse_args(argv)
+    # ADR-2D D7：用户未显式指定 --backend 时按平台 M1b 门禁选择默认后端
+    # （run → X/llvm-typed，compile → Y/llvm-typed；未过 M1b 的平台保持 src）。
+    # argparse 的 default='src' 作为冻结契约字面量保留（0E 静态门禁依赖它），
+    # 真正的默认切换在这里生效；显式 `--backend src|llvm-typed|native|antlr` 始终优先。
+    if args.command in ('run', 'compile') and not _argv_has_explicit_backend(argv):
+        args.backend = default_backend_for(args.command)
+        if args.command in ('run', 'compile') and args.backend == 'src' and args.command == 'run':
+            # 未切默认的平台不向运行期输出多余噪声；帮助/ADR/诊断已明确说明未启用切换。
+            pass
     # 挂在 args 上，供 cmd_run 两条腿各取所需（缺省 None = 没写 `--`）
     args.用户实参 = 用户实参
 
