@@ -1,0 +1,476 @@
+{
+  "schema": "light.indep.ci_matrix/v1",
+  "task": "T-1872",
+  "adr": "ADR-3G3",
+  "generated_at": "2027-01-02T17:12:46+08:00",
+  "root": "/Users/skywalk/.hive/wt/doubao-mac/T-1872",
+  "image_definitions": {
+    "dev_ci": {
+      "role": "build_and_static_checks",
+      "description": "开发/CI 镜像：允许 Python（仅构建与静态门禁）、clang/mbedTLS 开发包；不用于客户运行期。",
+      "allowed": [
+        "python",
+        "python3",
+        "clang",
+        "clang++",
+        "mbedtls-dev",
+        "pytest"
+      ],
+      "forbidden_for_customer_runtime": [],
+      "used_for": [
+        "compile_probes",
+        "native_dep_guard",
+        "baseline_stale_check"
+      ]
+    },
+    "client_clean": {
+      "role": "customer_runtime_only",
+      "description": "客户干净镜像：PATH 无 python/python3/py，无系统 clang/clang++，无可导入 PyPI 包；只运行已编译原生产物。",
+      "allowed": [
+        "sh",
+        "env",
+        "cat",
+        "printf",
+        "echo",
+        "ls",
+        "pwd",
+        "mkdir",
+        "rm",
+        "cp",
+        "mv",
+        "true",
+        "false",
+        "uname",
+        "date",
+        "dirname",
+        "basename"
+      ],
+      "forbidden": [
+        "python",
+        "python3",
+        "py",
+        "python.exe",
+        "python3.exe",
+        "py.exe",
+        "clang",
+        "clang++",
+        "clang.exe",
+        "clang++.exe",
+        "pip",
+        "pip3"
+      ],
+      "runtime_python": false,
+      "runtime_clang": false,
+      "shim_names": [
+        "python",
+        "python3",
+        "py"
+      ],
+      "shim_hit_exit_code": 97,
+      "used_for": [
+        "run_compiled_probes",
+        "shim_zero_hits",
+        "anti_run"
+      ]
+    }
+  },
+  "probe_markers": {
+    "io": "G3_IO_OK",
+    "json": "G3_JSON_OK",
+    "http": "G3_HTTP_OK",
+    "tls": "G3_TLS_OK"
+  },
+  "probes": {
+    "io": {
+      "path": "probes/io_probe.light",
+      "marker": "G3_IO_OK",
+      "source_sha256": "6234af17dd5b6a5bdb2f7ea576faffd28d733d435426b78a29dea89a3301ad89",
+      "pure_light_no_l4": true
+    },
+    "json": {
+      "path": "probes/json_probe.light",
+      "marker": "G3_JSON_OK",
+      "source_sha256": "3ca7ed1f6d3b3005a752b2defaa35cb745dbb3bda4be55110c4405b5ec886fb6",
+      "pure_light_no_l4": true
+    },
+    "http": {
+      "path": "probes/http_probe.light",
+      "marker": "G3_HTTP_OK",
+      "source_sha256": "e9bba89e56a06fd1fa758d5a8089d1c2734b5e1f3520a5be2445242f300e3946",
+      "pure_light_no_l4": true
+    },
+    "tls": {
+      "path": "probes/tls_probe.light",
+      "marker": "G3_TLS_OK",
+      "source_sha256": "8be6ae9b8ebbbf1b1c5682983b05def85ae17b650fb9a9e19ca88dd6b1b11a48",
+      "pure_light_no_l4": true
+    }
+  },
+  "host": {
+    "platform_key": "macos-x86_64",
+    "system": "Darwin",
+    "release": "21.6.0",
+    "machine": "x86_64",
+    "python": "3.14.7",
+    "isolated_client_mode": "sanitized_path_python_shim",
+    "real_clean_container_or_os_verified": false
+  },
+  "platforms": {
+    "macos-x86_64": {
+      "status": "partial",
+      "platform": "macos-x86_64",
+      "target_triple": "x86_64-apple-macosx",
+      "host": "Darwin 21.6.0 x86_64",
+      "executed_at": "2027-01-02T17:12:46+08:00",
+      "image_kind": "client_clean",
+      "isolation": "sanitized_path_python_shim",
+      "isolation_note": "本机客户镜像为 sanitized PATH + 记录型 Python shim 模拟（与 ADR-0A/1D 同口径），不把开发宿主 PATH 当客户镜像；真实干净容器/实机未在本机运行。",
+      "dev_ci_build": {
+        "python": "3.14.7",
+        "executable": "/Users/skywalk/Library/Application Support/Doubao/sandbox_runtime/bases/48ab095c4d2616534fe16970f2c4b971/bin/python3",
+        "clang": "/usr/bin/clang",
+        "tls_production_ready": false,
+        "tls_reason": "基线尚未合入 ADR-3C2a / T-1867 生产 TLS 接线：src/llvm/compiler.py 无 LIGHT_TLS_MBEDTLS/mbedTLS 链接与资产解析；纯光明 HTTPS 探针在原生腿无法编译，按未验证登记",
+        "tls_assets": {}
+      },
+      "client_clean_audit": {
+        "ok": true,
+        "clean_path": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/shims:/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/clean-bin",
+        "shim_dir": "/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/shims",
+        "clang_resolved": null,
+        "clangxx_resolved": null,
+        "python_entries": {
+          "python": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/shims/python",
+          "python3": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/shims/python3",
+          "py": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/shims/py"
+        },
+        "system_dirs_in_path": [],
+        "violations": []
+      },
+      "clean_tools": {
+        "clean_bin": "/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/clean-bin",
+        "tools": [
+          "basename",
+          "cat",
+          "cp",
+          "date",
+          "dirname",
+          "echo",
+          "env",
+          "false",
+          "ls",
+          "mkdir",
+          "mv",
+          "printf",
+          "pwd",
+          "rm",
+          "sh",
+          "true",
+          "uname"
+        ],
+        "skipped": [],
+        "host_path_used": false
+      },
+      "shim": {
+        "shim_dir": "/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/shims",
+        "log_path": "/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/shim_hits.log",
+        "names": [
+          "python",
+          "python3",
+          "py"
+        ],
+        "hit_exit_code": 97,
+        "files": [
+          "/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/shims/python",
+          "/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/shims/python.cmd",
+          "/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/shims/python3",
+          "/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/shims/python3.cmd",
+          "/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/shims/py",
+          "/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/shims/py.cmd"
+        ]
+      },
+      "checks": {
+        "io": {
+          "image_kind": "client_clean",
+          "marker": "G3_IO_OK",
+          "compile_rc": 0,
+          "compile_ok": true,
+          "compile_duration_s": 37.915,
+          "compile_stderr_tail": "",
+          "run_rc": 0,
+          "run_stdout_tail": "G3_IO_OK bytes=11\n",
+          "run_stderr_tail": "",
+          "run_duration_s": 0.485,
+          "marker_found": true,
+          "status": "passed"
+        },
+        "json": {
+          "image_kind": "client_clean",
+          "marker": "G3_JSON_OK",
+          "compile_rc": 0,
+          "compile_ok": true,
+          "compile_duration_s": 46.624,
+          "compile_stderr_tail": "",
+          "run_rc": 0,
+          "run_stdout_tail": "G3_JSON_OK name=light sum=6\n",
+          "run_stderr_tail": "",
+          "run_duration_s": 0.654,
+          "marker_found": true,
+          "status": "passed"
+        },
+        "http": {
+          "image_kind": "client_clean",
+          "marker": "G3_HTTP_OK",
+          "compile_rc": 0,
+          "compile_ok": true,
+          "compile_duration_s": 65.361,
+          "compile_stderr_tail": "",
+          "run_rc": 0,
+          "run_stdout_tail": "G3_HTTP_OK 200 light-ci\n",
+          "run_stderr_tail": "",
+          "run_duration_s": 0.912,
+          "marker_found": true,
+          "status": "passed"
+        },
+        "tls": {
+          "image_kind": "client_clean",
+          "marker": null,
+          "status": "unverified",
+          "reason": "基线尚未合入 ADR-3C2a / T-1867 生产 TLS 接线：src/llvm/compiler.py 无 LIGHT_TLS_MBEDTLS/mbedTLS 链接与资产解析；纯光明 HTTPS 探针在原生腿无法编译，按未验证登记",
+          "compile": null,
+          "run": null,
+          "blocked_by": [
+            "T-1867",
+            "ADR-3C2a"
+          ]
+        },
+        "native_dep_guard": {
+          "status": "passed",
+          "image_kind": "dev_ci",
+          "tool": "tools/ci/native_dep_guard.py",
+          "entries": {
+            "io": {
+              "entry": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/probes/io_probe.light",
+              "rc": 0,
+              "ok": true,
+              "closure_light_count": 6,
+              "python_dependencies": [],
+              "unresolved": [],
+              "stderr": ""
+            },
+            "json": {
+              "entry": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/probes/json_probe.light",
+              "rc": 0,
+              "ok": true,
+              "closure_light_count": 3,
+              "python_dependencies": [],
+              "unresolved": [],
+              "stderr": ""
+            },
+            "http": {
+              "entry": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/probes/http_probe.light",
+              "rc": 0,
+              "ok": true,
+              "closure_light_count": 4,
+              "python_dependencies": [],
+              "unresolved": [],
+              "stderr": ""
+            },
+            "tls": {
+              "entry": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_7h2kypbg/probes/tls_probe.light",
+              "rc": 0,
+              "ok": true,
+              "closure_light_count": 4,
+              "python_dependencies": [],
+              "unresolved": [],
+              "stderr": ""
+            }
+          },
+          "python_dependencies": [],
+          "unresolved": [],
+          "ok": true
+        },
+        "baseline_stale_check": {
+          "status": "passed",
+          "image_kind": "dev_ci",
+          "tool": "tools/ci/indep_baseline_compare.py check",
+          "rc": 0,
+          "ok": true,
+          "baselines": {
+            "llvm_stdlib_readiness": {
+              "ok": true,
+              "built_from_commit": "c0e26e753",
+              "commit_reachable": true,
+              "violations": []
+            },
+            "native_run_readiness": {
+              "ok": true,
+              "built_from_commit": "3845a5121",
+              "commit_reachable": true,
+              "violations": []
+            },
+            "bootstrap_rate": {
+              "ok": true,
+              "built_from_commit": "ca493f7af12b",
+              "commit_reachable": true,
+              "violations": []
+            },
+            "native_product": {
+              "ok": true,
+              "built_from_commit": "3ab1c7a37c90",
+              "commit_reachable": true,
+              "violations": []
+            }
+          },
+          "violations": [],
+          "stderr": ""
+        },
+        "anti_run_python": {
+          "dependency": "python",
+          "expected": "exit 97 + shim 记账 + light-python-shim 标记",
+          "status": "passed",
+          "dependency_blocked": true,
+          "rc": 97,
+          "resolved": null,
+          "shim_hits": 1,
+          "stderr": "light-python-shim: 检测到对 Python 的调用: /var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_antirun_934vsvsq/shims/python3 -c print('MUST_NOT_RUN_PYTHON')（客户干净镜像不允许运行期 Python，命中即失败）\n",
+          "image_kind": "client_clean",
+          "step": "python3 -c print('MUST_NOT_RUN_PYTHON')",
+          "stdout": "",
+          "shim_log_hits": [
+            "2027-01-02T09:12:46Z\t/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_antirun_934vsvsq/shims/python3\t-c print('MUST_NOT_RUN_PYTHON')"
+          ],
+          "cmd": [
+            "python3",
+            "-c",
+            "print('MUST_NOT_RUN_PYTHON')"
+          ]
+        },
+        "anti_run_clang": {
+          "dependency": "clang",
+          "expected": "clang 不可解析且命令非 0 退出",
+          "status": "passed",
+          "dependency_blocked": true,
+          "rc": 127,
+          "resolved": null,
+          "shim_hits": 0,
+          "stderr": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_antirun_934vsvsq/clean_bin/sh: clang: command not found\n",
+          "image_kind": "client_clean",
+          "step": "sh -c 'clang --version'",
+          "stdout": "",
+          "cmd": [
+            "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_3g3_antirun_934vsvsq/clean_bin/sh",
+            "-c",
+            "clang --version"
+          ]
+        },
+        "shim_zero_hits": {
+          "status": "passed",
+          "image_kind": "client_clean",
+          "hits": 0,
+          "hit_lines": [],
+          "log_path_rel": "shim_hits.log",
+          "reason": ""
+        }
+      },
+      "log_summary": [
+        "io: passed（compile_rc=0，run_rc=0，标记=True）",
+        "json: passed（compile_rc=0，run_rc=0，标记=True）",
+        "http: passed（compile_rc=0，run_rc=0，标记=True）",
+        "tls: unverified（基线尚未合入 ADR-3C2a / T-1867 生产 TLS 接线：src/llvm/compiler.py 无 LIGHT_TLS_MBEDTLS/mbedTLS 链接与资产解析；纯光明 HTTPS 探针在原生腿无法编译，按未验证登记）",
+        "native_dep_guard: passed（entry=4，python_deps=0，unresolved=0）",
+        "baseline_stale_check: passed（rc=0）",
+        "anti_run_python: passed（rc=97，shim_hits=1）",
+        "anti_run_clang: passed（rc=127，resolved=None）",
+        "shim_zero_hits: passed（hits=0）"
+      ],
+      "log_tails": {
+        "shim_zero_hits": [],
+        "http_server": "127.0.0.1:52792",
+        "tls_server": ""
+      }
+    },
+    "macos-arm64": {
+      "status": "untested",
+      "platform": "macos-arm64",
+      "target_triple": "arm64-apple-macosx",
+      "image_kind": "client_clean",
+      "reason": "本机无 macos-arm64 实机/runner；未验证（macos-14（未在本地实测））",
+      "checks": {},
+      "log_summary": [
+        "untested: 本机无 macos-arm64 实机/runner；未验证（macos-14（未在本地实测））"
+      ],
+      "executed_at": null
+    },
+    "linux-x86_64": {
+      "status": "untested",
+      "platform": "linux-x86_64",
+      "target_triple": "x86_64-unknown-linux-gnu",
+      "image_kind": "client_clean",
+      "reason": "未在本机运行；由 .github/workflows/indep-matrix.yml 的 ubuntu-24.04 runner 复跑并上传矩阵报告",
+      "checks": {},
+      "log_summary": [
+        "untested: 未在本机运行；由 .github/workflows/indep-matrix.yml 的 ubuntu-24.04 runner 复跑并上传矩阵报告"
+      ],
+      "executed_at": null
+    },
+    "linux-aarch64": {
+      "status": "untested",
+      "platform": "linux-aarch64",
+      "target_triple": "aarch64-unknown-linux-gnu",
+      "image_kind": "client_clean",
+      "reason": "本机无 linux-aarch64 实机/runner；未验证（未启用 arm64 runner（未验证））",
+      "checks": {},
+      "log_summary": [
+        "untested: 本机无 linux-aarch64 实机/runner；未验证（未启用 arm64 runner（未验证））"
+      ],
+      "executed_at": null
+    },
+    "windows-x86_64": {
+      "status": "untested",
+      "platform": "windows-x86_64",
+      "target_triple": "x86_64-pc-windows-msvc",
+      "image_kind": "client_clean",
+      "reason": "本机无 windows-x86_64 实机/runner；未验证（windows-2022（未启用；Windows 未验证））",
+      "checks": {},
+      "log_summary": [
+        "untested: 本机无 windows-x86_64 实机/runner；未验证（windows-2022（未启用；Windows 未验证））"
+      ],
+      "executed_at": null
+    }
+  },
+  "summary": {
+    "overall": "partial",
+    "tested_platforms": [
+      "macos-x86_64"
+    ],
+    "passed_platforms": [],
+    "partial_platforms": [
+      "macos-x86_64"
+    ],
+    "failed_platforms": [],
+    "untested_platforms": [
+      "linux-aarch64",
+      "linux-x86_64",
+      "macos-arm64",
+      "windows-x86_64"
+    ],
+    "unverified_checks": [
+      "macos-x86_64:tls"
+    ]
+  },
+  "anti_run_gate": {
+    "rule": "任何依赖客户 Python/clang 的步骤都必须失败；依赖成功即门禁红（status=failed）。",
+    "checks": [
+      "anti_run_python",
+      "anti_run_clang"
+    ]
+  },
+  "rerun_commands": [
+    "python3 tools/ci/indep_ci_matrix.py run --root . --report reports/light_indep/3g3_matrix.json",
+    "python3 tools/ci/indep_ci_matrix.py anti-run --json",
+    "python3 tools/ci/indep_ci_matrix.py check-report --root . --report reports/light_indep/3g3_matrix.json",
+    "python3 -m pytest -q tests/test_light_indep_3g3.py"
+  ],
+  "untested_policy": "缺平台/环境/依赖一律标 untested 或 unverified；不得写成 passed。"
+}
