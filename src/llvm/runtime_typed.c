@@ -24,6 +24,17 @@
 #include <ctype.h>
 #include <errno.h>
 
+/* ADR-1B（T-1851）：运行时 ABI 标签。
+ * 随包 manifest.runtime_abi_tag 记录同一常量，编译/启动前校验，
+ * 不匹配即报错退出（D9-6），不静默混用不同 ABI 的预编译运行时库。 */
+#ifndef LIGHT_RUNTIME_ABI_TAG
+#define LIGHT_RUNTIME_ABI_TAG "light-runtime-typed-abi-v1"
+#endif
+
+const char* dv_runtime_abi_tag(void) {
+    return LIGHT_RUNTIME_ABI_TAG;
+}
+
 #ifdef _WIN32
 /* WSAPoll 与 Schannel 需要 Vista+ 的 SDK 表面；必须在 winsock2.h 之前定死 */
 #ifndef _WIN32_WINNT

@@ -1,0 +1,2641 @@
+{
+  "schema": "light.indep_1b_manifest/v1",
+  "package_schema": "light.indep_1b_manifest/v1",
+  "package_version": "0.4.6-indep-1b",
+  "target_triple": "x86_64-apple-macosx",
+  "platform": "darwin",
+  "arch": "x86_64",
+  "runtime_abi_tag": "light-runtime-typed-abi-v1",
+  "llvm_version": null,
+  "llvm_version_note": "1B 不随包 LLVM 工具链（1D 负责私有 clang/lld，ADR-0F 目标 22.1.8）；构建机 clang：Apple clang version 14.0.0 (clang-1400.0.29.202)",
+  "toolchain_sha256": null,
+  "toolchain_status": "未随包（1D 负责）；不伪造 toolchain_sha256",
+  "build_host_clang_version": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+  "runtime_typed_sha256": "5ec7352ec0518343611a1f595c7b5b2407e830cf15c02d49a3ab5021d64c8bdd",
+  "stdlib_snapshot_sha256": "bd21c26aa4f6d2944865331bea0f9d8be4f5c14ef902fcc9a1181176e673550c",
+  "runtime": {
+    "source": "src/llvm/runtime_typed.c",
+    "source_sha256": "5ec7352ec0518343611a1f595c7b5b2407e830cf15c02d49a3ab5021d64c8bdd",
+    "abi_tag": "light-runtime-typed-abi-v1",
+    "tls_backend_expected": "mbedTLS",
+    "compile": {
+      "compiler": "clang",
+      "compiler_version": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+      "flags": [
+        "-c",
+        "-O2",
+        "-fPIC",
+        "-DLIGHT_TLS_MBEDTLS",
+        "-I",
+        "/Users/skywalk/.hive/wt/doubao-mac/T-1851/build/light_indep/tls/x86_64-apple-macosx/include"
+      ],
+      "defines": [
+        "LIGHT_TLS_MBEDTLS"
+      ],
+      "includes": [
+        "mbedtls/include"
+      ]
+    },
+    "link_args": [
+      "-lmbedtls",
+      "-lmbedx509",
+      "-lmbedcrypto",
+      "-lm",
+      "-pthread"
+    ],
+    "tls_libs": [
+      {
+        "name": "libmbedtls.a",
+        "sha256": "becf7a1455099d6471e28bb47f45e81eba6ae5b8c04cf02abdadf641aef0a232"
+      },
+      {
+        "name": "libmbedx509.a",
+        "sha256": "ed8ad68242fc4a0dd7d19623ee9d02332937da15e5fbf001fb2c2dab47668599"
+      },
+      {
+        "name": "libmbedcrypto.a",
+        "sha256": "3b79c90e3062222652a0ff78f8095f77cf3052d97ab405698bed337da73fc746"
+      }
+    ],
+    "tls_version": "3.6.7",
+    "files": [
+      {
+        "path": "lib/runtime_typed.o",
+        "sha256": "c852079cc9cce0c785254ab336add9c51c2f581df00a5a163ecd8b272787a0b6",
+        "size": 378776
+      },
+      {
+        "path": "lib/liblight_runtime_typed.a",
+        "sha256": "ed0e2b30b9231a4f164a06525967a7ee05306ef53feaa84a387a5099e5a44a33",
+        "size": 389728
+      },
+      {
+        "path": "lib/runtime_build.json",
+        "sha256": "752f5507fe0fe6416ed6145ede12d2c9637b94313216c9647e095e66a16fb10a",
+        "size": 2535
+      },
+      {
+        "path": "lib/liblight_runtime_typed.dylib",
+        "sha256": "e96a0d1a528f05b726fb27f14da6e5c6c5b35e4374bf0b1711e745c6241beecd",
+        "size": 1139160
+      }
+    ],
+    "tls_smoke": {
+      "ok": true,
+      "returncode": 0,
+      "stdout": "backend=mbedTLS\nabi=light-runtime-typed-abi-v1",
+      "backend": "mbedTLS",
+      "abi_tag": "light-runtime-typed-abi-v1",
+      "expected_backend": "mbedTLS",
+      "expected_abi_tag": "light-runtime-typed-abi-v1",
+      "link_args": [
+        "-lmbedtls",
+        "-lmbedx509",
+        "-lmbedcrypto",
+        "-lm",
+        "-pthread"
+      ],
+      "stderr": ""
+    },
+    "no_python_dependency": {
+      "ok": true,
+      "method": "nm 扫描运行时静态库/动态库符号（未定义 + 导出/动态符号），检查 Py_/PyObject/python 模式",
+      "symbols_scanned": 1784,
+      "hits": []
+    },
+    "unverified": [
+      "非 Windows 构建机无法实机验证 Schannel；Windows 分支需在 Windows 构建机复跑"
+    ]
+  },
+  "tls": {
+    "backend": "mbedTLS",
+    "version": "3.6.7",
+    "license": "Apache-2.0",
+    "license_choice_note": "mbedTLS 3.x 为 Apache-2.0 OR GPL-2.0-or-later 双许可，本随包选 Apache-2.0；LICENSE 原文随包（LICENSE）。",
+    "source_kind": "source",
+    "target_triple": "x86_64-apple-macosx",
+    "compile_define": "-DLIGHT_TLS_MBEDTLS",
+    "config": {
+      "file": "mbedtls_config.h",
+      "sha256": "004edfaa0f9877a9f3baa7911ab708fd9d7c615f836f6b6674434e337145b7be",
+      "baseline": "mbedTLS 3.6.7 默认 mbedtls_config.h（未做自定义裁剪）",
+      "tls1_2": true,
+      "tls1_3": true,
+      "curves_enabled": [
+        "MBEDTLS_ECP_DP_BP256R1_ENABLED",
+        "MBEDTLS_ECP_DP_BP384R1_ENABLED",
+        "MBEDTLS_ECP_DP_BP512R1_ENABLED",
+        "MBEDTLS_ECP_DP_CURVE25519_ENABLED",
+        "MBEDTLS_ECP_DP_CURVE448_ENABLED",
+        "MBEDTLS_ECP_DP_SECP192K1_ENABLED",
+        "MBEDTLS_ECP_DP_SECP192R1_ENABLED",
+        "MBEDTLS_ECP_DP_SECP224K1_ENABLED",
+        "MBEDTLS_ECP_DP_SECP224R1_ENABLED",
+        "MBEDTLS_ECP_DP_SECP256K1_ENABLED",
+        "MBEDTLS_ECP_DP_SECP256R1_ENABLED",
+        "MBEDTLS_ECP_DP_SECP384R1_ENABLED",
+        "MBEDTLS_ECP_DP_SECP521R1_ENABLED"
+      ],
+      "key_exchanges_enabled": [
+        "MBEDTLS_KEY_EXCHANGE_DHE_PSK_ENABLED",
+        "MBEDTLS_KEY_EXCHANGE_DHE_RSA_ENABLED",
+        "MBEDTLS_KEY_EXCHANGE_ECDHE_ECDSA_ENABLED",
+        "MBEDTLS_KEY_EXCHANGE_ECDHE_PSK_ENABLED",
+        "MBEDTLS_KEY_EXCHANGE_ECDHE_RSA_ENABLED",
+        "MBEDTLS_KEY_EXCHANGE_ECDH_ECDSA_ENABLED",
+        "MBEDTLS_KEY_EXCHANGE_ECDH_RSA_ENABLED",
+        "MBEDTLS_KEY_EXCHANGE_PSK_ENABLED",
+        "MBEDTLS_KEY_EXCHANGE_RSA_ENABLED",
+        "MBEDTLS_KEY_EXCHANGE_RSA_PSK_ENABLED"
+      ],
+      "key_macros": {
+        "MBEDTLS_AES_C": true,
+        "MBEDTLS_GCM_C": true,
+        "MBEDTLS_CHACHA20_C": true,
+        "MBEDTLS_CHACHAPOLY_C": true,
+        "MBEDTLS_POLY1305_C": true,
+        "MBEDTLS_SHA256_C": true,
+        "MBEDTLS_SHA384_C": true,
+        "MBEDTLS_SHA512_C": true,
+        "MBEDTLS_RSA_C": true,
+        "MBEDTLS_ECDSA_C": true,
+        "MBEDTLS_SSL_CLI_C": true,
+        "MBEDTLS_SSL_SRV_C": true,
+        "MBEDTLS_X509_USE_C": true,
+        "MBEDTLS_X509_CRT_PARSE_C": true,
+        "MBEDTLS_PEM_PARSE_C": true
+      },
+      "macro_count": 142,
+      "macros_sha256": "6c1a27c3266ce79594ea91e6156666a7518086b18bdb50c40c9ef1c37bae6c24"
+    },
+    "build": {
+      "compiler": "/usr/bin/clang",
+      "compiler_version": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+      "make_target": "static",
+      "flags": "mbedTLS Makefile CFLAGS?=-O2 + LOCAL_CFLAGS=-fPIC -fpic"
+    },
+    "link_args": [
+      "-lmbedtls",
+      "-lmbedx509",
+      "-lmbedcrypto",
+      "-lm",
+      "-pthread"
+    ],
+    "files": [
+      {
+        "path": "lib/tls/LICENSE",
+        "sha256": "9b405ef4c89342f5eae1dd828882f931747f71001cfba7d114801039b52ad09b",
+        "size": 29852
+      },
+      {
+        "path": "lib/tls/include/.gitignore",
+        "sha256": "82390596acbf44ec38d3991f99fd39de51a725f409b16cbc01512da2cb4003bf",
+        "size": 46
+      },
+      {
+        "path": "lib/tls/include/CMakeLists.txt",
+        "sha256": "97d6477ba3cbd67368267dc508a4978b454001cf287685a7770d6c051b95056e",
+        "size": 742
+      },
+      {
+        "path": "lib/tls/include/mbedtls/aes.h",
+        "sha256": "ce71f35d91cf1609bddff21d613863c1177bccc97327f7994c39965ebf044b56",
+        "size": 28025
+      },
+      {
+        "path": "lib/tls/include/mbedtls/aria.h",
+        "sha256": "71fadc4b862611c8a75de841ccf4a346f756cec7345d34d2ed58398ebf79c72a",
+        "size": 14996
+      },
+      {
+        "path": "lib/tls/include/mbedtls/asn1.h",
+        "sha256": "bff209b57c95feb92edf78194f77bcc139172ff2c78b5aa0ad25a9739ce570bc",
+        "size": 27308
+      },
+      {
+        "path": "lib/tls/include/mbedtls/asn1write.h",
+        "sha256": "28187d70e8e6ed663053c748628eff16aa94aacf356664caa646139f30b27ae4",
+        "size": 16556
+      },
+      {
+        "path": "lib/tls/include/mbedtls/base64.h",
+        "sha256": "30f5bfb1b8af6ecc035d005126f25395ecc5164b810b3d8c6ade74b1acf46848",
+        "size": 2613
+      },
+      {
+        "path": "lib/tls/include/mbedtls/bignum.h",
+        "sha256": "f4167d7a91c3431f37341d0d32c72280fd912dfaf360d6fccb1cd9c5fa9da92c",
+        "size": 45718
+      },
+      {
+        "path": "lib/tls/include/mbedtls/block_cipher.h",
+        "sha256": "edddbf6b03a54e04b2ae3ee3da00a7e243a7ef3f81db5747c69884b222980898",
+        "size": 1881
+      },
+      {
+        "path": "lib/tls/include/mbedtls/build_info.h",
+        "sha256": "4bb715278f3199298220b930514ace4f461ed0e9ff27b656d6e2616a1ca3287f",
+        "size": 6163
+      },
+      {
+        "path": "lib/tls/include/mbedtls/camellia.h",
+        "sha256": "32e959e91fd7cce4f9b6fa204afaf6a713e34c7940a35e716fa5e3681aadf6bd",
+        "size": 13376
+      },
+      {
+        "path": "lib/tls/include/mbedtls/ccm.h",
+        "sha256": "7a71ba5bba1af8cb6d79474ae9130d9a88319bb15034f331acaab755b1c6764c",
+        "size": 25572
+      },
+      {
+        "path": "lib/tls/include/mbedtls/chacha20.h",
+        "sha256": "ebbced7d6162fda31d953b5de77733371375b5bbeba959c14eb8576c18773c2b",
+        "size": 8167
+      },
+      {
+        "path": "lib/tls/include/mbedtls/chachapoly.h",
+        "sha256": "edef9e38e446b87289b20bb7b7db6a9f5792a25ad00beb567732088d4e4ba67f",
+        "size": 16101
+      },
+      {
+        "path": "lib/tls/include/mbedtls/check_config.h",
+        "sha256": "66696df9cc3f7cbbe84786046937242b18140963b94c34347404f7827c428efa",
+        "size": 48196
+      },
+      {
+        "path": "lib/tls/include/mbedtls/cipher.h",
+        "sha256": "9dc945cc9ad4a97e656d435ece879c207df249b037d8b7cd1a5d9efeceeeb577",
+        "size": 58077
+      },
+      {
+        "path": "lib/tls/include/mbedtls/cmac.h",
+        "sha256": "181015eae9af1a0e3ed94f54d42c806ee7897f623968eeece045d7c46cc347e9",
+        "size": 10223
+      },
+      {
+        "path": "lib/tls/include/mbedtls/compat-2.x.h",
+        "sha256": "9e10b95f0c0c920b1f41152e6d81d48b5df1ab166dbc27c2689546c9079774fa",
+        "size": 1735
+      },
+      {
+        "path": "lib/tls/include/mbedtls/config_adjust_legacy_crypto.h",
+        "sha256": "f404960e2878c21c22a5d67caba6cd1d29f382b3d913a56ce856931dd15b2886",
+        "size": 21274
+      },
+      {
+        "path": "lib/tls/include/mbedtls/config_adjust_legacy_from_psa.h",
+        "sha256": "8e031e9153f87fd3456cf2b997b9f37de9b39af57e62665e1500e3cdc8d7daf4",
+        "size": 34452
+      },
+      {
+        "path": "lib/tls/include/mbedtls/config_adjust_psa_from_legacy.h",
+        "sha256": "4311a3e3a393677fd329006d7c88941311e7bceb94e81763a300754f721db78d",
+        "size": 11564
+      },
+      {
+        "path": "lib/tls/include/mbedtls/config_adjust_psa_superset_legacy.h",
+        "sha256": "347736d9df62e4b874d06ee5d76b3d135d693d498a9ebad30eed4f4cdb65825a",
+        "size": 4888
+      },
+      {
+        "path": "lib/tls/include/mbedtls/config_adjust_ssl.h",
+        "sha256": "2d37a7552566e9fbd8a5a8b3e6cf6d4e21125a5e48a7e24ca30f3c683d141871",
+        "size": 3417
+      },
+      {
+        "path": "lib/tls/include/mbedtls/config_adjust_x509.h",
+        "sha256": "92909d91c59340f13eb2b447cf44e0075a0ee742a18f22fb7843f6a18c5af5dc",
+        "size": 1517
+      },
+      {
+        "path": "lib/tls/include/mbedtls/config_psa.h",
+        "sha256": "1c65cb4b836aeefa764bf7ddf69090347d4d4021379b0cef6201c6ed0f3dc7f8",
+        "size": 1916
+      },
+      {
+        "path": "lib/tls/include/mbedtls/constant_time.h",
+        "sha256": "1f4196abb876364c85bcc044990b01661114e32d5ddeade427259adb58bb0c79",
+        "size": 1225
+      },
+      {
+        "path": "lib/tls/include/mbedtls/ctr_drbg.h",
+        "sha256": "601db8f2eb7a1269807547180f5d46249c07968a9191a187e0e88aba312bc74a",
+        "size": 25386
+      },
+      {
+        "path": "lib/tls/include/mbedtls/debug.h",
+        "sha256": "ad575ef8b6fc99409be0f0d56a622147f8ef088e8e9b5814e7664bd823acc0cc",
+        "size": 5136
+      },
+      {
+        "path": "lib/tls/include/mbedtls/des.h",
+        "sha256": "05ddc8143ac3c6287946c73556c7a0ee50ecaa74132cf9d7895d9b894a115310",
+        "size": 12844
+      },
+      {
+        "path": "lib/tls/include/mbedtls/dhm.h",
+        "sha256": "92d8ced06e17876b72df79d08f931b1642c53618b4f63e2add804fb5cfb94977",
+        "size": 49374
+      },
+      {
+        "path": "lib/tls/include/mbedtls/ecdh.h",
+        "sha256": "638011cd4d5a40de48639169c4ce6c24104b2bb369caf2321f2fe453258b0568",
+        "size": 19585
+      },
+      {
+        "path": "lib/tls/include/mbedtls/ecdsa.h",
+        "sha256": "c4e419b690d0da2631d7c1f6893e392f7ad02a818b8cb24a323b66caea9eada0",
+        "size": 31774
+      },
+      {
+        "path": "lib/tls/include/mbedtls/ecjpake.h",
+        "sha256": "13a7908d6c9193ef176baf4250bd235ae6813b2a44d7c5dc2692294587df5d42",
+        "size": 12737
+      },
+      {
+        "path": "lib/tls/include/mbedtls/ecp.h",
+        "sha256": "f0cb2c6d6962623e7b379bcacb8a188cee24285adb31823b89fe05749187ed36",
+        "size": 69358
+      },
+      {
+        "path": "lib/tls/include/mbedtls/entropy.h",
+        "sha256": "9c3fc1d14497c0989c0f2ea590f708093f4dac39228353eeb1f5f83392df3dca",
+        "size": 9558
+      },
+      {
+        "path": "lib/tls/include/mbedtls/error.h",
+        "sha256": "ddcb14c1bf9d6fd2f2f1d2eb62117ce9bf05a0f9430c6931d7555b23f9ed3ddb",
+        "size": 6543
+      },
+      {
+        "path": "lib/tls/include/mbedtls/gcm.h",
+        "sha256": "e28c3e5923269dbc921bc57e83e0ab2a6488a16e1bcbae943e5ad36ccc57d1f4",
+        "size": 17601
+      },
+      {
+        "path": "lib/tls/include/mbedtls/hkdf.h",
+        "sha256": "58c991c0bc9e821ee8abcded770b83b40682ccc3c12b1bc58b35a853d104a12a",
+        "size": 5210
+      },
+      {
+        "path": "lib/tls/include/mbedtls/hmac_drbg.h",
+        "sha256": "08a52034212dcd99aefc603c9eb62cce1c3d33d41142efca626d7baa80b73630",
+        "size": 18525
+      },
+      {
+        "path": "lib/tls/include/mbedtls/lms.h",
+        "sha256": "00a6e65ca542180223b60180790a9fce8903ee85644eca914c9f7ae86f626350",
+        "size": 20679
+      },
+      {
+        "path": "lib/tls/include/mbedtls/mbedtls_config.h",
+        "sha256": "004edfaa0f9877a9f3baa7911ab708fd9d7c615f836f6b6674434e337145b7be",
+        "size": 159124
+      },
+      {
+        "path": "lib/tls/include/mbedtls/md.h",
+        "sha256": "89c41b36251ab26facdedc7b379ad5236af8f941cae58941be7f6de690fecd4e",
+        "size": 20237
+      },
+      {
+        "path": "lib/tls/include/mbedtls/md5.h",
+        "sha256": "21893a1ffcb6d65057178a45977774ed249387ace6d733f32434d8546dd827f7",
+        "size": 5359
+      },
+      {
+        "path": "lib/tls/include/mbedtls/memory_buffer_alloc.h",
+        "sha256": "cf561b299149797735dd23e5cd898aa503a6e4e35fe196e3d8a3d74d2d16bb94",
+        "size": 4722
+      },
+      {
+        "path": "lib/tls/include/mbedtls/net_sockets.h",
+        "sha256": "61ba8b8ac6aafb07ac3e147645579f7dca872e3f95b309036804dda2d909ea6f",
+        "size": 11633
+      },
+      {
+        "path": "lib/tls/include/mbedtls/nist_kw.h",
+        "sha256": "a63a6452d9de9f8f84cbf05cc6f3a710c1ad7b4fc305c04924a12c7ee97ddc8d",
+        "size": 6977
+      },
+      {
+        "path": "lib/tls/include/mbedtls/oid.h",
+        "sha256": "43b033ffcf575a549267f5a561c40ebd33d6ff6dea12981dd186b9edc2ffe9de",
+        "size": 40204
+      },
+      {
+        "path": "lib/tls/include/mbedtls/pem.h",
+        "sha256": "df7044dbd27684d4305a93077a3bd5af661a21443897f81a8a0a82cec6a8fdbf",
+        "size": 5900
+      },
+      {
+        "path": "lib/tls/include/mbedtls/pk.h",
+        "sha256": "b6974afcc43dbcddbcb222a689caccc011044f2c8b8843571b4584254c500bc2",
+        "size": 57657
+      },
+      {
+        "path": "lib/tls/include/mbedtls/pkcs12.h",
+        "sha256": "37ea587a2be9212b54dc65aaf3916165241b241c925b7368a22d22acb20b39e4",
+        "size": 8710
+      },
+      {
+        "path": "lib/tls/include/mbedtls/pkcs5.h",
+        "sha256": "d461711e57754093228a127268303bf03f33522d05aff3d1e0f3915bb5e4e370",
+        "size": 8307
+      },
+      {
+        "path": "lib/tls/include/mbedtls/pkcs7.h",
+        "sha256": "565d6baf3c1cc3eb7cd27bb6560e6e4f5a78b3eb82854150261360eaba9f015f",
+        "size": 10313
+      },
+      {
+        "path": "lib/tls/include/mbedtls/platform.h",
+        "sha256": "e6e1edc99d90698acf751d5d837c9b59898d7277deb993bcbf7473172b7a3523",
+        "size": 18554
+      },
+      {
+        "path": "lib/tls/include/mbedtls/platform_time.h",
+        "sha256": "5baf1588bccb5ef634e765012e4e1d680f1ded4d62e2a6573b5c238546f71327",
+        "size": 1938
+      },
+      {
+        "path": "lib/tls/include/mbedtls/platform_util.h",
+        "sha256": "1237d849e96bc15b479e8086160e4568c1de86563bb51c60eead45b99ad1b4ac",
+        "size": 10759
+      },
+      {
+        "path": "lib/tls/include/mbedtls/poly1305.h",
+        "sha256": "393389d0f437930fae11e0cc1f325bbd82282723dffd57f080a08f82453d1e6e",
+        "size": 6022
+      },
+      {
+        "path": "lib/tls/include/mbedtls/private_access.h",
+        "sha256": "c897213b3e534e8d5db83629177f9c01d90461ed6fea57906836262dba87056d",
+        "size": 435
+      },
+      {
+        "path": "lib/tls/include/mbedtls/psa_util.h",
+        "sha256": "382c0cc5184a102f7a6ee2ada6ebaf95c327bad7e08d9fa2ff2940e9585dde1b",
+        "size": 9180
+      },
+      {
+        "path": "lib/tls/include/mbedtls/ripemd160.h",
+        "sha256": "138b3cd792a3301fb869e5303fe0dd317743b2009b7a8f8423a51511444e23dc",
+        "size": 3441
+      },
+      {
+        "path": "lib/tls/include/mbedtls/rsa.h",
+        "sha256": "ff1c3dd80dfdaecea95bdcdd9c525cd1ad816a1590b65234cd4b7df84e08cb81",
+        "size": 57078
+      },
+      {
+        "path": "lib/tls/include/mbedtls/sha1.h",
+        "sha256": "e644d96d46d44da66e160eb69ad637f13caef1d192e3361616833b342c6a859b",
+        "size": 7501
+      },
+      {
+        "path": "lib/tls/include/mbedtls/sha256.h",
+        "sha256": "a2ee050ca15b7598a8d227cac0e0ec9fd6c38615b817737a8007e90b3feab0d9",
+        "size": 6879
+      },
+      {
+        "path": "lib/tls/include/mbedtls/sha3.h",
+        "sha256": "8cc0b3928976871e2a4847d0f6bf02da4663a94cc0779afdec3438a0c76a5499",
+        "size": 5555
+      },
+      {
+        "path": "lib/tls/include/mbedtls/sha512.h",
+        "sha256": "0f77abf1b4dfc18b865725e8a221d5d9279899c274e993005359be182b7574a2",
+        "size": 7302
+      },
+      {
+        "path": "lib/tls/include/mbedtls/ssl.h",
+        "sha256": "8163fa47c3a8605a5eb58c6ed258c98ea846863a22026a6fd7a38d8fb1244184",
+        "size": 283286
+      },
+      {
+        "path": "lib/tls/include/mbedtls/ssl_cache.h",
+        "sha256": "30211032125e7ea766170195f86a69ce44846488d2828467c9a7e5b210bd491e",
+        "size": 6112
+      },
+      {
+        "path": "lib/tls/include/mbedtls/ssl_ciphersuites.h",
+        "sha256": "f7c3136ebd9ab933aa94544880a20c1fb97ff71d320dc47f97ae70023df8270c",
+        "size": 24398
+      },
+      {
+        "path": "lib/tls/include/mbedtls/ssl_cookie.h",
+        "sha256": "dd533ea587703b57769785747d3497cbc58e0e0582d1b9a6d9eeadfc7a32e59c",
+        "size": 3140
+      },
+      {
+        "path": "lib/tls/include/mbedtls/ssl_ticket.h",
+        "sha256": "1e6edbe8c647a6471472fc82ba262bd36159a6c6b0e0d340b741006560a39700",
+        "size": 7632
+      },
+      {
+        "path": "lib/tls/include/mbedtls/threading.h",
+        "sha256": "5688b2bef81fa61b9d29bca9383931db26b7dcb8a96785dbc957b95e01292b72",
+        "size": 7255
+      },
+      {
+        "path": "lib/tls/include/mbedtls/timing.h",
+        "sha256": "177074f8d1699bfd8940eef3749e018f10298ad39af1cbe3a48c04126408ce1c",
+        "size": 2695
+      },
+      {
+        "path": "lib/tls/include/mbedtls/version.h",
+        "sha256": "ed3e527b2f2ab3b9c9e2633a1a49a764fb3854fc44835afa07f325ce671334de",
+        "size": 2270
+      },
+      {
+        "path": "lib/tls/include/mbedtls/x509.h",
+        "sha256": "aa138f6080869285173296afd08727e0ab0313cca959b830250b72a3c37a3bc4",
+        "size": 21271
+      },
+      {
+        "path": "lib/tls/include/mbedtls/x509_crl.h",
+        "sha256": "f5fa1c1bfeac75548fd9b68903e05c5a4435634c1f1457d0ffdd2becd0cd72f1",
+        "size": 6376
+      },
+      {
+        "path": "lib/tls/include/mbedtls/x509_crt.h",
+        "sha256": "2bc2f06295bce2b267a4efb608b2e6f8f751f0c58acf35a63d47b946860afd80",
+        "size": 56555
+      },
+      {
+        "path": "lib/tls/include/mbedtls/x509_csr.h",
+        "sha256": "dd0bcea7e36ddb018affc8b7b52f1f7e9fb12b5f69c8c712f9c2b7fd2972ed07",
+        "size": 14529
+      },
+      {
+        "path": "lib/tls/include/psa/build_info.h",
+        "sha256": "9eb0dbed47ac851acee62bd0829ce177aac6fe8515a4ce7e904ecf71829cb3d0",
+        "size": 500
+      },
+      {
+        "path": "lib/tls/include/psa/crypto.h",
+        "sha256": "1f5b3a248a348ea39d093208067e377e5c8908718e71e396f9ff4d2c7fb5ebdd",
+        "size": 246370
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_adjust_auto_enabled.h",
+        "sha256": "34ea7513c9ed3467b5d185ec350f207caf31160ad1d24369b86593050449edae",
+        "size": 1125
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_adjust_config_dependencies.h",
+        "sha256": "7dae42efb18e0f3d428fd0e4b4223534b66b650a56b7cf7302b4e179e81e2f56",
+        "size": 2016
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_adjust_config_key_pair_types.h",
+        "sha256": "9cb1fba3c26ab4feada289813242545670f9703c5ebe9f5ab336f3dbdea4a1b5",
+        "size": 3869
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_adjust_config_synonyms.h",
+        "sha256": "039eb983eb52a46bc273d513e0e17817bd77015004efdb3f9cd8b65eac02de77",
+        "size": 2028
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_builtin_composites.h",
+        "sha256": "1e2eec329b2b4ec3b5da3f9d5761bc5645833445401a43cbff812fdb76b0ae9e",
+        "size": 7420
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_builtin_key_derivation.h",
+        "sha256": "8b3d5d3174dbd33e5e332f51e5f00d2734716f3e744656631bccb4d355e92bdc",
+        "size": 4863
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_builtin_primitives.h",
+        "sha256": "a3078c5637a4ef2a40ef022f89881b8ca5d3321bcab31f6f550c6154c58543c5",
+        "size": 3932
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_compat.h",
+        "sha256": "0c0396d7f339f9207af3a003e98e9921516367c71d53724cb42e32f0f66142f7",
+        "size": 8750
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_config.h",
+        "sha256": "dd8222851bf799827f45aab2b7783d5e65c8e54c24092ec0dbafa2b259612bef",
+        "size": 6400
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_driver_common.h",
+        "sha256": "25207d12a91fc8c0670370596c3306c256ec054b4d6a6d1dd9b5bbb7d5bbe35b",
+        "size": 1559
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_driver_contexts_composites.h",
+        "sha256": "9f6bc40047a2d0d48361d82e5a5b05c477d946518b0091a3d4cb8c2cd0c877fd",
+        "size": 5938
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_driver_contexts_key_derivation.h",
+        "sha256": "77c8ef9b7a8fac177a53472c7a39a9835da61bf864df951979cd15f71143796f",
+        "size": 2061
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_driver_contexts_primitives.h",
+        "sha256": "829aaa3fbf90beeb20bf989a9db20829469d4875d514d0cc18591f8748a0ba0c",
+        "size": 4079
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_extra.h",
+        "sha256": "7357e1a806b9cf2fc677d9b0d4890eb1876a9430167955921bca6b8b0b98d2a0",
+        "size": 93406
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_legacy.h",
+        "sha256": "51c4415dcae97a01f1f0f3901e3e7d91b623cbc30d02e8d9496542545966aae4",
+        "size": 3119
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_platform.h",
+        "sha256": "26db28657e60ff6c3198b83e10ba86b25ced721cdda1d67e1c0ec679f1f7d041",
+        "size": 3554
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_se_driver.h",
+        "sha256": "cecf5150230f20d60ad8df60fa96982bb40ecbbb90ff54a14c98f180438b62e1",
+        "size": 67908
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_sizes.h",
+        "sha256": "a2ec8ebd505ba034ea8916cacd10734c9b82850b120a78c0ce7944e26ee0fb2b",
+        "size": 57453
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_struct.h",
+        "sha256": "0f5b72d1c0f7ff64a4823998d4641c80f29091a372bce8385261bf7419c81655",
+        "size": 18934
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_types.h",
+        "sha256": "219ac995d8c48ee0a70a35f1bb70c92215151862c2a1c22385c7018c9ccb7aa6",
+        "size": 20297
+      },
+      {
+        "path": "lib/tls/include/psa/crypto_values.h",
+        "sha256": "bbb8fea69782eb077317e973e6ba92d3024e69932f284265041cadc35307f0e3",
+        "size": 122513
+      },
+      {
+        "path": "lib/tls/libmbedcrypto.a",
+        "sha256": "3b79c90e3062222652a0ff78f8095f77cf3052d97ab405698bed337da73fc746",
+        "size": 825032
+      },
+      {
+        "path": "lib/tls/libmbedtls.a",
+        "sha256": "becf7a1455099d6471e28bb47f45e81eba6ae5b8c04cf02abdadf641aef0a232",
+        "size": 379656
+      },
+      {
+        "path": "lib/tls/libmbedx509.a",
+        "sha256": "ed8ad68242fc4a0dd7d19623ee9d02332937da15e5fbf001fb2c2dab47668599",
+        "size": 87800
+      },
+      {
+        "path": "lib/tls/mbedtls_config.h",
+        "sha256": "004edfaa0f9877a9f3baa7911ab708fd9d7c615f836f6b6674434e337145b7be",
+        "size": 159124
+      },
+      {
+        "path": "lib/tls/tls_build.json",
+        "sha256": "3bd7967530b7b354749314027b53f7ee20513dcc8f1304469cadd97627a253b7",
+        "size": 19742
+      }
+    ],
+    "unverified": [
+      "仅 POSIX 使用 mbedTLS；Windows 走系统 Schannel（不使用/不打包 mbedTLS）",
+      "未做公网 TLS 握手（任务卡只要求后端冒烟与静态链接验证）"
+    ]
+  },
+  "stdlib_snapshot": {
+    "canonical_source": "stdlib",
+    "snapshot_formula": "sha256(concat(sorted(relpath + '\\0' + file_sha256 + '\\n')))",
+    "snapshot_sha256": "bd21c26aa4f6d2944865331bea0f9d8be4f5c14ef902fcc9a1181176e673550c",
+    "file_count": 86,
+    "total_bytes": 1032336,
+    "file_count_source_pure": 101,
+    "excluded_count": 15,
+    "excluded": [
+      {
+        "module": "HTTP服务端",
+        "path": "HTTP服务端.light",
+        "blocking_imports": [
+          {
+            "import": "选择器",
+            "category": "纯光明实现（但依赖链被阻断）",
+            "reason": "依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）"
+          }
+        ],
+        "reason": "选择器：依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）"
+      },
+      {
+        "module": "JSONL",
+        "path": "JSONL.light",
+        "blocking_imports": [
+          {
+            "import": "json",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          }
+        ],
+        "reason": "json：导入 Python 生态模块（原生腿不加载 .py/Python）"
+      },
+      {
+        "module": "主控",
+        "path": "分布式/主控.light",
+        "blocking_imports": [
+          {
+            "import": "调度核心",
+            "category": "纯光明实现（但依赖链被阻断）",
+            "reason": "依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）"
+          }
+        ],
+        "reason": "调度核心：依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）"
+      },
+      {
+        "module": "代理工具集",
+        "path": "代理工具集.light",
+        "blocking_imports": [
+          {
+            "import": "locale",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          },
+          {
+            "import": "进程树",
+            "category": "纯光明实现（但依赖链被阻断）",
+            "reason": "依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）"
+          }
+        ],
+        "reason": "locale：导入 Python 生态模块（原生腿不加载 .py/Python）；进程树：依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）"
+      },
+      {
+        "module": "代理循环",
+        "path": "代理循环.light",
+        "blocking_imports": [
+          {
+            "import": "json",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          },
+          {
+            "import": "大模型客户端",
+            "category": "纯光明实现（但依赖链被阻断）",
+            "reason": "依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）"
+          }
+        ],
+        "reason": "json：导入 Python 生态模块（原生腿不加载 .py/Python）；大模型客户端：依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）"
+      },
+      {
+        "module": "伪终端",
+        "path": "伪终端.light",
+        "blocking_imports": [
+          {
+            "import": "ctypes",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          },
+          {
+            "import": "struct",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          },
+          {
+            "import": "importlib",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          }
+        ],
+        "reason": "ctypes：导入 Python 生态模块（原生腿不加载 .py/Python）；struct：导入 Python 生态模块（原生腿不加载 .py/Python）；importlib：导入 Python 生态模块（原生腿不加载 .py/Python）"
+      },
+      {
+        "module": "大模型客户端",
+        "path": "大模型客户端.light",
+        "blocking_imports": [
+          {
+            "import": "json",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          },
+          {
+            "import": "urllib.parse",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          },
+          {
+            "import": "流式",
+            "category": "纯光明实现（但依赖链被阻断）",
+            "reason": "依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）"
+          },
+          {
+            "import": "SSE",
+            "category": "需补门面",
+            "reason": "导入非纯光明分类模块（分类=需补门面）"
+          }
+        ],
+        "reason": "json：导入 Python 生态模块（原生腿不加载 .py/Python）；urllib.parse：导入 Python 生态模块（原生腿不加载 .py/Python）；流式：依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）；SSE：导入非纯光明分类模块（分类=需补门面）"
+      },
+      {
+        "module": "并发",
+        "path": "并发.light",
+        "blocking_imports": [
+          {
+            "import": "asyncio",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          }
+        ],
+        "reason": "asyncio：导入 Python 生态模块（原生腿不加载 .py/Python）"
+      },
+      {
+        "module": "数学",
+        "path": "数学.light",
+        "blocking_imports": [
+          {
+            "import": "随机",
+            "category": "薄门面",
+            "reason": "导入非纯光明分类模块（分类=薄门面）"
+          }
+        ],
+        "reason": "随机：导入非纯光明分类模块（分类=薄门面）"
+      },
+      {
+        "module": "流式",
+        "path": "流式.light",
+        "blocking_imports": [
+          {
+            "import": "ssl",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          },
+          {
+            "import": "codecs",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          },
+          {
+            "import": "选择器",
+            "category": "纯光明实现（但依赖链被阻断）",
+            "reason": "依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）"
+          }
+        ],
+        "reason": "ssl：导入 Python 生态模块（原生腿不加载 .py/Python）；codecs：导入 Python 生态模块（原生腿不加载 .py/Python）；选择器：依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）"
+      },
+      {
+        "module": "调度核心",
+        "path": "分布式/调度核心.light",
+        "blocking_imports": [
+          {
+            "import": "并发",
+            "category": "纯光明实现（但依赖链被阻断）",
+            "reason": "依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）"
+          },
+          {
+            "import": "HTTP服务端",
+            "category": "纯光明实现（但依赖链被阻断）",
+            "reason": "依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）"
+          }
+        ],
+        "reason": "并发：依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）；HTTP服务端：依赖已排除的纯光明模块（间接依赖 Python 生态/非纯模块）"
+      },
+      {
+        "module": "进程树",
+        "path": "进程树.light",
+        "blocking_imports": [
+          {
+            "import": "codecs",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          },
+          {
+            "import": "ctypes",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          }
+        ],
+        "reason": "codecs：导入 Python 生态模块（原生腿不加载 .py/Python）；ctypes：导入 Python 生态模块（原生腿不加载 .py/Python）"
+      },
+      {
+        "module": "选择器",
+        "path": "选择器.light",
+        "blocking_imports": [
+          {
+            "import": "ssl",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          }
+        ],
+        "reason": "ssl：导入 Python 生态模块（原生腿不加载 .py/Python）"
+      },
+      {
+        "module": "重试",
+        "path": "重试.light",
+        "blocking_imports": [
+          {
+            "import": "asyncio",
+            "category": "Python 生态",
+            "reason": "导入 Python 生态模块（原生腿不加载 .py/Python）"
+          }
+        ],
+        "reason": "asyncio：导入 Python 生态模块（原生腿不加载 .py/Python）"
+      },
+      {
+        "module": "颜色处理",
+        "path": "颜色处理.light",
+        "blocking_imports": [
+          {
+            "import": "随机",
+            "category": "薄门面",
+            "reason": "导入非纯光明分类模块（分类=薄门面）"
+          }
+        ],
+        "reason": "随机：导入非纯光明分类模块（分类=薄门面）"
+      }
+    ],
+    "policy": {
+      "pure_light_only": true,
+      "include_globs": [
+        "stdlib/**/*.light（仅 0B 分类=纯光明实现 且依赖闭包自闭合）"
+      ],
+      "exclude_python_impl": "不打包任何 .py 实现；严禁把同名 .py 改名/改扩展伪装成 .light。每个模块必须是仓库内已有 .light 源文件且含“纯光明实现”魔数。",
+      "magic_check": "闭包内每个 .light 文件正文均含“纯光明实现”字样（与 0B 盘点口径一致）",
+      "line_endings": "LF（校验无 CRLF）",
+      "module_resolution": "包内按 stdlib/<模块>.light 平铺；分布式子目录保留相对路径",
+      "subdirs": {
+        "strategy": "保留 stdlib/ 下子目录相对路径，不扁平化；模块名按文件名 stem 解析",
+        "directories": [
+          "分布式"
+        ],
+        "files": [
+          "分布式/节点.light",
+          "分布式/节点核心.light",
+          "分布式/节点网络.light"
+        ]
+      },
+      "lightpub": {
+        "source_dir": "stdlib/lightpub",
+        "packaged": false,
+        "py_files_in_source": 56,
+        "light_files_in_source": 0,
+        "strategy": "stdlib/lightpub 当前只有 .py 实现（0 个 .light），按纯光明源码包底线不打包 .py；若后续补齐纯光明 .light 模块，按同一魔数+依赖闭包规则纳入。",
+        "py_names_sample": [
+          "CSV.py",
+          "HTTP客户端.py",
+          "HTTP服务端.py",
+          "JSON.py",
+          "SQLite.py",
+          "Socket.py",
+          "URL解析.py",
+          "Web框架.py"
+        ]
+      }
+    },
+    "d8": {
+      "canonical_source": "light/stdlib（light-merge/stdlib 为 canonical）",
+      "policy": "D8：按 canonical light/stdlib 生成纯光明闭包快照并记录源文件 SHA256，可作为 lightharness/stdlib 快照对齐源；lightharness 独有模块归 3G2 处理，本卡不改 lightharness 仓。",
+      "lightharness_alignment": {
+        "source": "reports/light_indep/0b_lh_stdlib_inventory.csv（ADR-0B 盘点）",
+        "overlap_modules": 87,
+        "lightharness_only_modules": [
+          "UTF8增量解码器",
+          "事件循环",
+          "代理运行时",
+          "套接字",
+          "流式TLS"
+        ],
+        "note": "本构建机工作树未检出 lightharness 仓，未重新生成其快照；只固化口径与对齐基线。"
+      }
+    },
+    "files": [
+      {
+        "path": "Base64.light",
+        "sha256": "3e1cd1ee2bdc319c0acde0873d7d548115269c0f547483a155a2bb5f4219bb09",
+        "size": 10298
+      },
+      {
+        "path": "CSV.light",
+        "sha256": "0b2e4c4d1b347d6a350ff90577749ff7a523fd42ce28a689b75b1ae3daffd76a",
+        "size": 9641
+      },
+      {
+        "path": "CSV读写器.light",
+        "sha256": "f15b1ba8a39d5a4d0c192775a0b7288b7c3cf5913c9fbfb4f2cf1a66f66d0dc4",
+        "size": 16154
+      },
+      {
+        "path": "JSON.light",
+        "sha256": "4c4a706c32810c12cace74767c0c928992696517ee6ec10c9e579900e9a5a0a1",
+        "size": 36604
+      },
+      {
+        "path": "JSON核心.light",
+        "sha256": "451d60cb8aa22ce65ec5ad7939a408e20206310a3774a5333be780f5e5d320d6",
+        "size": 20213
+      },
+      {
+        "path": "JSON编解码.light",
+        "sha256": "ef70a428e9ee3b865994b1f31efdffe299e8e07e0920d9b6531e1ad96645ad26",
+        "size": 8012
+      },
+      {
+        "path": "XML.light",
+        "sha256": "12632126b07ba6d3737d37113888a8b4be19dd2e0773e9b2e8d5f6f089f7585f",
+        "size": 18025
+      },
+      {
+        "path": "errno.light",
+        "sha256": "c6be7686f53d43772049289eeed54236d25a1d150296a53a64c45e2c096acd94",
+        "size": 3799
+      },
+      {
+        "path": "inspect.light",
+        "sha256": "68baeaacc79c9722b2fad2bbc3b59f22aba280f25b4e1bf1f4a17f210c3479b1",
+        "size": 1268
+      },
+      {
+        "path": "os.light",
+        "sha256": "cd08e9463be4fab722d79e3f8027f7eefdd4a1fcce395b687a8dfb1d2cd4ea42",
+        "size": 4428
+      },
+      {
+        "path": "re.light",
+        "sha256": "22a41cd4cf7439f4d09f735d63caa45735c3edff3f7daf5e9c66d90d4b3a1b95",
+        "size": 38126
+      },
+      {
+        "path": "selectors.light",
+        "sha256": "48634148ae23c2f8c6f51742b9670c4f3aa9cebca9622d9c38dc1e7824d25d3f",
+        "size": 3744
+      },
+      {
+        "path": "socket.light",
+        "sha256": "0e916166bdf27a8d8c89f32fe0739d10bca26382f380b38002a1d9377fb28cce",
+        "size": 7641
+      },
+      {
+        "path": "subprocess.light",
+        "sha256": "1e1f13b7e4fa78ba08ef1a22aac6ce9eba1eca9ffb63df050229844502828023",
+        "size": 10266
+      },
+      {
+        "path": "sys.light",
+        "sha256": "e64015617a7d376e88c789b21138ac3e7c2dc496ab6ee3e32d2a21883c98fe6b",
+        "size": 2108
+      },
+      {
+        "path": "threading.light",
+        "sha256": "111fae5f77c7509ed7467f4e60bae889e3eeb5694a30fe822f8cc85836f43a1a",
+        "size": 5009
+      },
+      {
+        "path": "time.light",
+        "sha256": "8997617d5781b091411835fa2a84be33c781701738d1b4ace5805fc4e16631de",
+        "size": 3535
+      },
+      {
+        "path": "uuid工具.light",
+        "sha256": "437f49ce7dc9bf823b8780672a3eaa6d71ae9aa783e0f9bed4fa3d3af90cb378",
+        "size": 7890
+      },
+      {
+        "path": "中国传统节日.light",
+        "sha256": "9231f545f5c33ff1c729cb10e8185dcb45dd8fd21afa6e021f4d12b84248c918",
+        "size": 10687
+      },
+      {
+        "path": "中国行政区划.light",
+        "sha256": "de895cee7c78efeecaf2bfc59906d022e74388257b363efc3c7cae142586be6d",
+        "size": 31274
+      },
+      {
+        "path": "中文分词.light",
+        "sha256": "c86c28602e7de5cebfa5fbd3887096b8e48f01693558fbf60d336940a25fe388",
+        "size": 11506
+      },
+      {
+        "path": "中文数字转换.light",
+        "sha256": "dfd48411b7dee9a059d016e3b2095677089baf91b3f10ac8a09ea50d870c8fae",
+        "size": 8721
+      },
+      {
+        "path": "中文文本处理.light",
+        "sha256": "5c9abcfc2e7a2051ace937c019e5776bcc698547af617ab90124d0ec1a5154d1",
+        "size": 6331
+      },
+      {
+        "path": "中文编码.light",
+        "sha256": "f8ccc4286c4ed674935cd6ce0722a5297329214bb15f488b2514d38e122997d5",
+        "size": 13433
+      },
+      {
+        "path": "中止.light",
+        "sha256": "a985b521255c3632ca1aadd8271ddc3828fa6c8d9a5f0bd9ab628a13d4249212",
+        "size": 4412
+      },
+      {
+        "path": "事件总线.light",
+        "sha256": "4d7d5edc6cd1a28d69b66e8d4d2211acd1238e86efeb48cef40f302f030cee87",
+        "size": 12185
+      },
+      {
+        "path": "内置核心列表.light",
+        "sha256": "9d8555042d7139fb2d3e8c5b62f6ab0e6a64e89d598d4b46b0cefc5ad08bd359",
+        "size": 5827
+      },
+      {
+        "path": "内置核心判型.light",
+        "sha256": "05cc28548835f3c8ff843972ef91879822d20cdc55d218ac85804d17f87d13fd",
+        "size": 6210
+      },
+      {
+        "path": "内置核心字典.light",
+        "sha256": "95d1111cadba3519ab3b27c6fca170640adc372d5fbc0b938043f89535a03505",
+        "size": 3570
+      },
+      {
+        "path": "内置核心字符串.light",
+        "sha256": "e94fff2c4f266a5827572c06f8a1758232217d4c1f194cc81bb33c3cb12c3f5f",
+        "size": 3382
+      },
+      {
+        "path": "内置核心系统.light",
+        "sha256": "b875f4c9077c60f06f2166c7dd177b7da8cac73982d7f029b6be93e2f35c4180",
+        "size": 1686
+      },
+      {
+        "path": "内置核心路径.light",
+        "sha256": "2d59e36a1203062cb7699d90a40ce4181d495d7cf0ddae02087614d50cf8ac10",
+        "size": 4915
+      },
+      {
+        "path": "内置核心转换.light",
+        "sha256": "d2756603e14dd2f334160730427c6cd39fa3c863e565f535d6f59a54ddf98f78",
+        "size": 3142
+      },
+      {
+        "path": "农历.light",
+        "sha256": "80c09e3a7dd66d490c2273e034e2eb730bd732b32363dcda11593f9161ff671d",
+        "size": 27803
+      },
+      {
+        "path": "分布式/节点.light",
+        "sha256": "979e0f5a23a89ed4d9f1dbc9cc3e18c9610e6b7d00c4dc90b17b7d5e8c444d2f",
+        "size": 955
+      },
+      {
+        "path": "分布式/节点核心.light",
+        "sha256": "f53dbdb863e19a566fe4674549ec97498de0414da5f8488d5414656a3e6f402e",
+        "size": 10066
+      },
+      {
+        "path": "分布式/节点网络.light",
+        "sha256": "473d4704905ae856145e6936d128d35b997e0762bdb5eb66a73e9ff981b64c82",
+        "size": 25317
+      },
+      {
+        "path": "列表工具.light",
+        "sha256": "0007aa44bd95b7b828c0c0c625e722b8655cde1ef315d90b4ca3e3fc7c124447",
+        "size": 13487
+      },
+      {
+        "path": "协程.light",
+        "sha256": "16f7e00f614ab7ce2fe7c608adb11d1fc194e2a52803c9c2b0db4aa780cc7ed9",
+        "size": 12314
+      },
+      {
+        "path": "参数解析.light",
+        "sha256": "95ac6d92dea7d22fcacfa457298c652b52ee936288984c053147ad60a6d72098",
+        "size": 11342
+      },
+      {
+        "path": "向量.light",
+        "sha256": "5264811bbfb1ebe6cf4c1104bb9f9a545d1baf48e7f8e6453cbc0d25eda68668",
+        "size": 8696
+      },
+      {
+        "path": "哈希.light",
+        "sha256": "32be421b824913ffa6c4fb341345f0d7bbd686e2b31d38d8b155aead51c31dce",
+        "size": 1925
+      },
+      {
+        "path": "图像处理基础.light",
+        "sha256": "ae8460c5457ed616b3afd7d02fa0b0593999203d855ba667dc3d64a543189d98",
+        "size": 7696
+      },
+      {
+        "path": "复数.light",
+        "sha256": "30ccf7151b0190fd68bc02bd4ed76b884b41429b16e4c9e94dc3970e31b30f72",
+        "size": 5153
+      },
+      {
+        "path": "字符串工具.light",
+        "sha256": "b6619457c8afa076e6ca3297eae22a3b9790d9102fd8685cd27e929d1743cf36",
+        "size": 25893
+      },
+      {
+        "path": "字符串工具轻量.light",
+        "sha256": "2cc1e166e1154f813a1ae38d66ff703b7c86a9116c115db046e07cda7c79edae",
+        "size": 7584
+      },
+      {
+        "path": "字符串常量.light",
+        "sha256": "8ebd31e9be6bc518e07397d2f251a5921f8605f18466a7e3d50fc107985e850c",
+        "size": 8975
+      },
+      {
+        "path": "字节缓冲.light",
+        "sha256": "d9ebac5ae6c8dc11e32bd2affd8c87680cfc97ffda2ad95db0213d0d22860d85",
+        "size": 3968
+      },
+      {
+        "path": "对象池缓存.light",
+        "sha256": "852bbb864bb92c3a341206a4e97e484625cb5853505c5a8e1556b11fcd7fbd9f",
+        "size": 20604
+      },
+      {
+        "path": "度量.light",
+        "sha256": "ae6dff15ea6b9223755ac1b21e99c0fad2f30b56b2a0fd0a571c96f2c3f8ed47",
+        "size": 6699
+      },
+      {
+        "path": "手机号校验.light",
+        "sha256": "0e8a59398a67f41a79fb209ebfc6932b7ab8bffe826ae53bfeba72835ec15cf5",
+        "size": 7708
+      },
+      {
+        "path": "拼音转换.light",
+        "sha256": "4ee56dd1ce45ac1f6c5d3b57fd07f55dc8aea9d8ebfa504f53874cd0338317a9",
+        "size": 117533
+      },
+      {
+        "path": "排序.light",
+        "sha256": "faff56accfbc56227068be3cbcee59b9fa51d6c76b3bac3f5f0c68d6d302d2df",
+        "size": 3918
+      },
+      {
+        "path": "排版.light",
+        "sha256": "9c969012b173b8e0ac9cda68b0ce3d700b619c435122ba66e8e1c1d806b848ea",
+        "size": 9033
+      },
+      {
+        "path": "插件.light",
+        "sha256": "c26fd8bfe9b61fe76e2c384b9660e5fd184579a5ecbb720195de6467582801d7",
+        "size": 8332
+      },
+      {
+        "path": "操作系统.light",
+        "sha256": "28858d06c5603f1160100b0341d556201c381ffb94dc4c3e95ee4b19c59e8c42",
+        "size": 2718
+      },
+      {
+        "path": "数学统计.light",
+        "sha256": "d412df952bcedf2fea1f4ba394edc46e4682d5d660cd726cee6206cbd939bf2c",
+        "size": 8635
+      },
+      {
+        "path": "数据结构.light",
+        "sha256": "220899273a1d5cef103db08d0da908f51cea557fed16384b3c73fcad3e9b070e",
+        "size": 16565
+      },
+      {
+        "path": "数据结构轻量.light",
+        "sha256": "8bfe24d1d2891ad45264f5e8eee8f99ce5787a8d7555e85854aab360fc1bce70",
+        "size": 5268
+      },
+      {
+        "path": "数据验证.light",
+        "sha256": "882a95e2d5c94d3432869bc113a6ca5a43115416b5b4021485b6960a490fe238",
+        "size": 16466
+      },
+      {
+        "path": "文件流.light",
+        "sha256": "9ff2fc44acd57cb713b23b13b775d7e48dcbc7f3d7267a9fb27f7414dd6da84e",
+        "size": 1660
+      },
+      {
+        "path": "文件系统.light",
+        "sha256": "b540abce5eb3257456ff7f78826b149247eb66ee6182e6ce20193908601f27f8",
+        "size": 64202
+      },
+      {
+        "path": "断言工具.light",
+        "sha256": "661a6b83bf685a7553eb0d758859789c7fd6d459f181d66ad619e6a484d3598a",
+        "size": 14598
+      },
+      {
+        "path": "断言工具轻量.light",
+        "sha256": "59d58f7d55b35b376b7165599dcf64e3a8676c1cebae79037af83f5fd93ff8d4",
+        "size": 2963
+      },
+      {
+        "path": "日期时间轻量.light",
+        "sha256": "f502de6d1e8d3bd40aec04325a6e5bbf0eefc9108eb874be29b9c11294718ff4",
+        "size": 3180
+      },
+      {
+        "path": "格式化.light",
+        "sha256": "8cfe1eb3e2c2d1324873bf8eb53138c8780d83ff2e7809045555ee968fecbaaf",
+        "size": 8335
+      },
+      {
+        "path": "模式校验.light",
+        "sha256": "52a2bf42e755612f1da1fca69e6ba526398990403fff5f6c796a8c8090aadd45",
+        "size": 8074
+      },
+      {
+        "path": "模板.light",
+        "sha256": "b4a64883b8d33adf3dc433626b6cf364a3fa12c9da733a05c15690a34ef33d15",
+        "size": 5251
+      },
+      {
+        "path": "正则表达式.light",
+        "sha256": "08acfc27e8e538e49a9c7872d8b5c762c308f8c6c347f475fdea1aa99f45b001",
+        "size": 8768
+      },
+      {
+        "path": "测试.light",
+        "sha256": "7927525b440f7d688313ce16190a030bfece3dfb01d3326b4cb9c3d3fd9a4c86",
+        "size": 11103
+      },
+      {
+        "path": "统计.light",
+        "sha256": "b8b5a619f62488c72c7a8fa97f76658399697f35db1ad486d150507af6ecac08",
+        "size": 7340
+      },
+      {
+        "path": "缓存.light",
+        "sha256": "52ba7db455a27e3d043be558aae155cf5e8a0222327c1a66ba8eede14380f132",
+        "size": 7163
+      },
+      {
+        "path": "编码.light",
+        "sha256": "e1cdf8dc2d1ecc3ab624700e20c446e8fe8110f755f571890bd296821c8c7455",
+        "size": 4755
+      },
+      {
+        "path": "编码解码.light",
+        "sha256": "9bcc8ae23c02d15dfbbafa089c7917cb74969b13f73e0ae927be1557d13b7ce8",
+        "size": 21714
+      },
+      {
+        "path": "装饰器.light",
+        "sha256": "4b21a4850f056cd3c2c920db861a65869e52f3acdfdcb41bea70c65032346c27",
+        "size": 13479
+      },
+      {
+        "path": "路径护栏.light",
+        "sha256": "d573ee449a3135f4a0e50318e09bc7ec37ee8ba9684ac6b85b8fbac0bcebca62",
+        "size": 26670
+      },
+      {
+        "path": "路径运算.light",
+        "sha256": "d5f650d226e84da740ed63555991faa2690bc610fa66bc951d62cc31596ee9b9",
+        "size": 6113
+      },
+      {
+        "path": "身份证校验.light",
+        "sha256": "a86c4f9d861ff4f84dee625861f494c284f87ca7cd5784b0ca4aac2be4a3b910",
+        "size": 10934
+      },
+      {
+        "path": "进度条.light",
+        "sha256": "f1e3fd53fb71fefa3d2ccb0859e11315e17f86bc665444fc1b97149a6a5597a5",
+        "size": 6573
+      },
+      {
+        "path": "进程.light",
+        "sha256": "da3f3b8fc936e25aae32d88e630a02941556d9c489eaf4712e4adaac99513619",
+        "size": 1253
+      },
+      {
+        "path": "配置.light",
+        "sha256": "81a0065fe08fada952ca17cd4543d6cc6ad708889822bee241a9e205ea843cff",
+        "size": 15364
+      },
+      {
+        "path": "集合.light",
+        "sha256": "7cc6ec322d1a570da2233b86e83ea145ec081df29f32a562c275b0b4d52c5f04",
+        "size": 14781
+      },
+      {
+        "path": "集合工具.light",
+        "sha256": "1a43bc60b90b6d7b138bc10ecbc2e36418464b88b5852cec67f67c031a11b1bc",
+        "size": 11868
+      },
+      {
+        "path": "集合操作.light",
+        "sha256": "931b878be6e09110b892030f228346fa66115971ecb167042e20173bda720605",
+        "size": 8520
+      },
+      {
+        "path": "颜色.light",
+        "sha256": "b431d7875258311c227bb00ab0c9a6f6619d277e4679fa94dc1913f47e69f279",
+        "size": 10108
+      },
+      {
+        "path": "高级文件.light",
+        "sha256": "f6e3fe9e9581b52183aabab099e3a1745ebdd1b7a4d84c557792e22bcb3398f0",
+        "size": 8872
+      }
+    ]
+  },
+  "licenses": [
+    {
+      "component": "light（标准库源码 + 运行时库源码）",
+      "license": "MIT",
+      "path": "LICENSES/light-LICENSE.txt",
+      "sha256": "8a4e6851a0a84484626e17c6f640867f7210e217f23fe82113fc0ba2a290af66",
+      "size": 1067
+    },
+    {
+      "component": "mbedTLS 3.6.7（POSIX TLS 静态库）",
+      "license": "Apache-2.0",
+      "path": "LICENSES/mbedtls-LICENSE.txt",
+      "sha256": "9b405ef4c89342f5eae1dd828882f931747f71001cfba7d114801039b52ad09b",
+      "size": 29852,
+      "note": "mbedTLS 3.x 双许可 Apache-2.0 OR GPL-2.0-or-later，本包选 Apache-2.0"
+    },
+    {
+      "component": "LLVM/clang（仅构建机使用，不随包）",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "path": null,
+      "bundled": false
+    },
+    {
+      "component": "Windows Schannel / ws2_32 / secur32 / crypt32 / shell32",
+      "license": "操作系统组件，不随包再分发，仅链接调用",
+      "path": null,
+      "bundled": false
+    }
+  ],
+  "linking": {
+    "posix": {
+      "tls_backend": "mbedTLS",
+      "compile_define": "-DLIGHT_TLS_MBEDTLS",
+      "compile_include": "lib/tls/include",
+      "runtime_static": "lib/liblight_runtime_typed.a",
+      "runtime_object": "lib/runtime_typed.o",
+      "link_lib_dirs": [
+        "lib/tls"
+      ],
+      "link_args": [
+        "-lmbedtls",
+        "-lmbedx509",
+        "-lmbedcrypto",
+        "-lm",
+        "-pthread"
+      ],
+      "status": "已在本机（macOS POSIX）实测编译/离线链接/冒烟"
+    },
+    "windows": {
+      "tls_backend": "Schannel",
+      "compile_define": null,
+      "runtime_static": "lib/light_runtime_typed.lib",
+      "link_args": [
+        "-lws2_32",
+        "-lsecur32",
+        "-lcrypt32",
+        "-lshell32"
+      ],
+      "status": "未验证（本机非 Windows，仅静态确认）",
+      "static_check": {
+        "status": "未验证（本机非 Windows，仅静态确认）",
+        "expected_windows_link_libs": [
+          "-lws2_32",
+          "-lsecur32",
+          "-lcrypt32",
+          "-lshell32"
+        ],
+        "compiler_get_link_libs_contains_expected": true,
+        "compiler_get_link_libs_posix": null,
+        "runtime_typed_schannel_branch_backend": "Schannel",
+        "runtime_typed_mbedtls_branch_backend": "mbedTLS",
+        "static_check_ok": true
+      }
+    }
+  },
+  "platform_matrix": {
+    "darwin": {
+      "status": "已构建并实测（host）",
+      "target_triple": "x86_64-apple-macosx"
+    },
+    "linux": {
+      "status": "未验证",
+      "reason": "构建机为 macOS，无 Linux 实机/交叉工具链；需 Linux 构建机复跑本脚本",
+      "target_triple": "x86_64-unknown-linux-gnu"
+    },
+    "win32": {
+      "status": "未验证",
+      "reason": "构建机为 macOS，无法实机编译 Windows 运行时库/验证 Schannel；Windows 链接参数与 runtime_typed.c Schannel 分支已静态确认",
+      "target_triple": "x86_64-pc-windows-msvc",
+      "link_args": [
+        "-lws2_32",
+        "-lsecur32",
+        "-lcrypt32",
+        "-lshell32"
+      ],
+      "tls_backend": "Schannel",
+      "static_check": {
+        "status": "未验证（本机非 Windows，仅静态确认）",
+        "expected_windows_link_libs": [
+          "-lws2_32",
+          "-lsecur32",
+          "-lcrypt32",
+          "-lshell32"
+        ],
+        "compiler_get_link_libs_contains_expected": true,
+        "compiler_get_link_libs_posix": null,
+        "runtime_typed_schannel_branch_backend": "Schannel",
+        "runtime_typed_mbedtls_branch_backend": "mbedTLS",
+        "static_check_ok": true
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "LICENSES/light-LICENSE.txt",
+      "sha256": "8a4e6851a0a84484626e17c6f640867f7210e217f23fe82113fc0ba2a290af66",
+      "size": 1067
+    },
+    {
+      "path": "LICENSES/mbedtls-LICENSE.txt",
+      "sha256": "9b405ef4c89342f5eae1dd828882f931747f71001cfba7d114801039b52ad09b",
+      "size": 29852
+    },
+    {
+      "path": "lib/liblight_runtime_typed.a",
+      "sha256": "ed0e2b30b9231a4f164a06525967a7ee05306ef53feaa84a387a5099e5a44a33",
+      "size": 389728
+    },
+    {
+      "path": "lib/liblight_runtime_typed.dylib",
+      "sha256": "e96a0d1a528f05b726fb27f14da6e5c6c5b35e4374bf0b1711e745c6241beecd",
+      "size": 1139160
+    },
+    {
+      "path": "lib/runtime_build.json",
+      "sha256": "752f5507fe0fe6416ed6145ede12d2c9637b94313216c9647e095e66a16fb10a",
+      "size": 2535
+    },
+    {
+      "path": "lib/runtime_typed.o",
+      "sha256": "c852079cc9cce0c785254ab336add9c51c2f581df00a5a163ecd8b272787a0b6",
+      "size": 378776
+    },
+    {
+      "path": "lib/tls/LICENSE",
+      "sha256": "9b405ef4c89342f5eae1dd828882f931747f71001cfba7d114801039b52ad09b",
+      "size": 29852
+    },
+    {
+      "path": "lib/tls/include/.gitignore",
+      "sha256": "82390596acbf44ec38d3991f99fd39de51a725f409b16cbc01512da2cb4003bf",
+      "size": 46
+    },
+    {
+      "path": "lib/tls/include/CMakeLists.txt",
+      "sha256": "97d6477ba3cbd67368267dc508a4978b454001cf287685a7770d6c051b95056e",
+      "size": 742
+    },
+    {
+      "path": "lib/tls/include/mbedtls/aes.h",
+      "sha256": "ce71f35d91cf1609bddff21d613863c1177bccc97327f7994c39965ebf044b56",
+      "size": 28025
+    },
+    {
+      "path": "lib/tls/include/mbedtls/aria.h",
+      "sha256": "71fadc4b862611c8a75de841ccf4a346f756cec7345d34d2ed58398ebf79c72a",
+      "size": 14996
+    },
+    {
+      "path": "lib/tls/include/mbedtls/asn1.h",
+      "sha256": "bff209b57c95feb92edf78194f77bcc139172ff2c78b5aa0ad25a9739ce570bc",
+      "size": 27308
+    },
+    {
+      "path": "lib/tls/include/mbedtls/asn1write.h",
+      "sha256": "28187d70e8e6ed663053c748628eff16aa94aacf356664caa646139f30b27ae4",
+      "size": 16556
+    },
+    {
+      "path": "lib/tls/include/mbedtls/base64.h",
+      "sha256": "30f5bfb1b8af6ecc035d005126f25395ecc5164b810b3d8c6ade74b1acf46848",
+      "size": 2613
+    },
+    {
+      "path": "lib/tls/include/mbedtls/bignum.h",
+      "sha256": "f4167d7a91c3431f37341d0d32c72280fd912dfaf360d6fccb1cd9c5fa9da92c",
+      "size": 45718
+    },
+    {
+      "path": "lib/tls/include/mbedtls/block_cipher.h",
+      "sha256": "edddbf6b03a54e04b2ae3ee3da00a7e243a7ef3f81db5747c69884b222980898",
+      "size": 1881
+    },
+    {
+      "path": "lib/tls/include/mbedtls/build_info.h",
+      "sha256": "4bb715278f3199298220b930514ace4f461ed0e9ff27b656d6e2616a1ca3287f",
+      "size": 6163
+    },
+    {
+      "path": "lib/tls/include/mbedtls/camellia.h",
+      "sha256": "32e959e91fd7cce4f9b6fa204afaf6a713e34c7940a35e716fa5e3681aadf6bd",
+      "size": 13376
+    },
+    {
+      "path": "lib/tls/include/mbedtls/ccm.h",
+      "sha256": "7a71ba5bba1af8cb6d79474ae9130d9a88319bb15034f331acaab755b1c6764c",
+      "size": 25572
+    },
+    {
+      "path": "lib/tls/include/mbedtls/chacha20.h",
+      "sha256": "ebbced7d6162fda31d953b5de77733371375b5bbeba959c14eb8576c18773c2b",
+      "size": 8167
+    },
+    {
+      "path": "lib/tls/include/mbedtls/chachapoly.h",
+      "sha256": "edef9e38e446b87289b20bb7b7db6a9f5792a25ad00beb567732088d4e4ba67f",
+      "size": 16101
+    },
+    {
+      "path": "lib/tls/include/mbedtls/check_config.h",
+      "sha256": "66696df9cc3f7cbbe84786046937242b18140963b94c34347404f7827c428efa",
+      "size": 48196
+    },
+    {
+      "path": "lib/tls/include/mbedtls/cipher.h",
+      "sha256": "9dc945cc9ad4a97e656d435ece879c207df249b037d8b7cd1a5d9efeceeeb577",
+      "size": 58077
+    },
+    {
+      "path": "lib/tls/include/mbedtls/cmac.h",
+      "sha256": "181015eae9af1a0e3ed94f54d42c806ee7897f623968eeece045d7c46cc347e9",
+      "size": 10223
+    },
+    {
+      "path": "lib/tls/include/mbedtls/compat-2.x.h",
+      "sha256": "9e10b95f0c0c920b1f41152e6d81d48b5df1ab166dbc27c2689546c9079774fa",
+      "size": 1735
+    },
+    {
+      "path": "lib/tls/include/mbedtls/config_adjust_legacy_crypto.h",
+      "sha256": "f404960e2878c21c22a5d67caba6cd1d29f382b3d913a56ce856931dd15b2886",
+      "size": 21274
+    },
+    {
+      "path": "lib/tls/include/mbedtls/config_adjust_legacy_from_psa.h",
+      "sha256": "8e031e9153f87fd3456cf2b997b9f37de9b39af57e62665e1500e3cdc8d7daf4",
+      "size": 34452
+    },
+    {
+      "path": "lib/tls/include/mbedtls/config_adjust_psa_from_legacy.h",
+      "sha256": "4311a3e3a393677fd329006d7c88941311e7bceb94e81763a300754f721db78d",
+      "size": 11564
+    },
+    {
+      "path": "lib/tls/include/mbedtls/config_adjust_psa_superset_legacy.h",
+      "sha256": "347736d9df62e4b874d06ee5d76b3d135d693d498a9ebad30eed4f4cdb65825a",
+      "size": 4888
+    },
+    {
+      "path": "lib/tls/include/mbedtls/config_adjust_ssl.h",
+      "sha256": "2d37a7552566e9fbd8a5a8b3e6cf6d4e21125a5e48a7e24ca30f3c683d141871",
+      "size": 3417
+    },
+    {
+      "path": "lib/tls/include/mbedtls/config_adjust_x509.h",
+      "sha256": "92909d91c59340f13eb2b447cf44e0075a0ee742a18f22fb7843f6a18c5af5dc",
+      "size": 1517
+    },
+    {
+      "path": "lib/tls/include/mbedtls/config_psa.h",
+      "sha256": "1c65cb4b836aeefa764bf7ddf69090347d4d4021379b0cef6201c6ed0f3dc7f8",
+      "size": 1916
+    },
+    {
+      "path": "lib/tls/include/mbedtls/constant_time.h",
+      "sha256": "1f4196abb876364c85bcc044990b01661114e32d5ddeade427259adb58bb0c79",
+      "size": 1225
+    },
+    {
+      "path": "lib/tls/include/mbedtls/ctr_drbg.h",
+      "sha256": "601db8f2eb7a1269807547180f5d46249c07968a9191a187e0e88aba312bc74a",
+      "size": 25386
+    },
+    {
+      "path": "lib/tls/include/mbedtls/debug.h",
+      "sha256": "ad575ef8b6fc99409be0f0d56a622147f8ef088e8e9b5814e7664bd823acc0cc",
+      "size": 5136
+    },
+    {
+      "path": "lib/tls/include/mbedtls/des.h",
+      "sha256": "05ddc8143ac3c6287946c73556c7a0ee50ecaa74132cf9d7895d9b894a115310",
+      "size": 12844
+    },
+    {
+      "path": "lib/tls/include/mbedtls/dhm.h",
+      "sha256": "92d8ced06e17876b72df79d08f931b1642c53618b4f63e2add804fb5cfb94977",
+      "size": 49374
+    },
+    {
+      "path": "lib/tls/include/mbedtls/ecdh.h",
+      "sha256": "638011cd4d5a40de48639169c4ce6c24104b2bb369caf2321f2fe453258b0568",
+      "size": 19585
+    },
+    {
+      "path": "lib/tls/include/mbedtls/ecdsa.h",
+      "sha256": "c4e419b690d0da2631d7c1f6893e392f7ad02a818b8cb24a323b66caea9eada0",
+      "size": 31774
+    },
+    {
+      "path": "lib/tls/include/mbedtls/ecjpake.h",
+      "sha256": "13a7908d6c9193ef176baf4250bd235ae6813b2a44d7c5dc2692294587df5d42",
+      "size": 12737
+    },
+    {
+      "path": "lib/tls/include/mbedtls/ecp.h",
+      "sha256": "f0cb2c6d6962623e7b379bcacb8a188cee24285adb31823b89fe05749187ed36",
+      "size": 69358
+    },
+    {
+      "path": "lib/tls/include/mbedtls/entropy.h",
+      "sha256": "9c3fc1d14497c0989c0f2ea590f708093f4dac39228353eeb1f5f83392df3dca",
+      "size": 9558
+    },
+    {
+      "path": "lib/tls/include/mbedtls/error.h",
+      "sha256": "ddcb14c1bf9d6fd2f2f1d2eb62117ce9bf05a0f9430c6931d7555b23f9ed3ddb",
+      "size": 6543
+    },
+    {
+      "path": "lib/tls/include/mbedtls/gcm.h",
+      "sha256": "e28c3e5923269dbc921bc57e83e0ab2a6488a16e1bcbae943e5ad36ccc57d1f4",
+      "size": 17601
+    },
+    {
+      "path": "lib/tls/include/mbedtls/hkdf.h",
+      "sha256": "58c991c0bc9e821ee8abcded770b83b40682ccc3c12b1bc58b35a853d104a12a",
+      "size": 5210
+    },
+    {
+      "path": "lib/tls/include/mbedtls/hmac_drbg.h",
+      "sha256": "08a52034212dcd99aefc603c9eb62cce1c3d33d41142efca626d7baa80b73630",
+      "size": 18525
+    },
+    {
+      "path": "lib/tls/include/mbedtls/lms.h",
+      "sha256": "00a6e65ca542180223b60180790a9fce8903ee85644eca914c9f7ae86f626350",
+      "size": 20679
+    },
+    {
+      "path": "lib/tls/include/mbedtls/mbedtls_config.h",
+      "sha256": "004edfaa0f9877a9f3baa7911ab708fd9d7c615f836f6b6674434e337145b7be",
+      "size": 159124
+    },
+    {
+      "path": "lib/tls/include/mbedtls/md.h",
+      "sha256": "89c41b36251ab26facdedc7b379ad5236af8f941cae58941be7f6de690fecd4e",
+      "size": 20237
+    },
+    {
+      "path": "lib/tls/include/mbedtls/md5.h",
+      "sha256": "21893a1ffcb6d65057178a45977774ed249387ace6d733f32434d8546dd827f7",
+      "size": 5359
+    },
+    {
+      "path": "lib/tls/include/mbedtls/memory_buffer_alloc.h",
+      "sha256": "cf561b299149797735dd23e5cd898aa503a6e4e35fe196e3d8a3d74d2d16bb94",
+      "size": 4722
+    },
+    {
+      "path": "lib/tls/include/mbedtls/net_sockets.h",
+      "sha256": "61ba8b8ac6aafb07ac3e147645579f7dca872e3f95b309036804dda2d909ea6f",
+      "size": 11633
+    },
+    {
+      "path": "lib/tls/include/mbedtls/nist_kw.h",
+      "sha256": "a63a6452d9de9f8f84cbf05cc6f3a710c1ad7b4fc305c04924a12c7ee97ddc8d",
+      "size": 6977
+    },
+    {
+      "path": "lib/tls/include/mbedtls/oid.h",
+      "sha256": "43b033ffcf575a549267f5a561c40ebd33d6ff6dea12981dd186b9edc2ffe9de",
+      "size": 40204
+    },
+    {
+      "path": "lib/tls/include/mbedtls/pem.h",
+      "sha256": "df7044dbd27684d4305a93077a3bd5af661a21443897f81a8a0a82cec6a8fdbf",
+      "size": 5900
+    },
+    {
+      "path": "lib/tls/include/mbedtls/pk.h",
+      "sha256": "b6974afcc43dbcddbcb222a689caccc011044f2c8b8843571b4584254c500bc2",
+      "size": 57657
+    },
+    {
+      "path": "lib/tls/include/mbedtls/pkcs12.h",
+      "sha256": "37ea587a2be9212b54dc65aaf3916165241b241c925b7368a22d22acb20b39e4",
+      "size": 8710
+    },
+    {
+      "path": "lib/tls/include/mbedtls/pkcs5.h",
+      "sha256": "d461711e57754093228a127268303bf03f33522d05aff3d1e0f3915bb5e4e370",
+      "size": 8307
+    },
+    {
+      "path": "lib/tls/include/mbedtls/pkcs7.h",
+      "sha256": "565d6baf3c1cc3eb7cd27bb6560e6e4f5a78b3eb82854150261360eaba9f015f",
+      "size": 10313
+    },
+    {
+      "path": "lib/tls/include/mbedtls/platform.h",
+      "sha256": "e6e1edc99d90698acf751d5d837c9b59898d7277deb993bcbf7473172b7a3523",
+      "size": 18554
+    },
+    {
+      "path": "lib/tls/include/mbedtls/platform_time.h",
+      "sha256": "5baf1588bccb5ef634e765012e4e1d680f1ded4d62e2a6573b5c238546f71327",
+      "size": 1938
+    },
+    {
+      "path": "lib/tls/include/mbedtls/platform_util.h",
+      "sha256": "1237d849e96bc15b479e8086160e4568c1de86563bb51c60eead45b99ad1b4ac",
+      "size": 10759
+    },
+    {
+      "path": "lib/tls/include/mbedtls/poly1305.h",
+      "sha256": "393389d0f437930fae11e0cc1f325bbd82282723dffd57f080a08f82453d1e6e",
+      "size": 6022
+    },
+    {
+      "path": "lib/tls/include/mbedtls/private_access.h",
+      "sha256": "c897213b3e534e8d5db83629177f9c01d90461ed6fea57906836262dba87056d",
+      "size": 435
+    },
+    {
+      "path": "lib/tls/include/mbedtls/psa_util.h",
+      "sha256": "382c0cc5184a102f7a6ee2ada6ebaf95c327bad7e08d9fa2ff2940e9585dde1b",
+      "size": 9180
+    },
+    {
+      "path": "lib/tls/include/mbedtls/ripemd160.h",
+      "sha256": "138b3cd792a3301fb869e5303fe0dd317743b2009b7a8f8423a51511444e23dc",
+      "size": 3441
+    },
+    {
+      "path": "lib/tls/include/mbedtls/rsa.h",
+      "sha256": "ff1c3dd80dfdaecea95bdcdd9c525cd1ad816a1590b65234cd4b7df84e08cb81",
+      "size": 57078
+    },
+    {
+      "path": "lib/tls/include/mbedtls/sha1.h",
+      "sha256": "e644d96d46d44da66e160eb69ad637f13caef1d192e3361616833b342c6a859b",
+      "size": 7501
+    },
+    {
+      "path": "lib/tls/include/mbedtls/sha256.h",
+      "sha256": "a2ee050ca15b7598a8d227cac0e0ec9fd6c38615b817737a8007e90b3feab0d9",
+      "size": 6879
+    },
+    {
+      "path": "lib/tls/include/mbedtls/sha3.h",
+      "sha256": "8cc0b3928976871e2a4847d0f6bf02da4663a94cc0779afdec3438a0c76a5499",
+      "size": 5555
+    },
+    {
+      "path": "lib/tls/include/mbedtls/sha512.h",
+      "sha256": "0f77abf1b4dfc18b865725e8a221d5d9279899c274e993005359be182b7574a2",
+      "size": 7302
+    },
+    {
+      "path": "lib/tls/include/mbedtls/ssl.h",
+      "sha256": "8163fa47c3a8605a5eb58c6ed258c98ea846863a22026a6fd7a38d8fb1244184",
+      "size": 283286
+    },
+    {
+      "path": "lib/tls/include/mbedtls/ssl_cache.h",
+      "sha256": "30211032125e7ea766170195f86a69ce44846488d2828467c9a7e5b210bd491e",
+      "size": 6112
+    },
+    {
+      "path": "lib/tls/include/mbedtls/ssl_ciphersuites.h",
+      "sha256": "f7c3136ebd9ab933aa94544880a20c1fb97ff71d320dc47f97ae70023df8270c",
+      "size": 24398
+    },
+    {
+      "path": "lib/tls/include/mbedtls/ssl_cookie.h",
+      "sha256": "dd533ea587703b57769785747d3497cbc58e0e0582d1b9a6d9eeadfc7a32e59c",
+      "size": 3140
+    },
+    {
+      "path": "lib/tls/include/mbedtls/ssl_ticket.h",
+      "sha256": "1e6edbe8c647a6471472fc82ba262bd36159a6c6b0e0d340b741006560a39700",
+      "size": 7632
+    },
+    {
+      "path": "lib/tls/include/mbedtls/threading.h",
+      "sha256": "5688b2bef81fa61b9d29bca9383931db26b7dcb8a96785dbc957b95e01292b72",
+      "size": 7255
+    },
+    {
+      "path": "lib/tls/include/mbedtls/timing.h",
+      "sha256": "177074f8d1699bfd8940eef3749e018f10298ad39af1cbe3a48c04126408ce1c",
+      "size": 2695
+    },
+    {
+      "path": "lib/tls/include/mbedtls/version.h",
+      "sha256": "ed3e527b2f2ab3b9c9e2633a1a49a764fb3854fc44835afa07f325ce671334de",
+      "size": 2270
+    },
+    {
+      "path": "lib/tls/include/mbedtls/x509.h",
+      "sha256": "aa138f6080869285173296afd08727e0ab0313cca959b830250b72a3c37a3bc4",
+      "size": 21271
+    },
+    {
+      "path": "lib/tls/include/mbedtls/x509_crl.h",
+      "sha256": "f5fa1c1bfeac75548fd9b68903e05c5a4435634c1f1457d0ffdd2becd0cd72f1",
+      "size": 6376
+    },
+    {
+      "path": "lib/tls/include/mbedtls/x509_crt.h",
+      "sha256": "2bc2f06295bce2b267a4efb608b2e6f8f751f0c58acf35a63d47b946860afd80",
+      "size": 56555
+    },
+    {
+      "path": "lib/tls/include/mbedtls/x509_csr.h",
+      "sha256": "dd0bcea7e36ddb018affc8b7b52f1f7e9fb12b5f69c8c712f9c2b7fd2972ed07",
+      "size": 14529
+    },
+    {
+      "path": "lib/tls/include/psa/build_info.h",
+      "sha256": "9eb0dbed47ac851acee62bd0829ce177aac6fe8515a4ce7e904ecf71829cb3d0",
+      "size": 500
+    },
+    {
+      "path": "lib/tls/include/psa/crypto.h",
+      "sha256": "1f5b3a248a348ea39d093208067e377e5c8908718e71e396f9ff4d2c7fb5ebdd",
+      "size": 246370
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_adjust_auto_enabled.h",
+      "sha256": "34ea7513c9ed3467b5d185ec350f207caf31160ad1d24369b86593050449edae",
+      "size": 1125
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_adjust_config_dependencies.h",
+      "sha256": "7dae42efb18e0f3d428fd0e4b4223534b66b650a56b7cf7302b4e179e81e2f56",
+      "size": 2016
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_adjust_config_key_pair_types.h",
+      "sha256": "9cb1fba3c26ab4feada289813242545670f9703c5ebe9f5ab336f3dbdea4a1b5",
+      "size": 3869
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_adjust_config_synonyms.h",
+      "sha256": "039eb983eb52a46bc273d513e0e17817bd77015004efdb3f9cd8b65eac02de77",
+      "size": 2028
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_builtin_composites.h",
+      "sha256": "1e2eec329b2b4ec3b5da3f9d5761bc5645833445401a43cbff812fdb76b0ae9e",
+      "size": 7420
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_builtin_key_derivation.h",
+      "sha256": "8b3d5d3174dbd33e5e332f51e5f00d2734716f3e744656631bccb4d355e92bdc",
+      "size": 4863
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_builtin_primitives.h",
+      "sha256": "a3078c5637a4ef2a40ef022f89881b8ca5d3321bcab31f6f550c6154c58543c5",
+      "size": 3932
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_compat.h",
+      "sha256": "0c0396d7f339f9207af3a003e98e9921516367c71d53724cb42e32f0f66142f7",
+      "size": 8750
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_config.h",
+      "sha256": "dd8222851bf799827f45aab2b7783d5e65c8e54c24092ec0dbafa2b259612bef",
+      "size": 6400
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_driver_common.h",
+      "sha256": "25207d12a91fc8c0670370596c3306c256ec054b4d6a6d1dd9b5bbb7d5bbe35b",
+      "size": 1559
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_driver_contexts_composites.h",
+      "sha256": "9f6bc40047a2d0d48361d82e5a5b05c477d946518b0091a3d4cb8c2cd0c877fd",
+      "size": 5938
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_driver_contexts_key_derivation.h",
+      "sha256": "77c8ef9b7a8fac177a53472c7a39a9835da61bf864df951979cd15f71143796f",
+      "size": 2061
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_driver_contexts_primitives.h",
+      "sha256": "829aaa3fbf90beeb20bf989a9db20829469d4875d514d0cc18591f8748a0ba0c",
+      "size": 4079
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_extra.h",
+      "sha256": "7357e1a806b9cf2fc677d9b0d4890eb1876a9430167955921bca6b8b0b98d2a0",
+      "size": 93406
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_legacy.h",
+      "sha256": "51c4415dcae97a01f1f0f3901e3e7d91b623cbc30d02e8d9496542545966aae4",
+      "size": 3119
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_platform.h",
+      "sha256": "26db28657e60ff6c3198b83e10ba86b25ced721cdda1d67e1c0ec679f1f7d041",
+      "size": 3554
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_se_driver.h",
+      "sha256": "cecf5150230f20d60ad8df60fa96982bb40ecbbb90ff54a14c98f180438b62e1",
+      "size": 67908
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_sizes.h",
+      "sha256": "a2ec8ebd505ba034ea8916cacd10734c9b82850b120a78c0ce7944e26ee0fb2b",
+      "size": 57453
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_struct.h",
+      "sha256": "0f5b72d1c0f7ff64a4823998d4641c80f29091a372bce8385261bf7419c81655",
+      "size": 18934
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_types.h",
+      "sha256": "219ac995d8c48ee0a70a35f1bb70c92215151862c2a1c22385c7018c9ccb7aa6",
+      "size": 20297
+    },
+    {
+      "path": "lib/tls/include/psa/crypto_values.h",
+      "sha256": "bbb8fea69782eb077317e973e6ba92d3024e69932f284265041cadc35307f0e3",
+      "size": 122513
+    },
+    {
+      "path": "lib/tls/libmbedcrypto.a",
+      "sha256": "3b79c90e3062222652a0ff78f8095f77cf3052d97ab405698bed337da73fc746",
+      "size": 825032
+    },
+    {
+      "path": "lib/tls/libmbedtls.a",
+      "sha256": "becf7a1455099d6471e28bb47f45e81eba6ae5b8c04cf02abdadf641aef0a232",
+      "size": 379656
+    },
+    {
+      "path": "lib/tls/libmbedx509.a",
+      "sha256": "ed8ad68242fc4a0dd7d19623ee9d02332937da15e5fbf001fb2c2dab47668599",
+      "size": 87800
+    },
+    {
+      "path": "lib/tls/mbedtls_config.h",
+      "sha256": "004edfaa0f9877a9f3baa7911ab708fd9d7c615f836f6b6674434e337145b7be",
+      "size": 159124
+    },
+    {
+      "path": "lib/tls/tls_build.json",
+      "sha256": "3bd7967530b7b354749314027b53f7ee20513dcc8f1304469cadd97627a253b7",
+      "size": 19742
+    },
+    {
+      "path": "stdlib/Base64.light",
+      "sha256": "3e1cd1ee2bdc319c0acde0873d7d548115269c0f547483a155a2bb5f4219bb09",
+      "size": 10298
+    },
+    {
+      "path": "stdlib/CSV.light",
+      "sha256": "0b2e4c4d1b347d6a350ff90577749ff7a523fd42ce28a689b75b1ae3daffd76a",
+      "size": 9641
+    },
+    {
+      "path": "stdlib/CSV读写器.light",
+      "sha256": "f15b1ba8a39d5a4d0c192775a0b7288b7c3cf5913c9fbfb4f2cf1a66f66d0dc4",
+      "size": 16154
+    },
+    {
+      "path": "stdlib/JSON.light",
+      "sha256": "4c4a706c32810c12cace74767c0c928992696517ee6ec10c9e579900e9a5a0a1",
+      "size": 36604
+    },
+    {
+      "path": "stdlib/JSON核心.light",
+      "sha256": "451d60cb8aa22ce65ec5ad7939a408e20206310a3774a5333be780f5e5d320d6",
+      "size": 20213
+    },
+    {
+      "path": "stdlib/JSON编解码.light",
+      "sha256": "ef70a428e9ee3b865994b1f31efdffe299e8e07e0920d9b6531e1ad96645ad26",
+      "size": 8012
+    },
+    {
+      "path": "stdlib/XML.light",
+      "sha256": "12632126b07ba6d3737d37113888a8b4be19dd2e0773e9b2e8d5f6f089f7585f",
+      "size": 18025
+    },
+    {
+      "path": "stdlib/errno.light",
+      "sha256": "c6be7686f53d43772049289eeed54236d25a1d150296a53a64c45e2c096acd94",
+      "size": 3799
+    },
+    {
+      "path": "stdlib/inspect.light",
+      "sha256": "68baeaacc79c9722b2fad2bbc3b59f22aba280f25b4e1bf1f4a17f210c3479b1",
+      "size": 1268
+    },
+    {
+      "path": "stdlib/os.light",
+      "sha256": "cd08e9463be4fab722d79e3f8027f7eefdd4a1fcce395b687a8dfb1d2cd4ea42",
+      "size": 4428
+    },
+    {
+      "path": "stdlib/re.light",
+      "sha256": "22a41cd4cf7439f4d09f735d63caa45735c3edff3f7daf5e9c66d90d4b3a1b95",
+      "size": 38126
+    },
+    {
+      "path": "stdlib/selectors.light",
+      "sha256": "48634148ae23c2f8c6f51742b9670c4f3aa9cebca9622d9c38dc1e7824d25d3f",
+      "size": 3744
+    },
+    {
+      "path": "stdlib/socket.light",
+      "sha256": "0e916166bdf27a8d8c89f32fe0739d10bca26382f380b38002a1d9377fb28cce",
+      "size": 7641
+    },
+    {
+      "path": "stdlib/subprocess.light",
+      "sha256": "1e1f13b7e4fa78ba08ef1a22aac6ce9eba1eca9ffb63df050229844502828023",
+      "size": 10266
+    },
+    {
+      "path": "stdlib/sys.light",
+      "sha256": "e64015617a7d376e88c789b21138ac3e7c2dc496ab6ee3e32d2a21883c98fe6b",
+      "size": 2108
+    },
+    {
+      "path": "stdlib/threading.light",
+      "sha256": "111fae5f77c7509ed7467f4e60bae889e3eeb5694a30fe822f8cc85836f43a1a",
+      "size": 5009
+    },
+    {
+      "path": "stdlib/time.light",
+      "sha256": "8997617d5781b091411835fa2a84be33c781701738d1b4ace5805fc4e16631de",
+      "size": 3535
+    },
+    {
+      "path": "stdlib/uuid工具.light",
+      "sha256": "437f49ce7dc9bf823b8780672a3eaa6d71ae9aa783e0f9bed4fa3d3af90cb378",
+      "size": 7890
+    },
+    {
+      "path": "stdlib/中国传统节日.light",
+      "sha256": "9231f545f5c33ff1c729cb10e8185dcb45dd8fd21afa6e021f4d12b84248c918",
+      "size": 10687
+    },
+    {
+      "path": "stdlib/中国行政区划.light",
+      "sha256": "de895cee7c78efeecaf2bfc59906d022e74388257b363efc3c7cae142586be6d",
+      "size": 31274
+    },
+    {
+      "path": "stdlib/中文分词.light",
+      "sha256": "c86c28602e7de5cebfa5fbd3887096b8e48f01693558fbf60d336940a25fe388",
+      "size": 11506
+    },
+    {
+      "path": "stdlib/中文数字转换.light",
+      "sha256": "dfd48411b7dee9a059d016e3b2095677089baf91b3f10ac8a09ea50d870c8fae",
+      "size": 8721
+    },
+    {
+      "path": "stdlib/中文文本处理.light",
+      "sha256": "5c9abcfc2e7a2051ace937c019e5776bcc698547af617ab90124d0ec1a5154d1",
+      "size": 6331
+    },
+    {
+      "path": "stdlib/中文编码.light",
+      "sha256": "f8ccc4286c4ed674935cd6ce0722a5297329214bb15f488b2514d38e122997d5",
+      "size": 13433
+    },
+    {
+      "path": "stdlib/中止.light",
+      "sha256": "a985b521255c3632ca1aadd8271ddc3828fa6c8d9a5f0bd9ab628a13d4249212",
+      "size": 4412
+    },
+    {
+      "path": "stdlib/事件总线.light",
+      "sha256": "4d7d5edc6cd1a28d69b66e8d4d2211acd1238e86efeb48cef40f302f030cee87",
+      "size": 12185
+    },
+    {
+      "path": "stdlib/内置核心列表.light",
+      "sha256": "9d8555042d7139fb2d3e8c5b62f6ab0e6a64e89d598d4b46b0cefc5ad08bd359",
+      "size": 5827
+    },
+    {
+      "path": "stdlib/内置核心判型.light",
+      "sha256": "05cc28548835f3c8ff843972ef91879822d20cdc55d218ac85804d17f87d13fd",
+      "size": 6210
+    },
+    {
+      "path": "stdlib/内置核心字典.light",
+      "sha256": "95d1111cadba3519ab3b27c6fca170640adc372d5fbc0b938043f89535a03505",
+      "size": 3570
+    },
+    {
+      "path": "stdlib/内置核心字符串.light",
+      "sha256": "e94fff2c4f266a5827572c06f8a1758232217d4c1f194cc81bb33c3cb12c3f5f",
+      "size": 3382
+    },
+    {
+      "path": "stdlib/内置核心系统.light",
+      "sha256": "b875f4c9077c60f06f2166c7dd177b7da8cac73982d7f029b6be93e2f35c4180",
+      "size": 1686
+    },
+    {
+      "path": "stdlib/内置核心路径.light",
+      "sha256": "2d59e36a1203062cb7699d90a40ce4181d495d7cf0ddae02087614d50cf8ac10",
+      "size": 4915
+    },
+    {
+      "path": "stdlib/内置核心转换.light",
+      "sha256": "d2756603e14dd2f334160730427c6cd39fa3c863e565f535d6f59a54ddf98f78",
+      "size": 3142
+    },
+    {
+      "path": "stdlib/农历.light",
+      "sha256": "80c09e3a7dd66d490c2273e034e2eb730bd732b32363dcda11593f9161ff671d",
+      "size": 27803
+    },
+    {
+      "path": "stdlib/分布式/节点.light",
+      "sha256": "979e0f5a23a89ed4d9f1dbc9cc3e18c9610e6b7d00c4dc90b17b7d5e8c444d2f",
+      "size": 955
+    },
+    {
+      "path": "stdlib/分布式/节点核心.light",
+      "sha256": "f53dbdb863e19a566fe4674549ec97498de0414da5f8488d5414656a3e6f402e",
+      "size": 10066
+    },
+    {
+      "path": "stdlib/分布式/节点网络.light",
+      "sha256": "473d4704905ae856145e6936d128d35b997e0762bdb5eb66a73e9ff981b64c82",
+      "size": 25317
+    },
+    {
+      "path": "stdlib/列表工具.light",
+      "sha256": "0007aa44bd95b7b828c0c0c625e722b8655cde1ef315d90b4ca3e3fc7c124447",
+      "size": 13487
+    },
+    {
+      "path": "stdlib/协程.light",
+      "sha256": "16f7e00f614ab7ce2fe7c608adb11d1fc194e2a52803c9c2b0db4aa780cc7ed9",
+      "size": 12314
+    },
+    {
+      "path": "stdlib/参数解析.light",
+      "sha256": "95ac6d92dea7d22fcacfa457298c652b52ee936288984c053147ad60a6d72098",
+      "size": 11342
+    },
+    {
+      "path": "stdlib/向量.light",
+      "sha256": "5264811bbfb1ebe6cf4c1104bb9f9a545d1baf48e7f8e6453cbc0d25eda68668",
+      "size": 8696
+    },
+    {
+      "path": "stdlib/哈希.light",
+      "sha256": "32be421b824913ffa6c4fb341345f0d7bbd686e2b31d38d8b155aead51c31dce",
+      "size": 1925
+    },
+    {
+      "path": "stdlib/图像处理基础.light",
+      "sha256": "ae8460c5457ed616b3afd7d02fa0b0593999203d855ba667dc3d64a543189d98",
+      "size": 7696
+    },
+    {
+      "path": "stdlib/复数.light",
+      "sha256": "30ccf7151b0190fd68bc02bd4ed76b884b41429b16e4c9e94dc3970e31b30f72",
+      "size": 5153
+    },
+    {
+      "path": "stdlib/字符串工具.light",
+      "sha256": "b6619457c8afa076e6ca3297eae22a3b9790d9102fd8685cd27e929d1743cf36",
+      "size": 25893
+    },
+    {
+      "path": "stdlib/字符串工具轻量.light",
+      "sha256": "2cc1e166e1154f813a1ae38d66ff703b7c86a9116c115db046e07cda7c79edae",
+      "size": 7584
+    },
+    {
+      "path": "stdlib/字符串常量.light",
+      "sha256": "8ebd31e9be6bc518e07397d2f251a5921f8605f18466a7e3d50fc107985e850c",
+      "size": 8975
+    },
+    {
+      "path": "stdlib/字节缓冲.light",
+      "sha256": "d9ebac5ae6c8dc11e32bd2affd8c87680cfc97ffda2ad95db0213d0d22860d85",
+      "size": 3968
+    },
+    {
+      "path": "stdlib/对象池缓存.light",
+      "sha256": "852bbb864bb92c3a341206a4e97e484625cb5853505c5a8e1556b11fcd7fbd9f",
+      "size": 20604
+    },
+    {
+      "path": "stdlib/度量.light",
+      "sha256": "ae6dff15ea6b9223755ac1b21e99c0fad2f30b56b2a0fd0a571c96f2c3f8ed47",
+      "size": 6699
+    },
+    {
+      "path": "stdlib/手机号校验.light",
+      "sha256": "0e8a59398a67f41a79fb209ebfc6932b7ab8bffe826ae53bfeba72835ec15cf5",
+      "size": 7708
+    },
+    {
+      "path": "stdlib/拼音转换.light",
+      "sha256": "4ee56dd1ce45ac1f6c5d3b57fd07f55dc8aea9d8ebfa504f53874cd0338317a9",
+      "size": 117533
+    },
+    {
+      "path": "stdlib/排序.light",
+      "sha256": "faff56accfbc56227068be3cbcee59b9fa51d6c76b3bac3f5f0c68d6d302d2df",
+      "size": 3918
+    },
+    {
+      "path": "stdlib/排版.light",
+      "sha256": "9c969012b173b8e0ac9cda68b0ce3d700b619c435122ba66e8e1c1d806b848ea",
+      "size": 9033
+    },
+    {
+      "path": "stdlib/插件.light",
+      "sha256": "c26fd8bfe9b61fe76e2c384b9660e5fd184579a5ecbb720195de6467582801d7",
+      "size": 8332
+    },
+    {
+      "path": "stdlib/操作系统.light",
+      "sha256": "28858d06c5603f1160100b0341d556201c381ffb94dc4c3e95ee4b19c59e8c42",
+      "size": 2718
+    },
+    {
+      "path": "stdlib/数学统计.light",
+      "sha256": "d412df952bcedf2fea1f4ba394edc46e4682d5d660cd726cee6206cbd939bf2c",
+      "size": 8635
+    },
+    {
+      "path": "stdlib/数据结构.light",
+      "sha256": "220899273a1d5cef103db08d0da908f51cea557fed16384b3c73fcad3e9b070e",
+      "size": 16565
+    },
+    {
+      "path": "stdlib/数据结构轻量.light",
+      "sha256": "8bfe24d1d2891ad45264f5e8eee8f99ce5787a8d7555e85854aab360fc1bce70",
+      "size": 5268
+    },
+    {
+      "path": "stdlib/数据验证.light",
+      "sha256": "882a95e2d5c94d3432869bc113a6ca5a43115416b5b4021485b6960a490fe238",
+      "size": 16466
+    },
+    {
+      "path": "stdlib/文件流.light",
+      "sha256": "9ff2fc44acd57cb713b23b13b775d7e48dcbc7f3d7267a9fb27f7414dd6da84e",
+      "size": 1660
+    },
+    {
+      "path": "stdlib/文件系统.light",
+      "sha256": "b540abce5eb3257456ff7f78826b149247eb66ee6182e6ce20193908601f27f8",
+      "size": 64202
+    },
+    {
+      "path": "stdlib/断言工具.light",
+      "sha256": "661a6b83bf685a7553eb0d758859789c7fd6d459f181d66ad619e6a484d3598a",
+      "size": 14598
+    },
+    {
+      "path": "stdlib/断言工具轻量.light",
+      "sha256": "59d58f7d55b35b376b7165599dcf64e3a8676c1cebae79037af83f5fd93ff8d4",
+      "size": 2963
+    },
+    {
+      "path": "stdlib/日期时间轻量.light",
+      "sha256": "f502de6d1e8d3bd40aec04325a6e5bbf0eefc9108eb874be29b9c11294718ff4",
+      "size": 3180
+    },
+    {
+      "path": "stdlib/格式化.light",
+      "sha256": "8cfe1eb3e2c2d1324873bf8eb53138c8780d83ff2e7809045555ee968fecbaaf",
+      "size": 8335
+    },
+    {
+      "path": "stdlib/模式校验.light",
+      "sha256": "52a2bf42e755612f1da1fca69e6ba526398990403fff5f6c796a8c8090aadd45",
+      "size": 8074
+    },
+    {
+      "path": "stdlib/模板.light",
+      "sha256": "b4a64883b8d33adf3dc433626b6cf364a3fa12c9da733a05c15690a34ef33d15",
+      "size": 5251
+    },
+    {
+      "path": "stdlib/正则表达式.light",
+      "sha256": "08acfc27e8e538e49a9c7872d8b5c762c308f8c6c347f475fdea1aa99f45b001",
+      "size": 8768
+    },
+    {
+      "path": "stdlib/测试.light",
+      "sha256": "7927525b440f7d688313ce16190a030bfece3dfb01d3326b4cb9c3d3fd9a4c86",
+      "size": 11103
+    },
+    {
+      "path": "stdlib/统计.light",
+      "sha256": "b8b5a619f62488c72c7a8fa97f76658399697f35db1ad486d150507af6ecac08",
+      "size": 7340
+    },
+    {
+      "path": "stdlib/缓存.light",
+      "sha256": "52ba7db455a27e3d043be558aae155cf5e8a0222327c1a66ba8eede14380f132",
+      "size": 7163
+    },
+    {
+      "path": "stdlib/编码.light",
+      "sha256": "e1cdf8dc2d1ecc3ab624700e20c446e8fe8110f755f571890bd296821c8c7455",
+      "size": 4755
+    },
+    {
+      "path": "stdlib/编码解码.light",
+      "sha256": "9bcc8ae23c02d15dfbbafa089c7917cb74969b13f73e0ae927be1557d13b7ce8",
+      "size": 21714
+    },
+    {
+      "path": "stdlib/装饰器.light",
+      "sha256": "4b21a4850f056cd3c2c920db861a65869e52f3acdfdcb41bea70c65032346c27",
+      "size": 13479
+    },
+    {
+      "path": "stdlib/路径护栏.light",
+      "sha256": "d573ee449a3135f4a0e50318e09bc7ec37ee8ba9684ac6b85b8fbac0bcebca62",
+      "size": 26670
+    },
+    {
+      "path": "stdlib/路径运算.light",
+      "sha256": "d5f650d226e84da740ed63555991faa2690bc610fa66bc951d62cc31596ee9b9",
+      "size": 6113
+    },
+    {
+      "path": "stdlib/身份证校验.light",
+      "sha256": "a86c4f9d861ff4f84dee625861f494c284f87ca7cd5784b0ca4aac2be4a3b910",
+      "size": 10934
+    },
+    {
+      "path": "stdlib/进度条.light",
+      "sha256": "f1e3fd53fb71fefa3d2ccb0859e11315e17f86bc665444fc1b97149a6a5597a5",
+      "size": 6573
+    },
+    {
+      "path": "stdlib/进程.light",
+      "sha256": "da3f3b8fc936e25aae32d88e630a02941556d9c489eaf4712e4adaac99513619",
+      "size": 1253
+    },
+    {
+      "path": "stdlib/配置.light",
+      "sha256": "81a0065fe08fada952ca17cd4543d6cc6ad708889822bee241a9e205ea843cff",
+      "size": 15364
+    },
+    {
+      "path": "stdlib/集合.light",
+      "sha256": "7cc6ec322d1a570da2233b86e83ea145ec081df29f32a562c275b0b4d52c5f04",
+      "size": 14781
+    },
+    {
+      "path": "stdlib/集合工具.light",
+      "sha256": "1a43bc60b90b6d7b138bc10ecbc2e36418464b88b5852cec67f67c031a11b1bc",
+      "size": 11868
+    },
+    {
+      "path": "stdlib/集合操作.light",
+      "sha256": "931b878be6e09110b892030f228346fa66115971ecb167042e20173bda720605",
+      "size": 8520
+    },
+    {
+      "path": "stdlib/颜色.light",
+      "sha256": "b431d7875258311c227bb00ab0c9a6f6619d277e4679fa94dc1913f47e69f279",
+      "size": 10108
+    },
+    {
+      "path": "stdlib/高级文件.light",
+      "sha256": "f6e3fe9e9581b52183aabab099e3a1745ebdd1b7a4d84c557792e22bcb3398f0",
+      "size": 8872
+    }
+  ],
+  "generated_at": "2027-01-01T16:25:55Z",
+  "host": {
+    "system": "Darwin",
+    "release": "21.6.0",
+    "machine": "x86_64",
+    "python": "3.14.7",
+    "build_host_clang": "Apple clang version 14.0.0 (clang-1400.0.29.202)"
+  },
+  "bundle": {
+    "file": "light_indep_1b_x86_64-apple-macosx.tar.gz",
+    "path_hint": "build/light_indep/dist/light_indep_1b_x86_64-apple-macosx.tar.gz",
+    "sha256": "d72eb587986b559abe851178a5c169da0097691e546dd4999a3de2c11d15fd5f",
+    "size": 2081241,
+    "target_triple": "x86_64-apple-macosx",
+    "deterministic_tar": {
+      "mtime": 0,
+      "uid": 0,
+      "gid": 0,
+      "gzip_mtime": 0,
+      "member_order": "sorted_relative_path",
+      "format": "PAX"
+    },
+    "package_manifest_sha256": "62c31ca26edbcba50cf99340b759fdab90a34719b7726173739b113c8ced6d79"
+  },
+  "offline_verify": {
+    "ok": true,
+    "check_count": 11,
+    "checks": {
+      "manifest_found": true,
+      "files_sha256_match": true,
+      "layout_ok": true,
+      "offline_extract_used_repo": false,
+      "no_py_in_stdlib": true,
+      "stdlib_snapshot_sha256_match": true,
+      "hello": {
+        "ok": true,
+        "returncode": 0,
+        "stdout": "hello 1b",
+        "stderr": "",
+        "expected_stdout": "hello 1b",
+        "used_extracted_runtime": true
+      },
+      "stdlib_import": {
+        "ok": true,
+        "returncode": 0,
+        "stdout": "aGk=",
+        "stderr": "",
+        "module": "Base64",
+        "source": "从 Base64 导入 Base64编码。\n输出(Base64编码(\"hi\"))",
+        "modules_resolved": [
+          "main",
+          "Base64"
+        ],
+        "expected_stdout": "aGk=",
+        "search_paths": [
+          "<extracted>/stdlib"
+        ]
+      },
+      "tls_smoke": {
+        "ok": true,
+        "backend": "mbedTLS",
+        "expected_backend": "mbedTLS",
+        "abi_tag": "light-runtime-typed-abi-v1",
+        "stdout": "backend=mbedTLS\nabi=light-runtime-typed-abi-v1",
+        "returncode": 0
+      },
+      "no_python_dependency": {
+        "ok": true,
+        "symbols_scanned": 159,
+        "hits": [],
+        "method": "nm 扫描解压后的 liblight_runtime_typed 静态/动态库符号"
+      },
+      "hello_binary_no_python_dylib": {
+        "ok": true,
+        "linked": [
+          "\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1319.0.0)"
+        ]
+      }
+    },
+    "errors": []
+  },
+  "unverified": [
+    "Linux 构建与运行未验证（无 Linux 实机）",
+    "Windows 构建与运行未验证（无 Windows 实机；仅静态确认 Schannel 链接参数）",
+    "公网 TLS 握手未验证（任务卡只要求 dv_tls_backend() 冒烟，不要求公网握手）",
+    "独立编译器二进制/生产接线未完成（1A/3C2 负责；本卡离线验证仍以仓库 Python 编译器入口生成 IR，但运行时库、TLS 静态库、标准库源码均来自解压包）",
+    "stdlib/lightpub 仅有 .py 实现（0 个 .light），未打包入纯光明源码包"
+  ],
+  "remaining_risks": [
+    "toolchain_sha256/llvm_version 为 null：私有 LLVM 工具链由 1D 产出后回填",
+    "编译链接参数需 3C2 接入 src/llvm/compiler.py 生产路径（本卡未改 compiler.py）",
+    "mbedTLS 使用 3.6.7 默认配置未自定义裁剪；体积/许可需在发行总包复核",
+    "不同平台（Linux/Windows）需各自构建机复跑生成对应三元组产物与 manifest"
+  ]
+}
