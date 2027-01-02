@@ -11,6 +11,38 @@
 > 也不代表 `v0.4.x` 之后的版本。**以后新 tag 一律用 `v0.4.x`。**
 > 历史 tag 仍保留可回溯；看到 `v7.0.0` 不必当成比 `v0.4.x` 更新。
 
+## [独立化 2D] — 2027-01-02 — 默认后端切换与 CLI 兼容（ADR-2D / T-1857）
+
+> 主题：按 D7 矩阵在通过 M1b 的平台切换默认后端——`run` 默认从 `src` 切到原生 X
+> （`llvm-typed`），`compile` 默认从 `src` 切到原生 Y；`--backend src` 永久保留并保持旧契约。
+> 默认切换由 `reports/light_indep/1d_m1_report.json` 的 M1b 发布门禁按平台控制；
+> Windows/Linux 未验证，不启用默认切换（默认仍为 `src`）。
+
+### 变更
+
+- **D7 默认后端切换**：`light run` / `light 运行` 在 M1b 通过平台默认走原生 X
+  （`llvm-typed`，别名 `native`），通过 `src.indep.native_runner.run_native_args`
+  编译到临时目录执行，输出/退出码/用户实参透传；`light compile` / `light 编译`
+  默认走原生 Y，产出同名可执行文件（不再默认生成 `.py`）。
+- **平台 M1b 门禁**：新增 `m1b_default_switch_allowed` / `default_backend_for`，
+  权威读取 `1d_m1_report.json` 的 `m1b.release_policy.per_platform_default_switch_allowed`
+  （缺失时回退已验证平台常数：macOS true，Windows/Linux false）；未通过/未验证平台保持 `src`。
+- **`--backend src` 永久保留**：显式选择始终优先；帮助/epilog 标注“需要 Python”，
+  缺 Python 时给出明确缺依赖错误并退出 1（可用 `LIGHT_NO_PYTHON=1` 模拟）。
+- **CLI 兼容（0G）**：原生 `run` 遵守 `--stdlib-dir` 契约（有效目录第一优先级、
+  无效目录回退、仅 `run` 注册）；中文子命令 `运行`/`编译` 与英文等价；
+  `lightc` 旧入口保持冻结不回归；默认路径不隐式启动 Python 子进程（干净 PATH
+  记录型 Python shim 0 命中）。
+- **文档**：新增 `docs/独立化/ADR-2D-默认切换与CLI兼容.md` 与
+  `docs/迁移指南-默认后端切换.md`。
+
+### 测试
+
+- `tests/test_light_indep_2d.py`：D7 默认矩阵与 M1b 报告/回退门禁、默认切换实效、
+  干净 PATH shim 0 命中、显式 `src` 旧契约与缺 Python 诊断、原生 `--stdlib-dir`
+  优先/回退/非 `run` 拒绝、中文别名、`lightc` 旧契约与文档检查；未过 M1b 平台
+  显式 skip 并记录未启用默认切换。
+
 ## [0.4.6] — 2026-12-25 — 模块入口补全版：`python -m light repl` / `python -m light --version` 真正可用
 
 > 主题：0.4.5 修好了 `light repl` 的启动崩溃，但发行包只提供控制台脚本 `light`，

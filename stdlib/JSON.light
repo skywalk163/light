@@ -40,9 +40,7 @@
     设 文本 为 序列化缩进(值, 2)
   否则:
     设 文本 为 序列化(值)
-  设 f 为 打开文件(路径, "w", encoding="utf-8")
-  f.write(文本)
-  f.close()
+  写入文件(路径, 文本)
 
 # 生成JSON（benchmarks/bench.py:308 用；等价 JSON.py:882 生成JSON(对象, 缩进=空)）
 段落 生成JSON(对象, 缩进 等于 空):
