@@ -1,0 +1,142 @@
+{
+  "$schema": "https://duanpub.light.local/schema/duanpub-1.schema.json",
+  "$id": "light://registry/duanpub.schema.json",
+  "title": "光明 duanpub 包清单与 registry 索引格式（ADR-4A / T-1874）",
+  "format_version": "duanpub/1",
+  "registry_format_version": "duanpub-registry/2",
+  "naming_boundary": {
+    "duanpub": "纯光明包清单/registry 协议（stdlib/duanpub.light、stdlib/包索引.light）",
+    "lightpkg": "既有 Python 兼容包管理实现（src/lightpkg.py），作为兼容开关保留，4C 接入独立路径"
+  },
+  "definitions": {
+    "sha256_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$",
+      "description": "64 位十六进制 SHA-256"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "semver x.y.z（duanpub/1 骨架范围）"
+    },
+    "manifest": {
+      "type": "object",
+      "required": [
+        "format",
+        "name",
+        "version",
+        "description",
+        "author",
+        "category",
+        "entry",
+        "source",
+        "source_sha256",
+        "sha256",
+        "min_light_version",
+        "status",
+        "dependencies",
+        "files"
+      ],
+      "properties": {
+        "format": {"type": "string", "const": "duanpub/1"},
+        "name": {"type": "string", "minLength": 1},
+        "version": {"$ref": "#/definitions/semver"},
+        "description": {"type": "string"},
+        "author": {"type": "string"},
+        "category": {"type": "string"},
+        "entry": {"type": "string", "minLength": 1},
+        "source": {"type": "string", "pattern": "\\.light$"},
+        "source_sha256": {"$ref": "#/definitions/sha256_hex"},
+        "sha256": {"$ref": "#/definitions/sha256_hex"},
+        "min_light_version": {"$ref": "#/definitions/semver"},
+        "status": {"type": "string", "enum": ["available", "experimental", "deprecated"]},
+        "dependencies": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "mirrors": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        }
+      },
+      "additionalProperties": true
+    },
+    "registry_index": {
+      "type": "object",
+      "required": ["schema_version", "updated", "packages"],
+      "properties": {
+        "schema_version": {"type": "integer", "const": 2},
+        "updated": {"type": "string", "minLength": 1},
+        "packages": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "name",
+              "version",
+              "description",
+              "author",
+              "category",
+              "keywords",
+              "min_light_version",
+              "status",
+              "source",
+              "source_sha256",
+              "sha256",
+              "path",
+              "example",
+              "mirrors",
+              "dependencies"
+            ],
+            "properties": {
+              "name": {"type": "string", "minLength": 1},
+              "version": {"$ref": "#/definitions/semver"},
+              "min_light_version": {"$ref": "#/definitions/semver"},
+              "status": {"type": "string", "enum": ["available"]},
+              "source": {"type": "string", "pattern": "\\.light$"},
+              "source_sha256": {"$ref": "#/definitions/sha256_hex"},
+              "sha256": {"$ref": "#/definitions/sha256_hex"},
+              "mirrors": {"type": "array", "items": {"type": "string"}},
+              "dependencies": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "schema 2 现有 15 包全部为空列表；duanpub/1 清单不强制为空"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "oneOf": [
+    {"$ref": "#/definitions/manifest"},
+    {"$ref": "#/definitions/registry_index"}
+  ],
+  "legacy_schema2_compat": {
+    "source_schema": "registry/registry.json schema_version=2",
+    "package_count": 15,
+    "all_status_available": true,
+    "all_sources_light": true,
+    "all_dependencies_empty": true,
+    "normalization": {
+      "format": "duanpub/1",
+      "entry": "缺省 main.light（旧 schema 2 未声明入口）",
+      "files": "缺省 [source]（旧 schema 2 只登记单源文件）"
+    },
+    "incompatible_items": []
+  },
+  "remote_registry": {
+    "status": "未验证",
+    "reason": "远端 HTTPS registry 读取依赖 ADR-3C2a/T-1867 生产 TLS 接线；当前仅验证本地/离线 registry。",
+    "protocol": "https://<registry-host>/duanpub/index.json",
+    "local_offline_entry": "stdlib/包索引.light::读取索引文件"
+  }
+}
