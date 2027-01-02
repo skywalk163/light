@@ -1,0 +1,166 @@
+# 纯光明实现 —— ADR-4A duanpub 包清单格式（T-1874）
+# 说明：本模块只使用纯光明语言能力与纯光明 JSON/文件系统标准库；不导入 Python 模块，
+#       不依赖 pip/PyPI。离线格式骨架可被 src/native 两条光明腿读取与校验。
+# 包格式版本：duanpub/1
+# 命名边界：`duanpub` = 包清单/registry 格式与纯光明包客户端协议；`lightpkg.py` =
+#           既有 Python 兼容 CLI 实现（兼容开关保留，4C 接入独立路径）。
+
+导出 包格式版本 必填字段列表 生成清单 注册表项转清单 解析清单 序列化清单。
+导出 读取清单文件 写入清单文件 校验字段 校验清单 清单摘要。
+导出 检查SHA256格式 检查版本号格式 以子串结尾 包含字符串。
+
+导入 JSON。
+导入 文件系统。
+
+段落 包格式版本():
+  返回 "duanpub/1"
+
+段落 必填字段列表():
+  返回 ["name", "version", "description", "author", "category", "entry",
+        "source", "source_sha256", "sha256", "min_light_version", "status",
+        "dependencies", "files"]
+
+段落 包含字符串(列表, 目标):
+  遍历 项 之 列表:
+    如果 项 == 目标:
+      返回 真
+  返回 假
+
+段落 以子串结尾(串, 后缀):
+  设 串长 为 长(串)
+  设 后缀长 为 长(后缀)
+  如果 后缀长 > 串长:
+    返回 假
+  设 i 为 0
+  当 i < 后缀长:
+    如果 串[串长 减 后缀长 加上 i] != 后缀[i]:
+      返回 假
+    设 i 为 i 加上 1
+  返回 真
+
+段落 检查版本号格式(版本):
+  如果 type(版本) != str:
+    返回 假
+  设 段 为 分割字符串(版本, ".")
+  如果 长(段) != 3:
+    返回 假
+  遍历 部 之 段:
+    如果 长(部) == 0:
+      返回 假
+    设 i 为 0
+    当 i < 长(部):
+      设 码 为 部[i]
+      如果 码 < "0" 或 码 > "9":
+        返回 假
+      设 i 为 i 加上 1
+  返回 真
+
+段落 检查SHA256格式(文本):
+  如果 type(文本) != str:
+    返回 假
+  如果 长(文本) != 64:
+    返回 假
+  设 位 为 0
+  当 位 < 长(文本):
+    设 码 为 文本[位]
+    设 是数字 为 码 >= "0" 且 码 <= "9"
+    设 是小写 为 码 >= "a" 且 码 <= "f"
+    设 是大写 为 码 >= "A" 且 码 <= "F"
+    如果 非 是数字 且 非 是小写 且 非 是大写:
+      返回 假
+    设 位 为 位 加上 1
+  返回 真
+
+段落 生成清单(名称, 版本, 描述, 入口, 来源, 文件列表, 源校验和, 包校验和, 最低版本 等于 "0.4.4", 依赖 等于 []):
+  返回 {"format": 包格式版本(), "name": 名称, "version": 版本,
+        "description": 描述, "author": "光明团队", "category": "未分类",
+        "entry": 入口, "source": 来源, "source_sha256": 源校验和,
+        "sha256": 包校验和, "min_light_version": 最低版本,
+        "status": "available", "dependencies": 依赖, "files": 文件列表,
+        "mirrors": []}
+
+段落 注册表项转清单(名称, 项):
+  # 兼容 registry/registry.json schema 2：旧项无 entry/files/format 时补默认值。
+  设 来源 为 项["source"]
+  设 入口 为 "main.light"
+  如果 字典包含键(项, "entry"):
+    设 入口 为 项["entry"]
+  设 文件列表 为 [来源]
+  如果 字典包含键(项, "files"):
+    设 文件列表 为 项["files"]
+  设 清单 为 {"format": 包格式版本(), "name": 名称, "version": 项["version"],
+              "description": 项["description"], "author": 项["author"],
+              "category": 项["category"], "entry": 入口,
+              "source": 来源, "source_sha256": 项["source_sha256"],
+              "sha256": 项["sha256"], "min_light_version": 项["min_light_version"],
+              "status": 项["status"], "dependencies": 项["dependencies"],
+              "files": 文件列表}
+  如果 字典包含键(项, "mirrors"):
+    清单["mirrors"] = 项["mirrors"]
+  否则:
+    清单["mirrors"] = []
+  返回 清单
+
+段落 解析清单(文本):
+  返回 JSON.解析JSON(文本)
+
+段落 序列化清单(清单):
+  返回 JSON.序列化JSON(清单)
+
+段落 读取清单文件(路径):
+  设 文本 为 文件系统.读取文件(路径)
+  返回 JSON.解析JSON(文本)
+
+段落 写入清单文件(路径, 清单):
+  文件系统.写入文件(路径, JSON.序列化JSON(清单))
+  返回 真
+
+段落 校验字段(清单):
+  设 错误 为 []
+  如果 type(清单) != dict:
+    错误.追加("清单不是字典")
+    返回 错误
+  遍历 字段 之 必填字段列表():
+    如果 字典包含键(清单, 字段) == 假:
+      错误.追加("缺少字段:" + 字段)
+  返回 错误
+
+段落 校验清单(清单):
+  设 错误 为 校验字段(清单)
+  如果 长(错误) > 0:
+    返回 错误
+  设 格式 为 清单["format"]
+  如果 格式 != "duanpub/1":
+    错误.追加("不支持的包格式:" + 转字符串(格式))
+  如果 type(清单["name"]) != str 或 长(清单["name"]) == 0:
+    错误.追加("包名称为空")
+  如果 检查版本号格式(清单["version"]) == 假:
+    错误.追加("版本号不是 semver(x.y.z):" + 转字符串(清单["version"]))
+  如果 检查版本号格式(清单["min_light_version"]) == 假:
+    错误.追加("最低光明版本不是 semver:" + 转字符串(清单["min_light_version"]))
+  设 来源 为 清单["source"]
+  如果 type(来源) != str 或 以子串结尾(来源, ".light") == 假:
+    错误.追加("source 必须是 .light 源文件")
+  如果 type(清单["source_sha256"]) != str 或 检查SHA256格式(清单["source_sha256"]) == 假:
+    错误.追加("source_sha256 不是 64 位十六进制 SHA-256")
+  如果 type(清单["sha256"]) != str 或 检查SHA256格式(清单["sha256"]) == 假:
+    错误.追加("sha256 不是 64 位十六进制 SHA-256")
+  如果 type(清单["dependencies"]) != list:
+    错误.追加("dependencies 必须是列表")
+  如果 type(清单["files"]) != list 或 长(清单["files"]) == 0:
+    错误.追加("files 必须是非空列表")
+  如果 清单["status"] != "available":
+    错误.追加("status 非 available:" + 转字符串(清单["status"]))
+  返回 错误
+
+段落 清单摘要(清单):
+  设 依赖数 为 0
+  如果 type(清单["dependencies"]) == list:
+    设 依赖数 为 长(清单["dependencies"])
+  设 文件数 为 0
+  如果 type(清单["files"]) == list:
+    设 文件数 为 长(清单["files"])
+  返回 {"format": 清单["format"], "name": 清单["name"],
+        "version": 清单["version"], "source": 清单["source"],
+        "status": 清单["status"], "dependency_count": 依赖数,
+        "file_count": 文件数}

@@ -1,0 +1,139 @@
+# 纯光明实现 —— ADR-4A duanpub registry 索引读取与校验（T-1874）
+# 兼容 registry/registry.json schema_version=2；离线索引可由纯光明路径直接读取。
+# 远端 HTTPS registry 读取依赖 ADR-3C2a 生产 TLS 接线（未具备时标未验证，不伪造可用）。
+
+导出 索引格式版本 读取索引文本 读取索引文件 包列表 包数量 查找包。
+导出 校验索引 索引摘要 读取并校验索引 列出可用包 项转清单。
+导出 清单列表。
+
+导入 JSON。
+导入 文件系统。
+从 duanpub 导入 注册表项转清单 校验清单 包含字符串 以子串结尾。
+
+段落 索引格式版本():
+  返回 "duanpub-registry/2"
+
+段落 读取索引文本(文本):
+  返回 JSON.解析JSON(文本)
+
+段落 读取索引文件(路径):
+  设 文本 为 文件系统.读取文件(路径)
+  返回 读取索引文本(文本)
+
+段落 包数量(索引):
+  如果 type(索引) != dict:
+    返回 0
+  如果 字典包含键(索引, "packages") == 假:
+    返回 0
+  如果 type(索引["packages"]) != dict:
+    返回 0
+  返回 长(索引["packages"])
+
+段落 包列表(索引):
+  设 结果 为 []
+  如果 type(索引) != dict:
+    返回 结果
+  如果 字典包含键(索引, "packages") == 假:
+    返回 结果
+  如果 type(索引["packages"]) != dict:
+    返回 结果
+  遍历 名称 之 索引["packages"]:
+    结果.追加(名称)
+  返回 结果
+
+段落 查找包(索引, 名称):
+  如果 type(索引) != dict:
+    返回 空
+  如果 字典包含键(索引, "packages") == 假:
+    返回 空
+  如果 字典包含键(索引["packages"], 名称) == 假:
+    返回 空
+  返回 索引["packages"][名称]
+
+段落 项转清单(名称, 项):
+  返回 注册表项转清单(名称, 项)
+
+段落 列出可用包(索引):
+  设 结果 为 []
+  如果 type(索引) != dict:
+    返回 结果
+  如果 字典包含键(索引, "packages") == 假:
+    返回 结果
+  遍历 名称 之 索引["packages"]:
+    设 项 为 索引["packages"][名称]
+    如果 type(项) == dict 且 项["status"] == "available":
+      结果.追加(名称)
+  返回 结果
+
+段落 清单列表(索引):
+  设 结果 为 []
+  如果 type(索引) != dict:
+    返回 结果
+  如果 字典包含键(索引, "packages") == 假:
+    返回 结果
+  遍历 名称 之 索引["packages"]:
+    结果.追加(注册表项转清单(名称, 索引["packages"][名称]))
+  返回 结果
+
+段落 校验索引(索引):
+  设 错误 为 []
+  如果 type(索引) != dict:
+    错误.追加("索引不是字典")
+    返回 错误
+  如果 字典包含键(索引, "schema_version") == 假:
+    错误.追加("缺少 schema_version")
+  否则 如果 索引["schema_version"] != 2:
+    错误.追加("schema_version 必须为 2")
+  如果 字典包含键(索引, "packages") == 假:
+    错误.追加("缺少 packages")
+    返回 错误
+  如果 type(索引["packages"]) != dict:
+    错误.追加("packages 必须是字典")
+    返回 错误
+  设 旧必填 为 ["name", "version", "description", "author", "category",
+               "min_light_version", "status", "source", "source_sha256",
+               "sha256", "mirrors", "dependencies"]
+  遍历 名称 之 索引["packages"]:
+    设 项 为 索引["packages"][名称]
+    如果 type(项) != dict:
+      错误.追加(名称 + ": 包项不是字典")
+    否则:
+      设 缺项 为 假
+      遍历 字段 之 旧必填:
+        如果 字典包含键(项, 字段) == 假:
+          错误.追加(名称 + ": 缺少字段:" + 字段)
+          设 缺项 为 真
+      如果 缺项 == 假:
+        设 清单 为 注册表项转清单(名称, 项)
+        如果 清单["name"] != 名称:
+          错误.追加(名称 + ": name 字段与键不一致")
+        设 项错误 为 校验清单(清单)
+        遍历 一条 之 项错误:
+          错误.追加(名称 + ": " + 一条)
+  返回 错误
+
+段落 索引摘要(索引):
+  设 名称表 为 包列表(索引)
+  设 可用表 为 列出可用包(索引)
+  设 依赖总 为 0
+  设 来源全光明 为 真
+  如果 type(索引) == dict 且 字典包含键(索引, "packages"):
+    遍历 名称 之 索引["packages"]:
+      设 项 为 索引["packages"][名称]
+      如果 type(项) == dict:
+        如果 type(项["dependencies"]) == list:
+          设 依赖总 为 依赖总 加上 长(项["dependencies"])
+        如果 以子串结尾(项["source"], ".light") == 假:
+          设 来源全光明 为 假
+  返回 {"schema": 索引格式版本(), "schema_version": 2,
+        "package_count": 长(名称表), "available_count": 长(可用表),
+        "all_available": 长(名称表) == 长(可用表),
+        "total_dependencies": 依赖总, "all_sources_light": 来源全光明,
+        "package_names": 名称表}
+
+段落 读取并校验索引(路径):
+  设 索引 为 读取索引文件(路径)
+  设 错误 为 校验索引(索引)
+  返回 {"ok": 长(错误) == 0, "errors": 错误,
+        "summary": 索引摘要(索引), "index_path": 路径,
+        "index": 索引}
