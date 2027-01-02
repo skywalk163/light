@@ -1682,8 +1682,185 @@ def cmd_pkg_list(args):
         print(f"      light pkg search <关键词>")
 
 
+def _pkg_legacy_enabled(args) -> bool:
+    """旧 lightpkg/包安装器兼容开关（默认走纯光明独立包命令）。
+
+    开关：--legacy，或环境变量 LIGHT_PKG_BACKEND=legacy/python/lightpkg，
+    或 LIGHT_PKG_LEGACY=1。旧实现保留不删。
+    """
+    if getattr(args, 'legacy', False):
+        return True
+    backend = (os.environ.get('LIGHT_PKG_BACKEND') or '').strip().lower()
+    if backend in ('legacy', 'python', 'lightpkg'):
+        return True
+    return (os.environ.get('LIGHT_PKG_LEGACY') or '').strip() == '1'
+
+
+def _pkg_light_argv(args):
+    """把 argparse 命名空间转成纯光明 包命令 的 argv 列表。"""
+    cmd = getattr(args, 'pkg_command', None) or ''
+    if cmd == 'remove':
+        cmd = 'uninstall'
+    argv = [cmd]
+    if cmd == 'search':
+        kw = getattr(args, 'keyword', None)
+        if kw:
+            argv.append(str(kw))
+    elif cmd == 'info':
+        name = getattr(args, 'package_name', None)
+        if name:
+            argv.append(str(name))
+    elif cmd == 'install':
+        src = getattr(args, 'source', None)
+        if src:
+            argv.append(str(src))
+    elif cmd == 'uninstall':
+        name = getattr(args, 'package_name', None)
+        if name:
+            argv.append(str(name))
+    elif cmd == 'update':
+        name = getattr(args, 'package', None)
+        if name:
+            argv.append(str(name))
+    elif cmd == 'publish':
+        pkg = getattr(args, 'package', None)
+        path = getattr(args, 'path', None)
+        if pkg:
+            argv.append(str(pkg))
+        elif path:
+            argv.extend(['--path', str(path)])
+
+    # 选项透传（仅传非空项）
+    for opt, attr in (
+        ('--registry', 'registry'),
+        ('--registry-url', 'registry_url'),
+        ('--sha256', 'sha256'),
+        ('--sign-key', 'sign_key'),
+        ('--root', 'root'),
+        ('--version', 'version'),
+        ('--path', 'path'),
+        ('--name', 'name'),
+        ('--description', 'description'),
+        ('--author', 'author'),
+        ('--category', 'category'),
+    ):
+        val = getattr(args, attr, None)
+        if val is not None and str(val) != '':
+            # publish 的 path 已在上面按需传递，避免重复也不影响解析
+            if opt == '--path' and cmd == 'publish' and getattr(args, 'package', None):
+                continue
+            argv.extend([opt, str(val)])
+    for flag, attr in (
+        ('--json', 'json'),
+        ('--all', 'all'),
+        ('--check', 'check'),
+        ('--installed', 'installed'),
+        ('--available', 'available'),
+        ('--remote', 'remote'),
+        ('--force', 'force'),
+    ):
+        if getattr(args, attr, False):
+            argv.append(flag)
+    return argv
+
+
+def _cmd_pkg_light(args):
+    """薄入口：仅调用纯光明 stdlib/包命令.light，输出 text 或 --json map。"""
+    import contextlib
+    import io
+    import json
+    import tempfile
+
+    argv = _pkg_light_argv(args)
+    driver = (
+        '从 包命令 导入 执行命令行\n'
+        '从 JSON 导入 序列化JSON\n'
+        '段落 主:\n'
+        '  打印(序列化JSON(执行命令行(参数列表())))\n'
+    )
+    # 关键：驱动文件路径放在临时目录而非 stdlib，避免把 stdlib 模块当本地源码内联；
+    # 真正模块解析走 stdlib_dir。
+    driver_path = os.path.join(tempfile.gettempdir(), 'light_pkg_cli_driver.light')
+    stdlib_dir = os.path.join(_PROJECT_DIR, 'stdlib')
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            out = _run_src(driver, file_path=driver_path, stdlib_dir=stdlib_dir,
+                           用户实参=argv)
+    except SystemExit:
+        raise
+    except Exception as e:
+        print(f"错误: 包命令执行失败: {e}", file=sys.stderr)
+        sys.exit(1)
+    text = out if isinstance(out, str) and out.strip() else buf.getvalue()
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    result = None
+    for ln in reversed(lines):
+        ln = ln.strip()
+        if ln.startswith('{') and ln.endswith('}'):
+            try:
+                result = json.loads(ln)
+                break
+            except Exception:
+                continue
+    if not isinstance(result, dict):
+        print("错误: 包命令未返回可解析的 JSON 结果", file=sys.stderr)
+        if text.strip():
+            print(text.strip(), file=sys.stderr)
+        sys.exit(1)
+    result.setdefault('command', getattr(args, 'pkg_command', ''))
+    result.setdefault('ok', False)
+    code = int(result.get('exit_code', 0) or 0)
+    result['exit_code'] = code
+    if getattr(args, 'json', False):
+        print(json.dumps(result, ensure_ascii=False))
+    else:
+        stream = sys.stdout if code == 0 else sys.stderr
+        for line in result.get('output') or []:
+            print(line, file=stream)
+        if code != 0 and not result.get('output') and result.get('error'):
+            print(result['error'], file=stream)
+    if code != 0:
+        sys.exit(code)
+
+
+def _legacy_pkg_install(args):
+    """兼容旧 src/lightpkg.py 的 install 路径（仅在 legacy 开关打开时走）。"""
+    try:
+        from lightpkg import cmd_install
+    except Exception as e:
+        print(f"错误: 旧包安装器不可用: {e}", file=sys.stderr)
+        sys.exit(1)
+    ns = argparse.Namespace(
+        package=getattr(args, 'source', None),
+        version=getattr(args, 'version', None),
+        registry=(getattr(args, 'registry_url', None) or getattr(args, 'registry', None)),
+        force=bool(getattr(args, 'force', False)),
+    )
+    rc = cmd_install(ns)
+    if isinstance(rc, int) and rc != 0:
+        sys.exit(rc)
+    if rc is False:
+        sys.exit(1)
+
+
+def _legacy_pkg_remove(args):
+    """兼容旧 src/lightpkg.py 的 remove 路径（仅在 legacy 开关打开时走）。"""
+    try:
+        from lightpkg import cmd_remove
+    except Exception as e:
+        print(f"错误: 旧包安装器不可用: {e}", file=sys.stderr)
+        sys.exit(1)
+    ns = argparse.Namespace(package=getattr(args, 'package_name', None))
+    rc = cmd_remove(ns)
+    if isinstance(rc, int) and rc != 0:
+        sys.exit(rc)
+    if rc is False:
+        sys.exit(1)
+
+
 def cmd_pkg(args):
-    """包管理子命令（统一入口：init/build/run/native/search/info/list/update/publish/blocks）"""
+    """包管理子命令（统一入口：init/build/run/native/search/info/list/update/publish/install/uninstall/blocks）"""
     pkg_command = getattr(args, 'pkg_command', None)
 
     # 积木库对接子命令（R137 B 线）
@@ -1691,21 +1868,35 @@ def cmd_pkg(args):
         cmd_pkg_blocks(args)
         return
 
-    # 搜索/信息/列表命令直接处理
-    if pkg_command == 'search':
-        cmd_pkg_search(args)
-        return
-    elif pkg_command == 'info':
-        cmd_pkg_info(args)
-        return
-    elif pkg_command == 'list':
-        cmd_pkg_list(args)
-        return
-    elif pkg_command == 'update':
-        cmd_pkg_update(args)
-        return
-    elif pkg_command == 'publish':
-        cmd_pkg_publish(args)
+    # 兼容开关：默认走纯光明独立包命令；legacy 时保留旧 Python 路径
+    if _pkg_legacy_enabled(args):
+        if pkg_command == 'search':
+            cmd_pkg_search(args)
+            return
+        elif pkg_command == 'info':
+            cmd_pkg_info(args)
+            return
+        elif pkg_command == 'list':
+            cmd_pkg_list(args)
+            return
+        elif pkg_command == 'update':
+            cmd_pkg_update(args)
+            return
+        elif pkg_command == 'publish':
+            cmd_pkg_publish(args)
+            return
+        elif pkg_command == 'install':
+            _legacy_pkg_install(args)
+            return
+        elif pkg_command in ('uninstall', 'remove'):
+            _legacy_pkg_remove(args)
+            return
+
+    # 独立纯光明包命令路径（search/info/list/install/update/publish/uninstall）
+    if pkg_command in ('search', 'info', 'list', 'install', 'update', 'publish', 'uninstall', 'remove'):
+        if pkg_command == 'remove':
+            args.pkg_command = 'uninstall'
+        _cmd_pkg_light(args)
         return
 
     # 其余命令需要 PackageManager
@@ -4372,21 +4563,37 @@ def main():
                             help='显式远端注册中心 URL（优先于区域默认）')
     pkg_search.add_argument('--registry-region', default=None, choices=['domestic', 'foreign'],
                             help='区域默认远端：domestic=gitcode（默认）/ foreign=github；环境变量 LIGHT_REGISTRY_REGION 亦可')
+    pkg_search.add_argument('--registry', default=None, help='本地 registry.json 路径（独立包命令）')
+    pkg_search.add_argument('--json', action='store_true', help='输出 JSON 结果 map')
+    pkg_search.add_argument('--legacy', action='store_true', help='使用旧 lightpkg 兼容路径')
 
     # ── pkg info ──
     pkg_info = pkg_sub.add_parser('info', help='查看 lightpub 包详情')
     pkg_info.add_argument('package_name', help='包名')
+    pkg_info.add_argument('--registry', default=None, help='本地 registry.json 路径（独立包命令）')
+    pkg_info.add_argument('--json', action='store_true', help='输出 JSON 结果 map')
+    pkg_info.add_argument('--legacy', action='store_true', help='使用旧 lightpkg 兼容路径')
 
     # ── pkg list ──
     pkg_list = pkg_sub.add_parser('list', help='列出 lightpub 包')
     pkg_list.add_argument('--category', '-c', default=None, help='按分类筛选（dev/net/database/security/language 等）')
     pkg_list.add_argument('--priority', '-p', default=None, choices=['P0', 'P1', 'P2'], help='按优先级筛选')
+    pkg_list.add_argument('--registry', default=None, help='本地 registry.json 路径（独立包命令）')
+    pkg_list.add_argument('--installed', action='store_true', help='列出已安装包（默认）')
+    pkg_list.add_argument('--available', action='store_true', help='列出 registry 可用包')
+    pkg_list.add_argument('--json', action='store_true', help='输出 JSON 结果 map')
+    pkg_list.add_argument('--legacy', action='store_true', help='使用旧 lightpkg 兼容路径')
 
     # ── pkg update ──
     pkg_update = pkg_sub.add_parser('update', help='更新包到最新版本')
     pkg_update.add_argument('package', nargs='?', default=None, help='包名（默认空）')
     pkg_update.add_argument('--all', '-a', action='store_true', help='更新所有已安装包')
     pkg_update.add_argument('--check', '-c', action='store_true', help='检查可用更新，不安装')
+    pkg_update.add_argument('--registry', default=None, help='本地 registry.json 路径（独立包命令）')
+    pkg_update.add_argument('--sign-key', default=None, help='HMAC-SHA256 验签密钥（或 LIGHT_PKG_SIGN_KEY）')
+    pkg_update.add_argument('--root', default=None, help='已安装包根目录（默认 LIGHT_HOME/packages）')
+    pkg_update.add_argument('--json', action='store_true', help='输出 JSON 结果 map')
+    pkg_update.add_argument('--legacy', action='store_true', help='使用旧 lightpkg 兼容路径')
 
     # ── pkg publish ──
     pkg_publish = pkg_sub.add_parser('publish', help='发布包到本地索引')
@@ -4394,6 +4601,42 @@ def main():
     pkg_publish.add_argument('--path', default=None, help='包项目路径（默认: 当前目录）')
     pkg_publish.add_argument('--registry', default=None,
                              help='同时把条目写入指定的 registry.json（本地路径或 file:// URL）')
+    pkg_publish.add_argument('--registry-url', default=None, help='远端发布目标（未实现，仅记录待补）')
+    pkg_publish.add_argument('--remote', action='store_true', help='要求远端发布（当前明确返回远端待补）')
+    pkg_publish.add_argument('--sign-key', default=None, help='HMAC-SHA256 签名密钥（或 LIGHT_PKG_SIGN_KEY）')
+    pkg_publish.add_argument('--version', default=None, help='发布版本号（缺省取元数据/0.1.0）')
+    pkg_publish.add_argument('--name', default=None, help='发布包名（缺省取元数据/目录名）')
+    pkg_publish.add_argument('--description', default=None, help='发布描述')
+    pkg_publish.add_argument('--author', default=None, help='发布作者')
+    pkg_publish.add_argument('--category', default=None, help='发布分类')
+    pkg_publish.add_argument('--root', default=None, help='保留参数（发布不使用）')
+    pkg_publish.add_argument('--json', action='store_true', help='输出 JSON 结果 map')
+    pkg_publish.add_argument('--legacy', action='store_true', help='使用旧 lightpkg 兼容路径')
+
+    # ── pkg install（独立纯光明）──
+    pkg_install = pkg_sub.add_parser('install', help='安装包（包名/归档路径，纯光明独立路径）')
+    pkg_install.add_argument('source', help='包名、归档路径或 file:// 路径')
+    pkg_install.add_argument('--registry', default=None, help='本地 registry.json 路径')
+    pkg_install.add_argument('--registry-url', default=None, help='兼容旧参数（远端安装）')
+    pkg_install.add_argument('--sha256', default=None, help='期望归档 sha256')
+    pkg_install.add_argument('--sign-key', default=None, help='HMAC-SHA256 验签密钥（或 LIGHT_PKG_SIGN_KEY）')
+    pkg_install.add_argument('--root', default=None, help='安装根目录（默认 LIGHT_HOME/packages）')
+    pkg_install.add_argument('--version', default=None, help='版本范围/精确版本')
+    pkg_install.add_argument('--force', '-f', action='store_true', help='强制覆盖（兼容参数）')
+    pkg_install.add_argument('--json', action='store_true', help='输出 JSON 结果 map')
+    pkg_install.add_argument('--legacy', action='store_true', help='使用旧 lightpkg 兼容路径')
+
+    # ── pkg uninstall / remove ──
+    pkg_uninstall = pkg_sub.add_parser('uninstall', help='卸载包（纯光明独立路径）')
+    pkg_uninstall.add_argument('package_name', help='包名')
+    pkg_uninstall.add_argument('--root', default=None, help='安装根目录（默认 LIGHT_HOME/packages）')
+    pkg_uninstall.add_argument('--json', action='store_true', help='输出 JSON 结果 map')
+    pkg_uninstall.add_argument('--legacy', action='store_true', help='使用旧 lightpkg 兼容路径')
+    pkg_remove = pkg_sub.add_parser('remove', help='卸载包（uninstall 别名）')
+    pkg_remove.add_argument('package_name', help='包名')
+    pkg_remove.add_argument('--root', default=None, help='安装根目录（默认 LIGHT_HOME/packages）')
+    pkg_remove.add_argument('--json', action='store_true', help='输出 JSON 结果 map')
+    pkg_remove.add_argument('--legacy', action='store_true', help='使用旧 lightpkg 兼容路径')
 
     # ── pkg blocks（R137 B 线：积木库 ↔ light pkg 打通）──
     pkg_blocks = pkg_sub.add_parser('blocks', help='积木库对接：从积木库安装/发布光明包')
