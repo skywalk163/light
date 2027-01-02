@@ -1,0 +1,79 @@
+{
+  "schema": "light.indep.3c2_tls_report/v1",
+  "task": "T-1867",
+  "title": "ADR-3C2a POSIX mbedTLS 生产 TLS 接线",
+  "platform": {
+    "os": "macos",
+    "arch": "x86_64",
+    "python": "3.14.7",
+    "clang": "Apple clang (CommandLineTools)"
+  },
+  "backend": {
+    "posix": "mbedTLS",
+    "windows": "Schannel"
+  },
+  "mbedtls_version": "3.6.7",
+  "license": "Apache-2.0",
+  "license_choice_note": "mbedTLS 3.x 为 Apache-2.0 OR GPL-2.0-or-later 双许可，本随包选 Apache-2.0；LICENSE 原文随包（LICENSE）。",
+  "compile_define": "-DLIGHT_TLS_MBEDTLS",
+  "link_args": ["-lmbedtls", "-lmbedx509", "-lmbedcrypto", "-lm", "-pthread"],
+  "package": {
+    "source_kind": "cache_source_build",
+    "target_triple": "x86_64-apple-macosx",
+    "files": 104,
+    "package_size_bytes": 3788922,
+    "trim": "仅保留静态库+公共头+LICENSE，未打包 tests/programs/docs",
+    "static_libs": ["libmbedtls.a", "libmbedx509.a", "libmbedcrypto.a"]
+  },
+  "package_size_bytes": 3788922,
+  "checks": {
+    "production_compile_link": {
+      "status": "passed",
+      "evidence": "compiler.py 单/多模块路径均传 -DLIGHT_TLS_MBEDTLS/-I/-L；get_link_libs POSIX 含三库；native_runner 编译 HTTPS 程序并运行成功"
+    },
+    "backend_probe": {
+      "status": "passed",
+      "evidence": "生产 flags 编译 runtime_typed.c 的 C 探针 dv_tls_backend() == mbedTLS"
+    },
+    "local_ca_positive": {
+      "status": "passed",
+      "evidence": "https://localhost:<port>/hello 经 SSL_CERT_FILE=自签 CA → HTTP 200 / hello-tls"
+    },
+    "explicit_trust_anchor_nonblocking": {
+      "status": "passed",
+      "evidence": "tls_add_trusted_cert + 非阻塞 socket/poller 握手成功并收发 hello-tls"
+    },
+    "wrong_cert_negative": {
+      "status": "passed",
+      "evidence": "非受信 CA 证书：状态码 0，错误含 TLS 握手失败/证书校验不通过/not correctly signed/flags=0x00000008，正文为空"
+    },
+    "expired_negative": {
+      "status": "passed",
+      "evidence": "过期证书：状态码 0，错误含 expired/flags=0x00000001，正文为空"
+    },
+    "hostname_mismatch_negative": {
+      "status": "passed",
+      "evidence": "SAN 仅 other.example：状态码 0，错误含 CN mismatch/flags=0x00000004，正文为空"
+    },
+    "plaintext_downgrade_refused": {
+      "status": "passed",
+      "evidence": "HTTPS 访问明文 HTTP 服务端：握手失败，不返回明文 200/PLAIN!!"
+    },
+    "nonblocking_handshake_event_loop": {
+      "status": "passed",
+      "evidence": "非阻塞 socket + poller 循环下 tls_handshake 返回 WANT 并最终成功，tls_send/tls_recv 正常"
+    },
+    "missing_lib_fails_loud": {
+      "status": "passed",
+      "evidence": "LIGHT_TLS_STATIC_DIR 指向不完整目录 → resolve_posix_tls_assets 抛 RuntimeError（不 skip/不回落 stub）"
+    },
+    "windows_schannel": {
+      "status": "未验证（本机 macOS，仅静态确认 Schannel 分支与链接参数）"
+    }
+  },
+  "unverified": [
+    "Windows Schannel 未实机握手（本机非 Windows，仅静态确认）",
+    "干净客户机（无 clang）随包运行需 T-1851/T-1852 工具链与 lib/tls 布局，本卡未重写安装器",
+    "超大 TLS 报文背压未做压力测试"
+  ]
+}
