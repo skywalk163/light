@@ -8457,6 +8457,16 @@ class TypedLLVMCodeGen(LLVMCodeGen):
 
     def _reject_unsupported_stmt(self, type_name: str, stmt):
         """原生后端遇到未实现的语句类型：显式炸，不许静默丢弃。"""
+        # T-1869（3F）：L4 外语嵌入块（引 Python/Py/C/Go/MoonBit）在适配层会落成
+        # `<unknown:EmbedBlock>`；原生腿不内嵌这些外部语言运行时，也不允许静默
+        # 回退到 Python，必须给出明确的 L4 诊断并指路显式开关 + 转译腿。
+        if type_name == "EmbedBlock":
+            raise NotImplementedError(
+                f"原生腿不支持 L4 外语嵌入块「EmbedBlock」"
+                f"（源码行 {self._stmt_source_line(stmt)}）："
+                f"原生腿不加载 Python/C/Go/MoonBit 外部语言运行时，也不会静默回退到 Python；"
+                f"请改用 `--backend src --enable-l4` 转译腿运行/编译，或移除该嵌入块。"
+            )
         raise NotImplementedError(
             f"原生后端暂不支持语句类型「{type_name}」"
             f"（源码行 {self._stmt_source_line(stmt)}）：{self._FALLBACK_HINT}"

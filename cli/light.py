@@ -214,7 +214,8 @@ def _warn_import_shadow(mod_name: str, mod_path, base_dir: str) -> None:
         pass
 
 
-def _compile_src(source: str, stdlib_dir: str | None = None) -> str:
+def _compile_src(source: str, stdlib_dir: str | None = None,
+                 file_label: str | None = None, enable_l4: bool | None = None) -> str:
     """用 src 后端编译为 Python 代码
 
     L-070：这里是「主文件」编译入口（`light run` 与 `light compile --backend src`
@@ -223,10 +224,14 @@ def _compile_src(source: str, stdlib_dir: str | None = None) -> str:
     依赖模块走 `_resolve_local_imports`（is_main=False），其 `主` 不被调用。
 
     stdlib_dir：显式 stdlib 目录（R98/D 修复），透传给生成代码引导。
+    T-1869（3F）：enable_l4 控制 L4 外语嵌入块（默认关闭；None 读 LIGHT_ENABLE_L4）。
+    file_label 用于错误信息里的「文件:行号」。
     """
+    from ai_pyisms import check_l4_source
     from light_parser_v3 import LightParser
     from code_generator import PythonCodeGenerator
 
+    check_l4_source(source, file_label=file_label or '<source>', enable_l4=enable_l4)
     parser = LightParser()
     module = parser.parse(source)
 
@@ -236,7 +241,7 @@ def _compile_src(source: str, stdlib_dir: str | None = None) -> str:
     # L-166：影子变量告警（见 _warn_shadow_scope 的说明）
     _warn_shadow_scope(module, source=source)
 
-    generator = PythonCodeGenerator(stdlib_dir=stdlib_dir)
+    generator = PythonCodeGenerator(stdlib_dir=stdlib_dir, enable_l4=enable_l4)
     code = generator.generate(module, is_main=True)
     # L-172：透出 codegen 侧编译告警（入口静默阻断等）。
     # 输出到 stderr（stdout 只放程序输出）；`LIGHT_WARN_ENTRY=0` 可关闭。
@@ -309,7 +314,8 @@ def _resolve_module_path(mod_name: str, base_dir: str):
     return None
 
 
-def _resolve_local_imports(source: str, source_dir: str, stdlib_dir: str | None = None) -> dict:
+def _resolve_local_imports(source: str, source_dir: str, stdlib_dir: str | None = None,
+                           enable_l4: bool | None = None) -> dict:
     """解析源代码中的本地模块导入，递归查找所有 .light 依赖（含点号分层目录）。
 
     Returns:
@@ -327,6 +333,7 @@ def _resolve_local_imports(source: str, source_dir: str, stdlib_dir: str | None 
     stdlib_dir：显式 stdlib 目录（R98/D 修复），透传给依赖模块的 PythonCodeGenerator，
     使依赖模块的生成代码引导也按同一 stdlib 解析地板（与 cwd 无关）。
     """
+    from ai_pyisms import check_l4_source
     from light_parser_v3 import LightParser, ImportStmt
     from code_generator import PythonCodeGenerator
 
@@ -361,6 +368,7 @@ def _resolve_local_imports(source: str, source_dir: str, stdlib_dir: str | None 
         _warn_import_shadow(mod_name, mod_path, base_dir)
 
         mod_src = mod_path.read_text(encoding='utf-8')
+        check_l4_source(mod_src, file_label=str(mod_path), enable_l4=enable_l4)
         mod_parser = LightParser()
         mod_module = mod_parser.parse(mod_src)
         if mod_module is None:
@@ -370,8 +378,8 @@ def _resolve_local_imports(source: str, source_dir: str, stdlib_dir: str | None 
         # mock大模型服务器.light 里，只查主文件会漏掉它）
         _warn_shadow_scope(mod_module, mod_path.name, source=mod_src)
 
-        # 编译
-        gen = PythonCodeGenerator(stdlib_dir=stdlib_dir)
+        # 编译（T-1869：把 L4 开关透传到依赖模块）
+        gen = PythonCodeGenerator(stdlib_dir=stdlib_dir, enable_l4=enable_l4)
         code = gen.generate(mod_module)
 
         # 递归解析子导入（L-001 修正）：
@@ -412,7 +420,7 @@ def _resolve_local_imports(source: str, source_dir: str, stdlib_dir: str | None 
 
 
 def _run_src(source: str, file_path: str | None = None, stdlib_dir: str | None = None,
-             用户实参: list | None = None) -> str:
+             用户实参: list | None = None, enable_l4: bool | None = None) -> str:
     """用 src 后端执行，返回输出（支持多模块依赖自动解析）
 
     stdlib_dir：显式 stdlib 目录（R98/D 修复）。传入后生成代码的引导跳过 cwd 探测、
@@ -425,16 +433,23 @@ def _run_src(source: str, file_path: str | None = None, stdlib_dir: str | None =
     （`参数列表()` 仍是宿主 `sys.argv`，存量脚本零影响）。
     """
     import os
+    from ai_pyisms import check_l4_source
     from pathlib import Path
+
+    # T-1869（3F）：L4 开关默认关闭；入口先检查，错误带真实文件:行号
+    _entry_label = file_path or '<stdin>'
+    check_l4_source(source, file_label=_entry_label, enable_l4=enable_l4)
 
     # 解析本地模块依赖
     source_dir = os.path.dirname(os.path.abspath(file_path)) if file_path else os.getcwd()
-    dep_modules = _resolve_local_imports(source, source_dir, stdlib_dir=stdlib_dir)
+    dep_modules = _resolve_local_imports(source, source_dir, stdlib_dir=stdlib_dir,
+                                         enable_l4=enable_l4)
     # L-093：入口模块的"模块名"（用于跨模块异常位置块归因）
     entry_name = os.path.splitext(os.path.basename(file_path))[0] if file_path else '<主>'
 
     # 编译主文件
-    main_code = _compile_src(source, stdlib_dir=stdlib_dir)
+    main_code = _compile_src(source, stdlib_dir=stdlib_dir, file_label=_entry_label,
+                             enable_l4=enable_l4)
 
     # 构建完整代码：依赖模块在前，主文件在后
     # 注意：生成的代码中 import 语句会引用光明模块名（如 '引擎'），
@@ -887,6 +902,19 @@ def _run_native(args):
         print(f"错误: 文件不存在 {源文件}", file=sys.stderr)
         sys.exit(1)
 
+    # T-1869（3F）：原生腿同样受统一 L4 开关约束；默认关闭按统一错误报出，
+    # 显式开启后对不支持的 L4 语言给明确诊断（不静默回退 Python）。
+    try:
+        from ai_pyisms import check_l4_native_source
+        check_l4_native_source(_read_source(源文件), file_label=源文件,
+                               enable_l4=getattr(args, 'enable_l4', None))
+    except Exception as e:
+        print(f"原生编译失败（--backend {args.backend}）: {e}", file=sys.stderr)
+        if args.verbose:
+            import traceback
+            traceback.print_exc()
+        sys.exit(1)
+
     with tempfile.TemporaryDirectory(prefix='light_native_') as 临时目录:
         产物基名 = os.path.join(临时目录, Path(源文件).stem)
 
@@ -944,8 +972,12 @@ def cmd_run(args):
             # 输出已由 _run_src 实时打印（含异常前的部分），不再二次打印
             _run_src(source, file_path=args.file,
                      stdlib_dir=getattr(args, 'stdlib_dir', None),
-                     用户实参=getattr(args, '用户实参', None))
+                     用户实参=getattr(args, '用户实参', None),
+                     enable_l4=getattr(args, 'enable_l4', None))
         else:
+            from ai_pyisms import check_l4_source
+            check_l4_source(source, file_label=args.file,
+                            enable_l4=getattr(args, 'enable_l4', None))
             _run_antlr(source)
 
     except SystemExit:
@@ -983,6 +1015,16 @@ def cmd_compile(args):
     # 原生后端（native / llvm-typed，同一生产路径：compile_light_typed）。
     # --backend llvm（string 死腿，引用不存在的 runtime.c）已在 B9 S1 2.1 删除。
     if args.backend in ('native', 'llvm-typed'):
+        try:
+            from ai_pyisms import check_l4_native_source
+            check_l4_native_source(source, file_label=args.file,
+                                   enable_l4=getattr(args, 'enable_l4', None))
+        except Exception as e:
+            print(f"原生（{args.backend}）编译错误: {e}", file=sys.stderr)
+            if args.verbose:
+                import traceback
+                traceback.print_exc()
+            sys.exit(1)
         _ensure_native_builtin_aliases()
         try:
             from src.llvm.compiler import compile_light_typed, get_exe_extension
@@ -1005,9 +1047,22 @@ def cmd_compile(args):
                 traceback.print_exc()
             sys.exit(1)
 
+    if args.backend != 'src':
+        from ai_pyisms import check_l4_source
+        try:
+            check_l4_source(source, file_label=args.file,
+                            enable_l4=getattr(args, 'enable_l4', None))
+        except Exception as e:
+            print(f"编译错误: {e}", file=sys.stderr)
+            if args.verbose:
+                import traceback
+                traceback.print_exc()
+            sys.exit(1)
+
     try:
         if args.backend == 'src':
-            py_code = _compile_src(source)
+            py_code = _compile_src(source, file_label=args.file,
+                                   enable_l4=getattr(args, 'enable_l4', None))
         else:
             # ANTLR 后端：使用 code_generator_unified 生成 Python
             from light_visitor import LightParser
@@ -4002,6 +4057,7 @@ def main():
   light run hello.light                 解释执行
   light compile hello.light             编译为 Python 文件
   light compile hello.light --src       用旧版后端编译
+  light run --enable-l4 文件.light      显式开启 L4 外语嵌入块（默认关闭）
   light ast hello.light                 显示 AST
   light tokens hello.light              显示 Token 流
   light ai check --agent --json x.light  Agent 自查预设（strict+fast）
@@ -4019,6 +4075,9 @@ def main():
     parser.add_argument('--version', action='version', version=VERSION)
     parser.add_argument('--dev-version', action='store_true', help='显示开发分支版本信息')
     parser.add_argument('-v', '--verbose', action='store_true', help='详细输出')
+    parser.add_argument('--enable-l4', action='store_true', default=None,
+                        help='显式开启 L4 外语嵌入块（引 Python/Py/C/Go/MoonBit）；'
+                             '默认关闭，遇到 L4 块在编译期报错。等价环境变量 LIGHT_ENABLE_L4=1')
 
     subparsers = parser.add_subparsers(dest='command', help='可用命令')
 
@@ -4053,6 +4112,9 @@ def main():
     run_p.add_argument('--stdlib-dir', default=None,
                        help='显式指定光明 stdlib 目录（地板 builtins.py 来源）；'
                             '缺省仍按脚本目录/cwd 探测。传入后不再依赖 cwd 解析 stdlib。')
+    run_p.add_argument('--enable-l4', action='store_true', default=argparse.SUPPRESS,
+                       help='显式开启 L4 外语嵌入块（引 Python/Py/C/Go/MoonBit）；默认关闭。'
+                            '等价环境变量 LIGHT_ENABLE_L4=1')
 
     # ── harness（第五轮 D5：deepseek-harness MVP 的 CLI 包装）──
     # 转发到 examples/harness/评测驱动.light；参数映射为 HARNESS_* 环境变量。
@@ -4094,6 +4156,9 @@ def main():
                         help='原生后端（native/llvm-typed）优化级别（默认: O2；Os/Oz 为体积优化）')
     comp_p.add_argument('--debug', action='store_true',
                         help='生成 DWARF 调试信息')
+    comp_p.add_argument('--enable-l4', action='store_true', default=argparse.SUPPRESS,
+                        help='显式开启 L4 外语嵌入块（引 Python/Py/C/Go/MoonBit）；默认关闭。'
+                             '等价环境变量 LIGHT_ENABLE_L4=1')
 
     # ── ast ──
     ast_p = subparsers.add_parser('ast', help='显示 AST')

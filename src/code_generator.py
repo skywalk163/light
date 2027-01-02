@@ -12,6 +12,7 @@ from light_parser_v3 import *
 from keywords import VERB_ARITY
 # v7 单 20：L4 引 C/Go 块导出名提取，与词法预扫描共用同一份正则（见 lexer.py）
 from lexer import extract_embed_export_names
+from ai_pyisms import check_l4_ast
 import ast_nodes as ast_nodes_module
 
 
@@ -64,7 +65,9 @@ class PythonCodeGenerator:
     # 不发调用，主文件产物末尾需补 `if __name__ == '__main__': 主()`。
     ENTRY_FUNCTION_NAMES = ('主程序', '主入口', 'main', '主')
 
-    def __init__(self, stdlib_dir: Optional[str] = None):
+    def __init__(self, stdlib_dir: Optional[str] = None, enable_l4: Optional[bool] = None):
+        # T-1869（3F）：L4 外语嵌入块显式开关（None 时读环境变量 LIGHT_ENABLE_L4，默认关闭）
+        self._enable_l4 = enable_l4
         self.indent_level = 0
         self.indent_str = "    "  # 4空格缩进
         self.output_lines: List[str] = []
@@ -1515,6 +1518,13 @@ class PythonCodeGenerator:
         import 即执行副作用。默认 False 保证既有调用点（测试 / bootstrap / 基准）
         行为逐字不变。
         """
+        # T-1869（3F）：默认关闭 L4；入口先做整棵 AST 门禁（带语言/行号/开启方式），
+        # 显式开启（CLI --enable-l4 / LIGHT_ENABLE_L4=1 / enable_l4=True）后行为与基线一致。
+        check_l4_ast(
+            module,
+            file_label=str(getattr(module, "name", None) or "<source>"),
+            enable_l4=self._enable_l4,
+        )
         self.output_lines = []
         self.indent_level = 0  # 重置缩进级别，防止跨条目状态污染
         self._user_defined_functions = set()  # 重置用户自定义函数追踪

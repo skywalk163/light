@@ -79,3 +79,8 @@
     返 l4_lookup(名)[1]
 
 主()
+
+
+# [L4 扩展示例] 第 11 行 引 Python：需显式开启 --enable-l4（或 LIGHT_ENABLE_L4=1）；默认关闭时编译期报错
+# [L4 扩展示例] 第 33 行 引 Python：需显式开启 --enable-l4（或 LIGHT_ENABLE_L4=1）；默认关闭时编译期报错
+# [L4 扩展示例] 第 72 行 引 Python：需显式开启 --enable-l4（或 LIGHT_ENABLE_L4=1）；默认关闭时编译期报错

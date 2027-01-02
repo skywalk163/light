@@ -30,3 +30,6 @@
         打印 "没关系，这个 demo 展示了「引 Python:」调 requests 的写法。"
 
 主()
+
+
+# [L4 扩展示例] 第 4 行 引 Python：需显式开启 --enable-l4（或 LIGHT_ENABLE_L4=1）；默认关闭时编译期报错

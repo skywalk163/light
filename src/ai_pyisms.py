@@ -35,6 +35,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -48,6 +49,16 @@ __all__ = [
     "code_info",
     "all_codes",
     "scan",
+    "L4_SWITCH_ENV",
+    "L4_LANGUAGE_CANON",
+    "L4Occurrence",
+    "L4DisabledError",
+    "L4NativeUnsupportedError",
+    "l4_is_enabled",
+    "scan_l4_source",
+    "check_l4_source",
+    "check_l4_ast",
+    "check_l4_native_source",
 ]
 
 #: 码段：D1xx = 「AI 把 Python 习惯写进了光明源码」。与 L1–L5 编译器码段并列，
@@ -974,6 +985,186 @@ _EN_MODULE_MAP: Dict[str, str] = {
 #: 就是**外语，扫它等于把 C 的 ``for (int i...)`` 当 Python 惯性报，必须整块跳过。
 #: 口径与 ``lexer._tokenize_embed_block`` 一致：找不到 ``结束引``/``结束嵌入`` 时，
 #: 块一直吃到文件末尾（词法器也是这么切的）。
+# ---------------------------------------------------------------------------
+# T-1869（3F）：L4 外语嵌入块显式开关（默认关闭）
+# ---------------------------------------------------------------------------
+#: 开启 L4 外语引用块的环境变量（与 CLI `--enable-l4` 等价）。
+L4_SWITCH_ENV = "LIGHT_ENABLE_L4"
+
+#: L4 语言名（小写）→ 展示名。只有这些首词算 L4；SQL/模式/公式 等 L3 域不拦。
+L4_LANGUAGE_CANON: Dict[str, str] = {
+    "python": "Python",
+    "py": "Python",
+    "c": "C",
+    "go": "Go",
+    "moonbit": "MoonBit",
+}
+
+#: 嵌入块开头（允许标签，如 `引 Python 工具库:`）；只用于源码级定位行号与语言。
+_ANY_EMBED_OPEN = re.compile(
+    r"^[ \t]*(?:嵌入|引)[ \t]*(?P<lang>[^\s:：]+)(?:[ \t]+[^:：]+?)?[ \t]*[:：][ \t]*(?:#.*)?$"
+)
+_ANY_EMBED_CLOSE = re.compile(r"^[ \t]*结束(?:嵌入|引)[ \t]*[。.]?[ \t]*$")
+
+
+@dataclass(frozen=True)
+class L4Occurrence:
+    """一条 L4 嵌入块开头（1-based 行号 + 原始语言词 + 规范展示名）。"""
+
+    line: int
+    language: str
+    canonical: str
+    raw_line: str
+
+
+class L4DisabledError(RuntimeError):
+    """默认关闭时遇到 L4 引用块：编译期报错（带语言、文件:行号、开启方式）。"""
+
+
+class L4NativeUnsupportedError(RuntimeError):
+    """原生腿不支持 L4 外语嵌入块：显式诊断，不静默回退到 Python。"""
+
+
+def l4_is_enabled(explicit: Optional[bool] = None) -> bool:
+    """L4 开关是否开启：显式参数优先；否则读环境变量 ``LIGHT_ENABLE_L4``。"""
+    if explicit is not None:
+        return bool(explicit)
+    v = os.environ.get(L4_SWITCH_ENV, "")
+    return v.strip().lower() in ("1", "true", "yes", "on", "enable", "enabled")
+
+
+def scan_l4_source(source: str) -> List[L4Occurrence]:
+    """静态扫描源码中的 L4 嵌入块开头，返回出现位置（按行号升序）。
+
+    用「进入嵌入块 → 遇结束标记才退出」跟踪块边界，块内代码/注释不误报；
+    SQL/模式/公式 等 L3 域会进入块跟踪但不计入 L4。
+    """
+    out: List[L4Occurrence] = []
+    if not isinstance(source, str):
+        return out
+    in_embed = False
+    for number, raw in enumerate(source.splitlines(), 1):
+        if in_embed:
+            if _ANY_EMBED_CLOSE.match(raw):
+                in_embed = False
+            continue
+        m = _ANY_EMBED_OPEN.match(raw)
+        if not m:
+            continue
+        in_embed = True
+        raw_lang = m.group("lang")
+        canon = L4_LANGUAGE_CANON.get(raw_lang.lower())
+        if canon:
+            out.append(L4Occurrence(number, raw_lang, canon, raw))
+    return out
+
+
+def _lang_desc(occ: L4Occurrence) -> str:
+    if occ.canonical.lower() == occ.language.lower():
+        return occ.language
+    return f"{occ.language}（{occ.canonical}）"
+
+
+def _l4_disabled_message(occ: L4Occurrence, file_label: str) -> str:
+    return (
+        f"L4 外语嵌入块默认关闭：第 {occ.line} 行发现「{_lang_desc(occ)}」嵌入块"
+        f"（{file_label}:{occ.line}）。L4 引用会引入 Python/C/Go/MoonBit 外部语言语义，"
+        f"核心链路禁止隐式依赖；开启方式：显式传入 --enable-l4"
+        f"（例如 `light run --enable-l4 文件.light` 或 `light compile --enable-l4 文件.light`），"
+        f"或设置环境变量 LIGHT_ENABLE_L4=1。"
+    )
+
+
+def check_l4_source(source: str, file_label: str = "<source>",
+                    enable_l4: Optional[bool] = None) -> List[L4Occurrence]:
+    """源码级门禁：关闭时发现 L4 块立即响亮报错，开启时返回块列表。"""
+    occs = scan_l4_source(source)
+    if occs and not l4_is_enabled(enable_l4):
+        raise L4DisabledError(_l4_disabled_message(occs[0], file_label))
+    return occs
+
+
+def check_l4_native_source(source: str, file_label: str = "<source>",
+                           enable_l4: Optional[bool] = None) -> List[L4Occurrence]:
+    """原生腿源码门禁：关闭时按统一开关报错；开启后对不支持的 L4 语言显式诊断。
+
+    原生腿当前不内嵌 Python/C/Go/MoonBit 运行时，因此开启后也**不静默回退 Python**，
+    而是指出语言、文件:行号并指路 `--backend src --enable-l4`。
+    """
+    occs = check_l4_source(source, file_label=file_label, enable_l4=enable_l4)
+    if occs:
+        occ = occs[0]
+        raise L4NativeUnsupportedError(
+            f"原生腿不支持 L4 外语嵌入块「{_lang_desc(occ)}」（{file_label}:{occ.line}）："
+            f"原生腿不加载 Python/C/Go/MoonBit 外部语言运行时，也不会静默回退到 Python；"
+            f"请改用 `--backend src --enable-l4` 转译腿运行/编译，或移除该嵌入块。"
+        )
+    return occs
+
+
+def check_l4_ast(module, file_label: str = "<source>",
+                 enable_l4: Optional[bool] = None) -> List[Tuple[int, str, str]]:
+    """AST 级门禁（供 ``PythonCodeGenerator.generate`` 直接调用方兜底）。
+
+    递归遍历所有节点（含嵌套在段落/类/块内的 EmbedBlock），只看 L4 语言名；
+    SQL/模式/公式 等 L3 域放行。默认关闭时抛 ``L4DisabledError``。
+    """
+    if l4_is_enabled(enable_l4):
+        return []
+
+    hits: List[Tuple[int, str, str]] = []
+    seen = set()
+
+    def walk(node):
+        if node is None or isinstance(node, (str, bytes, int, float, bool)):
+            return
+        oid = id(node)
+        if oid in seen:
+            return
+        seen.add(oid)
+        if isinstance(node, dict):
+            for v in node.values():
+                walk(v)
+            return
+        if isinstance(node, (list, tuple, set, frozenset)):
+            for v in node:
+                walk(v)
+            return
+        if type(node).__name__ == "EmbedBlock":
+            raw = str(getattr(node, "language", "") or "").strip()
+            first = raw.split()[0] if raw.split() else ""
+            canon = L4_LANGUAGE_CANON.get(first.lower())
+            if canon:
+                line = getattr(node, "line", 0) or getattr(node, "lineno", 0) or 0
+                hits.append((int(line or 0), first, canon))
+                return
+        # dataclass / __slots__ 节点
+        for cls in type(node).__mro__:
+            slots = getattr(cls, "__slots__", ())
+            if isinstance(slots, str):
+                slots = (slots,)
+            for slot in slots:
+                if slot in ("__dict__", "__weakref__"):
+                    continue
+                try:
+                    val = getattr(node, slot)
+                except Exception:
+                    continue
+                walk(val)
+        d = getattr(node, "__dict__", None)
+        if isinstance(d, dict):
+            for val in d.values():
+                walk(val)
+
+    walk(module)
+    if hits:
+        hits.sort(key=lambda x: x[0])
+        line, raw, canon = hits[0]
+        occ = L4Occurrence(line, raw, canon, "")
+        raise L4DisabledError(_l4_disabled_message(occ, file_label))
+    return hits
+
+
 _EMBED_OPEN = re.compile(r"^\s*(?:嵌入|引)\s*[A-Za-z][A-Za-z0-9_+#.]*\s*[:：]\s*$")
 _EMBED_CLOSE = re.compile(r"^\s*结束(?:嵌入|引)\s*$")
 

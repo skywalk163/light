@@ -68,3 +68,6 @@
     打印 "   化简 = ", l3_math_simplify("(x+1)*(x-1) + (x-2)**2")
 
 主()
+
+
+# [L4 扩展示例] 第 5 行 引 Python：需显式开启 --enable-l4（或 LIGHT_ENABLE_L4=1）；默认关闭时编译期报错

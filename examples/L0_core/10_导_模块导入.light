@@ -27,3 +27,5 @@
 
 印("16 的平方根：")
 印(result)
+
+# [L4 扩展示例] 第 23 行 引 Python：需显式开启 --enable-l4（或 LIGHT_ENABLE_L4=1）；默认关闭时编译期报错
