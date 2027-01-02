@@ -1,0 +1,754 @@
+{
+  "schema": "light.indep_m1_report/v1",
+  "generated_at": "2027-01-02T00:33:01Z",
+  "host": {
+    "platform": "macos",
+    "os": "darwin",
+    "machine": "x86_64",
+    "target_triple": "x86_64-apple-macosx",
+    "python": "3.14.7",
+    "build_host_clang_version": "Apple clang version 14.0.0 (clang-1400.0.29.202)"
+  },
+  "package_version": "0.4.6-indep-1d",
+  "fresh_rebuild": true,
+  "rebuild_policy": {
+    "rebuilt_with_new_independent_compiler": true,
+    "force_1b_rebuild": true,
+    "reused_old_lightharness_2026_12_24_built_hash": false,
+    "note": "每次 verify/package 调用 scripts/indep_build_compiler.py build --force-1b 重建独立编译器并重新打包；不读取、不复用 lightharness 2026-12-24 旧 built 哈希。"
+  },
+  "artifacts": {
+    "built": [
+      {
+        "platform": "macos",
+        "target_triple": "x86_64-apple-macosx",
+        "package_version": "0.4.6-indep-1d",
+        "archive_name": "light_indep_x86_64-apple-macosx.tar.gz",
+        "archive_path": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/release/light_indep_x86_64-apple-macosx.tar.gz",
+        "archive_sha256": "53c5d7058d930423bac4147d6faade3a8150571fcd9155c5fb71ee1ffd4589be",
+        "archive_size_bytes": 72288306,
+        "uncompressed_size_bytes": 224875192,
+        "checksum_path": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/release/light_indep_x86_64-apple-macosx.tar.gz.sha256",
+        "checksum_content": "53c5d7058d930423bac4147d6faade3a8150571fcd9155c5fb71ee1ffd4589be  light_indep_x86_64-apple-macosx.tar.gz\n",
+        "sha256sums_path": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/release/SHA256SUMS",
+        "package_manifest": {
+          "path": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/release/stage/x86_64-apple-macosx/light/package_manifest.json",
+          "sha256": "61f6c2f185d80eb86b97bb2e5cf86dae599ec62d95dd1c62916dd5360a20caf0"
+        },
+        "compiler_sha256": "c54aaf1a5b74e5f565f3f3abbb5d2993e65d012c4eec4b5d752562ed405ae691",
+        "toolchain_sha256": "ef5b4d4869c840ba71e900fd31ed54685586a740370eb74bcca1cfa1802eeee9",
+        "runtime_typed_sha256": "5ec7352ec0518343611a1f595c7b5b2407e830cf15c02d49a3ab5021d64c8bdd",
+        "stdlib_snapshot_sha256": "bd21c26aa4f6d2944865331bea0f9d8be4f5c14ef902fcc9a1181176e673550c",
+        "llvm_version": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+        "file_count": 213,
+        "fresh_rebuild": true,
+        "within_d9_uncompressed_limit": true,
+        "within_d9_archive_limit": true,
+        "d9_uncompressed_limit_bytes": 272629760,
+        "d9_archive_limit_bytes": 115343360
+      }
+    ],
+    "checksum_files": [
+      {
+        "path": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/release/light_indep_x86_64-apple-macosx.tar.gz.sha256",
+        "content": "53c5d7058d930423bac4147d6faade3a8150571fcd9155c5fb71ee1ffd4589be  light_indep_x86_64-apple-macosx.tar.gz\n",
+        "sha256sums_path": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/release/SHA256SUMS"
+      }
+    ],
+    "planned_platforms": {
+      "windows": {
+        "status": "未验证",
+        "planned_archive_name": "light_indep_<triple>.zip",
+        "triple_examples": [
+          "x86_64-pc-windows-msvc",
+          "aarch64-pc-windows-msvc"
+        ],
+        "note": "需在 Windows 构建机运行 indep_verify_m1.py verify 生成真实 zip/校验文件；本报告不伪造哈希"
+      },
+      "linux": {
+        "status": "未验证",
+        "planned_archive_name": "light_indep_<triple>.tar.gz",
+        "triple_examples": [
+          "x86_64-unknown-linux-gnu",
+          "aarch64-unknown-linux-gnu"
+        ],
+        "note": "需在 Linux 构建机运行 indep_verify_m1.py verify 生成真实 tar.gz/校验文件；本报告不伪造哈希"
+      },
+      "macos": {
+        "status": "built_and_verified",
+        "planned_archive_name": "light_indep_<triple>.tar.gz",
+        "triple_examples": [
+          "x86_64-apple-macosx",
+          "arm64-apple-macosx"
+        ],
+        "note": "当前宿主构建产物见 artifacts.built；无 SDK 的干净 macOS 未验证"
+      }
+    }
+  },
+  "platforms": {
+    "windows": {
+      "platform": "windows",
+      "target_triple": null,
+      "target_triple_expected": "x86_64-pc-windows-msvc",
+      "host_is_platform": false,
+      "status": "未验证",
+      "full_flow_passed": null,
+      "compile_without_system_clang": null,
+      "clean_machine_no_system_clang": null,
+      "clean_machine_no_real_python": null,
+      "shim_hits": null,
+      "no_python_dynamic_dependency": null,
+      "tls_backend_expected": "Schannel",
+      "tls_backend_observed": null,
+      "tls_backend_correct": null,
+      "commands": [],
+      "evidence": {
+        "reason": "当前宿主为 macos，本机无 windows 实机/容器 runner；未执行安装/编译/运行/TLS/卸载全流程，结论如实标“未验证”，不伪造成功。需在 windows 构建机执行 `python3 scripts/indep_verify_m1.py verify` 生成该平台证据。"
+      },
+      "checks": {
+        "install_ok": null,
+        "version_ok": null,
+        "compile_hello_ok": null,
+        "run_hello_ok": null,
+        "tls_smoke_ok": null,
+        "tls_backend_correct": null,
+        "no_python_dynamic_dependency": null,
+        "uninstall_ok": null,
+        "shim_zero_hits": null,
+        "clean_machine_no_system_clang": null
+      },
+      "package": {
+        "status": "未验证",
+        "archive_name": null,
+        "archive_path": null,
+        "archive_sha256": null,
+        "archive_size_bytes": null,
+        "uncompressed_size_bytes": null,
+        "note": "需在 windows 构建机由 indep_verify_m1.py 重建并打包；不在 macos 上伪造产物或哈希"
+      },
+      "m1a": {
+        "status": "未验证",
+        "required_for_overall_m1a": true,
+        "reason": "当前宿主为 macos，本机无 windows 实机/容器 runner；未执行安装/编译/运行/TLS/卸载全流程，结论如实标“未验证”，不伪造成功。需在 windows 构建机执行 `python3 scripts/indep_verify_m1.py verify` 生成该平台证据。"
+      },
+      "m1b": {
+        "status": "未验证",
+        "criteria": {
+          "full_flow_passed": null,
+          "no_python_dynamic_dependency": null,
+          "tls_backend_correct": null
+        },
+        "reason": "当前宿主为 macos，本机无 windows 实机/容器 runner；未执行安装/编译/运行/TLS/卸载全流程，结论如实标“未验证”，不伪造成功。需在 windows 构建机执行 `python3 scripts/indep_verify_m1.py verify` 生成该平台证据。"
+      },
+      "unverified": [
+        "当前宿主为 macos，本机无 windows 实机/容器 runner；未执行安装/编译/运行/TLS/卸载全流程，结论如实标“未验证”，不伪造成功。需在 windows 构建机执行 `python3 scripts/indep_verify_m1.py verify` 生成该平台证据。"
+      ]
+    },
+    "linux": {
+      "platform": "linux",
+      "target_triple": null,
+      "target_triple_expected": "x86_64-unknown-linux-gnu",
+      "host_is_platform": false,
+      "status": "未验证",
+      "full_flow_passed": null,
+      "compile_without_system_clang": null,
+      "clean_machine_no_system_clang": null,
+      "clean_machine_no_real_python": null,
+      "shim_hits": null,
+      "no_python_dynamic_dependency": null,
+      "tls_backend_expected": "mbedTLS",
+      "tls_backend_observed": null,
+      "tls_backend_correct": null,
+      "commands": [],
+      "evidence": {
+        "reason": "当前宿主为 macos，本机无 linux 实机/容器 runner；未执行安装/编译/运行/TLS/卸载全流程，结论如实标“未验证”，不伪造成功。需在 linux 构建机执行 `python3 scripts/indep_verify_m1.py verify` 生成该平台证据。"
+      },
+      "checks": {
+        "install_ok": null,
+        "version_ok": null,
+        "compile_hello_ok": null,
+        "run_hello_ok": null,
+        "tls_smoke_ok": null,
+        "tls_backend_correct": null,
+        "no_python_dynamic_dependency": null,
+        "uninstall_ok": null,
+        "shim_zero_hits": null,
+        "clean_machine_no_system_clang": null
+      },
+      "package": {
+        "status": "未验证",
+        "archive_name": null,
+        "archive_path": null,
+        "archive_sha256": null,
+        "archive_size_bytes": null,
+        "uncompressed_size_bytes": null,
+        "note": "需在 linux 构建机由 indep_verify_m1.py 重建并打包；不在 macos 上伪造产物或哈希"
+      },
+      "m1a": {
+        "status": "未验证",
+        "required_for_overall_m1a": true,
+        "reason": "当前宿主为 macos，本机无 linux 实机/容器 runner；未执行安装/编译/运行/TLS/卸载全流程，结论如实标“未验证”，不伪造成功。需在 linux 构建机执行 `python3 scripts/indep_verify_m1.py verify` 生成该平台证据。"
+      },
+      "m1b": {
+        "status": "未验证",
+        "criteria": {
+          "full_flow_passed": null,
+          "no_python_dynamic_dependency": null,
+          "tls_backend_correct": null
+        },
+        "reason": "当前宿主为 macos，本机无 linux 实机/容器 runner；未执行安装/编译/运行/TLS/卸载全流程，结论如实标“未验证”，不伪造成功。需在 linux 构建机执行 `python3 scripts/indep_verify_m1.py verify` 生成该平台证据。"
+      },
+      "unverified": [
+        "当前宿主为 macos，本机无 linux 实机/容器 runner；未执行安装/编译/运行/TLS/卸载全流程，结论如实标“未验证”，不伪造成功。需在 linux 构建机执行 `python3 scripts/indep_verify_m1.py verify` 生成该平台证据。"
+      ]
+    },
+    "macos": {
+      "platform": "macos",
+      "target_triple": "x86_64-apple-macosx",
+      "host_is_platform": true,
+      "status": "verified",
+      "full_flow_passed": true,
+      "compile_without_system_clang": true,
+      "clean_machine_no_system_clang": true,
+      "clean_machine_no_real_python": true,
+      "shim_hits": 0,
+      "shim_hits_list": [],
+      "no_python_dynamic_dependency": true,
+      "tls_backend_expected": "mbedTLS",
+      "tls_backend_observed": "mbedTLS",
+      "tls_backend_correct": true,
+      "commands": [
+        {
+          "name": "install",
+          "cmd": [
+            "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/clean_bin/sh",
+            "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/extract/light/scripts/indep_install.sh",
+            "--package-dir",
+            "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/extract/light",
+            "--home",
+            "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home",
+            "--no-path"
+          ],
+          "rc": 0,
+          "ok": true,
+          "stdout": "indep_install: 已安装到 /var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home（未修改 PATH）\n手动配置 PATH：\n  export LIGHT_HOME='/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home'\n  export PATH=\"$LIGHT_HOME/bin:$PATH\"\n或重新运行并去掉 --no-path，自动写入 shell 配置托管块。\n",
+          "stderr": "",
+          "duration_s": 13.078
+        },
+        {
+          "name": "version",
+          "cmd": [
+            "light",
+            "--version"
+          ],
+          "rc": 0,
+          "ok": true,
+          "stdout": "光明编译器 v0.4.6 (独立原生驱动 light，target x86_64-apple-macosx)\n",
+          "stderr": "",
+          "duration_s": 0.185
+        },
+        {
+          "name": "compile_hello",
+          "cmd": [
+            "light",
+            "compile",
+            "--backend",
+            "llvm-typed",
+            "hello.light",
+            "-o",
+            "hello",
+            "-v"
+          ],
+          "rc": 0,
+          "ok": true,
+          "stdout": "",
+          "stderr": "[light] target_triple=x86_64-apple-macosx\n[light] bundle_root=/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home\n[light] toolchain=/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/toolchain/x86_64-apple-macosx\n[light] clang=/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/toolchain/x86_64-apple-macosx/bin/clang\n[light] runtime=/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/lib/liblight_runtime_typed.a\n[light] tls_libs=3\n[light] sysroot=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk\n[light] ir_flags=-mllvm -opaque-pointers -Wno-override-module\n[light] ir_bytes=2705\n[light] tmp_ir=/tmp/light_indep_zVJWSI/main.ll\n[light] exec: /private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/toolchain/x86_64-apple-macosx/bin/clang -mllvm -opaque-pointers -Wno-override-module -c /tmp/light_indep_zVJWSI/main.ll -o /tmp/light_indep_zVJWSI/main.o\n[light] exec: /private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/toolchain/x86_64-apple-macosx/bin/clang /tmp/light_indep_zVJWSI/main.o /private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/lib/liblight_runtime_typed.a /private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/lib/tls/libmbedtls.a /private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/lib/tls/libmbedx509.a /private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/lib/tls/libmbedcrypto.a -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk -lm -pthread -o hello\n[light] output=hello\n[light] 编译成功: hello.light -> hello\n",
+          "duration_s": 7.285
+        },
+        {
+          "name": "run_hello",
+          "cmd": [
+            "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/project/hello"
+          ],
+          "rc": 0,
+          "ok": true,
+          "stdout": "你好，世界！\n42\n",
+          "stderr": "",
+          "duration_s": 0.238
+        },
+        {
+          "name": "compile_tls_smoke",
+          "cmd": [
+            "light",
+            "compile",
+            "--backend",
+            "llvm-typed",
+            "tls_smoke.light",
+            "-o",
+            "tls_smoke"
+          ],
+          "rc": 0,
+          "ok": true,
+          "stdout": "",
+          "stderr": "",
+          "duration_s": 0.219
+        },
+        {
+          "name": "run_tls_smoke",
+          "cmd": [
+            "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/project/tls_smoke"
+          ],
+          "rc": 0,
+          "ok": true,
+          "stdout": "mbedTLS\nlight-runtime-typed-abi-v1\n",
+          "stderr": "",
+          "duration_s": 0.289
+        },
+        {
+          "name": "uninstall",
+          "cmd": [
+            "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/clean_bin/sh",
+            "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/extract/light/scripts/indep_uninstall.sh",
+            "--home",
+            "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home"
+          ],
+          "rc": 0,
+          "ok": true,
+          "stdout": "indep_uninstall: 已移除 213 个清单文件；PATH 托管块已清理\nindep_uninstall: 已保留包缓存 /var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/packages（如存在）与用户项目文件\n",
+          "stderr": "",
+          "duration_s": 1.208
+        }
+      ],
+      "evidence": {
+        "extract": {
+          "extracted_dir": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/extract",
+          "package_dir": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/extract/light",
+          "package_dir_exists": true,
+          "bin_exists": true
+        },
+        "clean_machine": {
+          "shim": {
+            "shim_dir": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims",
+            "log": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shim_hits.log",
+            "files": [
+              "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/python",
+              "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/python.cmd",
+              "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/python3",
+              "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/python3.cmd",
+              "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/py",
+              "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/py.cmd"
+            ],
+            "names": [
+              "python",
+              "python3",
+              "py"
+            ],
+            "hit_exit_code": 97
+          },
+          "clean_tools": {
+            "clean_bin": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/clean_bin",
+            "tools": [
+              "awk",
+              "basename",
+              "cat",
+              "chmod",
+              "cp",
+              "cut",
+              "date",
+              "dirname",
+              "env",
+              "expr",
+              "file",
+              "find",
+              "grep",
+              "gzip",
+              "head",
+              "mkdir",
+              "mv",
+              "openssl",
+              "otool",
+              "perl",
+              "printf",
+              "rm",
+              "rmdir",
+              "sed",
+              "sh",
+              "sha256sum",
+              "sort",
+              "tail",
+              "tar",
+              "touch",
+              "tr",
+              "uname",
+              "wc"
+            ],
+            "skipped": [
+              "shasum",
+              "ldd"
+            ],
+            "forbidden_present": [],
+            "host_path_used": false
+          },
+          "audit_pre_install": {
+            "path": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims:/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/clean_bin",
+            "path_dirs": [
+              "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims",
+              "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/clean_bin"
+            ],
+            "system_dirs_in_path": [],
+            "clang_resolved": null,
+            "clangxx_resolved": null,
+            "no_system_clang": true,
+            "python_resolved": {
+              "python": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/python",
+              "python3": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/python3",
+              "py": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/py"
+            },
+            "python_shim_resolved": true,
+            "real_python_found": [],
+            "python_names_outside_shim": [],
+            "no_real_python": true
+          },
+          "audit_post_install": {
+            "path": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims:/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/bin:/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/clean_bin",
+            "path_dirs": [
+              "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims",
+              "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/bin",
+              "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/clean_bin"
+            ],
+            "system_dirs_in_path": [],
+            "clang_resolved": null,
+            "clangxx_resolved": null,
+            "no_system_clang": true,
+            "python_resolved": {
+              "python": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/python",
+              "python3": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/python3",
+              "py": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/py"
+            },
+            "python_shim_resolved": true,
+            "real_python_found": [],
+            "python_names_outside_shim": [],
+            "no_real_python": true
+          },
+          "python_shim_hits": []
+        },
+        "install": {
+          "installed_bin": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/bin/light",
+          "installed_bin_exists": true,
+          "install_manifest_exists": true,
+          "install_manifest_schema_line": "schema=light.indep_install_manifest/v1",
+          "src_tree_preserved": true
+        },
+        "version": {
+          "stdout": "光明编译器 v0.4.6 (独立原生驱动 light，target x86_64-apple-macosx)",
+          "rc": 0
+        },
+        "compile": {
+          "private_clang_expected": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/toolchain/x86_64-apple-macosx/bin/clang",
+          "private_clang_in_log": true,
+          "system_clang_in_log": false,
+          "compiled_binary": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/project/hello",
+          "verbose_log_excerpt": "[light] target_triple=x86_64-apple-macosx\n[light] bundle_root=/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home\n[light] toolchain=/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/toolchain/x86_64-apple-macosx\n[light] clang=/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/toolchain/x86_64-apple-macosx/bin/clang\n[light] runtime=/private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/lib/liblight_runtime_typed.a\n[light] tls_libs=3\n[light] sysroot=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk\n[light] ir_flags=-mllvm -opaque-pointers -Wno-override-module\n[light] ir_bytes=2705\n[light] tmp_ir=/tmp/light_indep_zVJWSI/main.ll\n[light] exec: /private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/toolchain/x86_64-apple-macosx/bin/clang -mllvm -opaque-pointers -Wno-override-module -c /tmp/light_indep_zVJWSI/main.ll -o /tmp/light_indep_zVJWSI/main.o\n[light] exec: /private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/toolchain/x86_64-apple-macosx/bin/clang /tmp/light_indep_zVJWSI/main.o /private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/lib/liblight_runtime_typed.a /private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/lib/tls/libmbedtls.a /private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/lib/tls/libmbedx509.a /private/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/lib/tls/libmbedcrypto.a -isysroot /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk -lm -pthread -o hello\n[light] output=hello\n[light] 编译成功: hello.light -> hello\n"
+        },
+        "run_hello": {
+          "stdout": "你好，世界！\n42\n",
+          "expected": "你好，世界！\n42\n",
+          "rc": 0
+        },
+        "tls_smoke": {
+          "expected_backend": "mbedTLS",
+          "observed_backend": "mbedTLS",
+          "expected_abi": "light-runtime-typed-abi-v1",
+          "observed_abi": "light-runtime-typed-abi-v1",
+          "compile_rc": 0,
+          "run_rc": 0,
+          "stdout": "mbedTLS\nlight-runtime-typed-abi-v1\n"
+        },
+        "dynamic_dependencies": {
+          "product_hello": {
+            "path": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/project/hello",
+            "platform": "macos",
+            "exists": true,
+            "method": "otool -L",
+            "dependencies": [
+              "/usr/lib/libSystem.B.dylib"
+            ],
+            "file_info": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/project/hello: Mach-O 64-bit executable x86_64",
+            "python_dependency_found": false,
+            "ok": true,
+            "error": ""
+          },
+          "product_tls": {
+            "path": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/project/tls_smoke",
+            "platform": "macos",
+            "exists": true,
+            "method": "otool -L",
+            "dependencies": [
+              "/usr/lib/libSystem.B.dylib"
+            ],
+            "file_info": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/project/tls_smoke: Mach-O 64-bit executable x86_64",
+            "python_dependency_found": false,
+            "ok": true,
+            "error": ""
+          },
+          "compiler_light": {
+            "path": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/bin/light",
+            "platform": "macos",
+            "exists": true,
+            "method": "otool -L",
+            "dependencies": [
+              "/usr/lib/libSystem.B.dylib"
+            ],
+            "file_info": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/bin/light: Mach-O 64-bit executable x86_64",
+            "python_dependency_found": false,
+            "ok": true,
+            "error": ""
+          }
+        },
+        "uninstall": {
+          "installed_bin_removed": true,
+          "install_manifest_removed": true,
+          "user_project_preserved": true
+        },
+        "shim_hits_count": 0,
+        "clean_machine_final_audit": {
+          "path": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims:/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/bin:/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/clean_bin",
+          "path_dirs": [
+            "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims",
+            "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/light_home/bin",
+            "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/clean_bin"
+          ],
+          "system_dirs_in_path": [],
+          "clang_resolved": null,
+          "clangxx_resolved": null,
+          "no_system_clang": true,
+          "python_resolved": {
+            "python": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/python",
+            "python3": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/python3",
+            "py": "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_indep_m1_2bgfgqrr/shims/py"
+          },
+          "python_shim_resolved": true,
+          "real_python_found": [],
+          "python_names_outside_shim": [],
+          "no_real_python": true
+        }
+      },
+      "checks": {
+        "extract_ok": true,
+        "clean_tools_sanitized": true,
+        "clean_machine_no_system_clang": true,
+        "clean_machine_no_real_python": true,
+        "clean_machine_sanitized": true,
+        "install_ok": true,
+        "version_ok": true,
+        "compile_hello_ok": true,
+        "compile_used_private_clang": true,
+        "compile_without_system_clang": true,
+        "run_hello_ok": true,
+        "tls_smoke_ok": true,
+        "tls_backend_correct": true,
+        "tls_abi_correct": true,
+        "no_python_dynamic_dependency": true,
+        "artifact_dynamic_dep_ok": true,
+        "uninstall_ok": true,
+        "shim_zero_hits": true,
+        "clean_machine_no_system_clang_final": true
+      },
+      "package": {
+        "status": "built",
+        "platform": "macos",
+        "target_triple": "x86_64-apple-macosx",
+        "package_version": "0.4.6-indep-1d",
+        "archive_name": "light_indep_x86_64-apple-macosx.tar.gz",
+        "archive_path": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/release/light_indep_x86_64-apple-macosx.tar.gz",
+        "archive_sha256": "53c5d7058d930423bac4147d6faade3a8150571fcd9155c5fb71ee1ffd4589be",
+        "archive_size_bytes": 72288306,
+        "uncompressed_size_bytes": 224875192,
+        "checksum_path": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/release/light_indep_x86_64-apple-macosx.tar.gz.sha256",
+        "checksum_content": "53c5d7058d930423bac4147d6faade3a8150571fcd9155c5fb71ee1ffd4589be  light_indep_x86_64-apple-macosx.tar.gz\n",
+        "sha256sums_path": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/release/SHA256SUMS",
+        "release_dir": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/release",
+        "stage_dir": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/release/stage/x86_64-apple-macosx/light",
+        "package_dir_after_extract": "light",
+        "file_count": 213,
+        "package_manifest": {
+          "path": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/release/stage/x86_64-apple-macosx/light/package_manifest.json",
+          "sha256": "61f6c2f185d80eb86b97bb2e5cf86dae599ec62d95dd1c62916dd5360a20caf0"
+        },
+        "compiler_sha256": "c54aaf1a5b74e5f565f3f3abbb5d2993e65d012c4eec4b5d752562ed405ae691",
+        "toolchain_sha256": "ef5b4d4869c840ba71e900fd31ed54685586a740370eb74bcca1cfa1802eeee9",
+        "runtime_typed_sha256": "5ec7352ec0518343611a1f595c7b5b2407e830cf15c02d49a3ab5021d64c8bdd",
+        "stdlib_snapshot_sha256": "bd21c26aa4f6d2944865331bea0f9d8be4f5c14ef902fcc9a1181176e673550c",
+        "llvm_version": "Apple clang version 14.0.0 (clang-1400.0.29.202)",
+        "fresh_rebuild": true,
+        "build_compiler_stdout": {
+          "status": "ok",
+          "target_triple": "x86_64-apple-macosx",
+          "platform": "darwin",
+          "arch": "x86_64",
+          "bundle_dir": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/compiler/x86_64-apple-macosx",
+          "binary": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/compiler/x86_64-apple-macosx/bin/light",
+          "manifest": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/compiler/x86_64-apple-macosx/compiler_manifest.json",
+          "compiler_sha256": "c54aaf1a5b74e5f565f3f3abbb5d2993e65d012c4eec4b5d752562ed405ae691",
+          "toolchain_sha256": "ef5b4d4869c840ba71e900fd31ed54685586a740370eb74bcca1cfa1802eeee9",
+          "clang_version": "Apple clang version 14.0.0 (clang-1400.0.29.202)"
+        },
+        "within_d9_uncompressed_limit": true,
+        "within_d9_archive_limit": true,
+        "d9_uncompressed_limit_bytes": 272629760,
+        "d9_archive_limit_bytes": 115343360
+      },
+      "unverified": [
+        "macOS SDK 未随包：本机从 toolchain/<triple>/sysroot.txt 读取 CommandLineTools SDK；无 Xcode/SDK 的干净 macOS 机器未验证",
+        "Windows 全流程/Schannel 未在本机验证（需要 Windows 构建机复跑）",
+        "Linux 全流程/ldd 检查未在本机验证（需要 Linux 构建机复跑）",
+        "公网 TLS 握手未验证（仅做 dv_tls_backend() 后端名冒烟）"
+      ],
+      "work_dir": null,
+      "m1a": {
+        "status": "passed",
+        "required_for_overall_m1a": false,
+        "criteria": {
+          "full_flow_passed": true,
+          "shim_hits": 0,
+          "compile_without_system_clang": true,
+          "clean_machine_no_system_clang": true
+        }
+      },
+      "m1b": {
+        "status": "passed",
+        "criteria": {
+          "full_flow_passed": true,
+          "no_python_dynamic_dependency": true,
+          "tls_backend_correct": true,
+          "tls_backend_expected": "mbedTLS",
+          "tls_backend_observed": "mbedTLS",
+          "shim_hits": 0
+        }
+      }
+    }
+  },
+  "m1a": {
+    "status": "未验证",
+    "passed": false,
+    "required_platforms": [
+      "windows",
+      "linux"
+    ],
+    "platform_results": {
+      "windows": {
+        "status": "未验证",
+        "passed": null,
+        "missing": true
+      },
+      "linux": {
+        "status": "未验证",
+        "passed": null,
+        "missing": true
+      }
+    },
+    "missing_platforms": [
+      "windows",
+      "linux"
+    ],
+    "failed_platforms": [],
+    "criteria": "Win + Linux 全流程通过、shim 0 命中、客户镜像无 clang 仍可编译",
+    "reason": "M1a 要求 Windows + Linux 全流程通过；缺少实机验证平台: windows, linux（缺平台只标未验证，不伪造通过；macOS 实测不等于 M1a 通过）",
+    "stage2_development_release_allowed": false,
+    "macos_not_required": true
+  },
+  "m1b": {
+    "all_platforms_status": "未验证",
+    "all_platforms_passed": false,
+    "platforms": {
+      "windows": {
+        "status": "未验证",
+        "passed": null,
+        "criteria": {
+          "full_flow_passed": null,
+          "no_python_dynamic_dependency": null,
+          "tls_backend_correct": null,
+          "tls_backend_expected": "Schannel"
+        },
+        "reason": "该平台无实机验收数据（未验证）"
+      },
+      "linux": {
+        "status": "未验证",
+        "passed": null,
+        "criteria": {
+          "full_flow_passed": null,
+          "no_python_dynamic_dependency": null,
+          "tls_backend_correct": null,
+          "tls_backend_expected": "mbedTLS"
+        },
+        "reason": "该平台无实机验收数据（未验证）"
+      },
+      "macos": {
+        "status": "passed",
+        "passed": true,
+        "criteria": {
+          "full_flow_passed": true,
+          "no_python_dynamic_dependency": true,
+          "tls_backend_correct": true,
+          "tls_backend_expected": "mbedTLS",
+          "tls_backend_observed": "mbedTLS",
+          "shim_hits": 0
+        },
+        "unverified": [
+          "macOS SDK 未随包：本机从 toolchain/<triple>/sysroot.txt 读取 CommandLineTools SDK；无 Xcode/SDK 的干净 macOS 机器未验证",
+          "Windows 全流程/Schannel 未在本机验证（需要 Windows 构建机复跑）",
+          "Linux 全流程/ldd 检查未在本机验证（需要 Linux 构建机复跑）",
+          "公网 TLS 握手未验证（仅做 dv_tls_backend() 后端名冒烟）"
+        ]
+      }
+    },
+    "criteria": "该平台全流程通过 + 产物无 Python 动态库依赖 + TLS 后端名正确（POSIX mbedTLS / Windows Schannel）",
+    "release_policy": {
+      "per_platform_release_allowed": {
+        "windows": false,
+        "linux": false,
+        "macos": true
+      },
+      "per_platform_default_switch_allowed": {
+        "windows": false,
+        "linux": false,
+        "macos": true
+      },
+      "complete_cross_platform_claim_allowed": false,
+      "rule": "该平台未过 M1b 前不得在该平台对外发布独立包/切默认；三平台全绿才可对外声明完整跨平台支持"
+    },
+    "missing_platforms": [
+      "windows",
+      "linux"
+    ],
+    "failed_platforms": []
+  },
+  "unverified": [
+    "windows: 当前宿主为 macos，本机无 windows 实机/容器 runner；未执行安装/编译/运行/TLS/卸载全流程，结论如实标“未验证”，不伪造成功。需在 windows 构建机执行 `python3 scripts/indep_verify_m1.py verify` 生成该平台证据。",
+    "linux: 当前宿主为 macos，本机无 linux 实机/容器 runner；未执行安装/编译/运行/TLS/卸载全流程，结论如实标“未验证”，不伪造成功。需在 linux 构建机执行 `python3 scripts/indep_verify_m1.py verify` 生成该平台证据。",
+    "macos: macOS SDK 未随包：本机从 toolchain/<triple>/sysroot.txt 读取 CommandLineTools SDK；无 Xcode/SDK 的干净 macOS 机器未验证",
+    "macos: Windows 全流程/Schannel 未在本机验证（需要 Windows 构建机复跑）",
+    "macos: Linux 全流程/ldd 检查未在本机验证（需要 Linux 构建机复跑）",
+    "macos: 公网 TLS 握手未验证（仅做 dv_tls_backend() 后端名冒烟）",
+    "完整跨平台支持声明未验证：当前只有 macos 宿主实测，Windows/Linux 未验证",
+    "lightharness/agent-loop 业务代码未改动、未做业务端到端验收（任务卡禁止改其业务代码）"
+  ],
+  "release_assets": [
+    {
+      "name": "light_indep_x86_64-apple-macosx.tar.gz",
+      "sha256": "53c5d7058d930423bac4147d6faade3a8150571fcd9155c5fb71ee1ffd4589be",
+      "size_bytes": 72288306,
+      "checksum_file": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/release/light_indep_x86_64-apple-macosx.tar.gz.sha256",
+      "status": "built"
+    },
+    {
+      "name": "SHA256SUMS",
+      "path": "/Users/skywalk/.hive/wt/doubao-mac/T-1853/build/light_indep/release/SHA256SUMS",
+      "status": "built"
+    }
+  ],
+  "validation": {
+    "ok": true,
+    "errors": []
+  }
+}
