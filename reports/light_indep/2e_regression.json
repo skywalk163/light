@@ -1,0 +1,921 @@
+{
+  "schema": "light.indep.2e_regression/v1",
+  "task": "T-1858",
+  "adr": "ADR-2E",
+  "generated_at": "2027-01-02T02:50:34Z",
+  "platform": "macos",
+  "light_head": "88b511acf0488ac9bb25bac2071239a866012de4",
+  "env": {
+    "system": "Darwin",
+    "release": "21.6.0",
+    "machine": "x86_64",
+    "python": "3.14.7",
+    "python_executable": "/Users/skywalk/Library/Application Support/Doubao/sandbox_runtime/bases/48ab095c4d2616534fe16970f2c4b971/bin/python3",
+    "lightharness_dir": "/Users/skywalk/dswork/lightharness",
+    "lightplugin_dir": "/Users/skywalk/dswork/lightplugin",
+    "lightharness_head": "6bb67e6e12e7de65de013a14369559ab28db6c34",
+    "lightplugin_head": "4334b570a89ec227e592c9a3751bc4bd86dac8ad"
+  },
+  "baseline_snapshot": {
+    "path": "tools/ci/test_baseline_snapshot.json",
+    "lightharness": {
+      "commit": "6bb67e6e12e7de65de013a14369559ab28db6c34",
+      "collected": 4406,
+      "passed": 4250,
+      "failed": 120,
+      "errors": 7,
+      "known_red_count": 127
+    },
+    "lightplugin": {
+      "commit": "4334b570a89ec227e592c9a3751bc4bd86dac8ad",
+      "test_files": 80,
+      "passed": 74,
+      "failed": 6,
+      "known_red_count": 6
+    }
+  },
+  "tracks": {
+    "legacy_src": {
+      "description": "轨道 A 旧路径（显式 --backend src，与阶段 0 基线同口径）——要求无新增红",
+      "lightharness": {
+        "status": "passed",
+        "runner": "lightharness/运行.py",
+        "smoke": {
+          "command": "cd <lightharness> && LIGHT_MERGE=<light> python3 运行.py examples/冒烟.light --backend src",
+          "exit_code": 0,
+          "passed": true,
+          "stdout_tail": "JSON序列化: {\"名字\": \"光明\", \"版本\": \"lightharness\"}\nJSON解析回: 光明\n数学.pi: 3.141592653589793\n自包含 stdlib 冒烟测试通过\n",
+          "stderr_tail": "",
+          "seconds": 0.861
+        },
+        "subset_t1247": {
+          "command": "cd <lightharness> && LIGHT_MERGE=<light> python3 -m pytest -q -o addopts=--timeout=300 -n 4 tests/unit/test_native_distribution_entry.py",
+          "exit_code": 0,
+          "passed": true,
+          "parsed": {
+            "passed": 8,
+            "failed": 0,
+            "errors": 0
+          },
+          "stdout_tail": "bringing up nodes...\nbringing up nodes...\n\n........                                                                 [100%]\n8 passed in 18.69s\n",
+          "stderr_tail": "",
+          "seconds": 19.691
+        },
+        "new_red": [],
+        "no_new_red": true,
+        "scope_note": "2E 自动门禁重跑 lightharness 旧路径 smoke + T-1247 代表性子集（8 项）；0A 全量基线 4403 collected / 4250 passed / 120 failed+7 errors known_red 耗时约 39 分钟，本卡未重跑全量（不写全量通过），known_red 清单沿用基线快照",
+        "baseline_full": {
+          "collected": 4406,
+          "passed": 4250,
+          "failed": 120,
+          "errors": 7,
+          "known_red_count": 127,
+          "rerun": false,
+          "status": "未验证（全量未重跑）"
+        }
+      },
+      "lightplugin": {
+        "status": "passed",
+        "runner": "lightplugin/运行.py",
+        "test_files": 80,
+        "passed_count": 74,
+        "failed_count": 6,
+        "failed_files": [
+          "插件/团队界面/测试_团队界面.light",
+          "插件/桌面驱动CUA协议/测试_桌面驱动CUA协议.light",
+          "插件/桌面驱动CUA原生/测试_桌面驱动CUA原生.light",
+          "插件/浏览器驱动DevTools/测试_浏览器驱动DevTools.light",
+          "插件/浏览器驱动Playwright/测试_浏览器驱动Playwright.light",
+          "插件/浏览器驱动Stagehand/测试_浏览器驱动Stagehand.light"
+        ],
+        "baseline_known_red_files": [
+          "插件/团队界面/测试_团队界面.light",
+          "插件/桌面驱动CUA协议/测试_桌面驱动CUA协议.light",
+          "插件/桌面驱动CUA原生/测试_桌面驱动CUA原生.light",
+          "插件/浏览器驱动DevTools/测试_浏览器驱动DevTools.light",
+          "插件/浏览器驱动Playwright/测试_浏览器驱动Playwright.light",
+          "插件/浏览器驱动Stagehand/测试_浏览器驱动Stagehand.light"
+        ],
+        "new_red_files": [],
+        "resolved_known_red_files": [],
+        "no_new_red": true,
+        "results": [
+          {
+            "file": "插件/DSH插件桥/测试_DSH插件桥.light",
+            "exit_code": 0,
+            "seconds": 5.615,
+            "stdout_tail": "_runtime/bases/48ab095c4d2616534fe16970f2c4b971/bin/node\n/Users/skywalk/Library/Application Support/Doubao/sandbox_runtime/bases/48ab095c4d2616534fe16970f2c4b971/bin/node\n/Users/skywalk/Library/Application Support/Doubao/sandbox_runtime/bases/48ab095c4d2616534fe16970f2c4b971/bin/node\n测试_DSH插件桥 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/JEPA/测试_JEPA.light",
+            "exit_code": 0,
+            "seconds": 8.609,
+            "stdout_tail": "测试_JEPA 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/MCP桥接/测试_MCP桥接.light",
+            "exit_code": 0,
+            "seconds": 2.924,
+            "stdout_tail": "测试_MCP桥接 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/SSH远程执行/测试_SSH远程执行.light",
+            "exit_code": 0,
+            "seconds": 2.417,
+            "stdout_tail": "测试_SSH远程执行 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/jet-hub/测试_jet-hub.light",
+            "exit_code": 0,
+            "seconds": 2.972,
+            "stdout_tail": "测试_jet-hub 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/jet-hub/测试_网关JetHub.light",
+            "exit_code": 0,
+            "seconds": 2.996,
+            "stdout_tail": "测试_网关JetHub 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/shell环境层/测试_shell环境层.light",
+            "exit_code": 0,
+            "seconds": 2.166,
+            "stdout_tail": "测试_shell环境层 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/三维生成/测试_三维生成.light",
+            "exit_code": 0,
+            "seconds": 2.231,
+            "stdout_tail": "测试_三维生成 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/上下文压缩/测试_上下文压缩.light",
+            "exit_code": 0,
+            "seconds": 2.032,
+            "stdout_tail": "测试_上下文压缩 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/上下文装配裁剪/测试_上下文装配裁剪.light",
+            "exit_code": 0,
+            "seconds": 2.523,
+            "stdout_tail": "测试_上下文装配裁剪 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/交互询问/测试_交互询问.light",
+            "exit_code": 0,
+            "seconds": 2.318,
+            "stdout_tail": "测试_交互询问 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/交付呈现/测试_交付呈现.light",
+            "exit_code": 0,
+            "seconds": 2.212,
+            "stdout_tail": "测试_交付呈现 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/代理团队/测试_代理团队.light",
+            "exit_code": 0,
+            "seconds": 2.175,
+            "stdout_tail": "测试_代理团队 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/代理团队画像/测试_代理团队画像.light",
+            "exit_code": 0,
+            "seconds": 2.188,
+            "stdout_tail": "测试_代理团队画像 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/会话查询/测试_会话查询.light",
+            "exit_code": 0,
+            "seconds": 2.322,
+            "stdout_tail": "测试_会话查询 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/会话管理/测试_会话管理.light",
+            "exit_code": 0,
+            "seconds": 2.074,
+            "stdout_tail": "测试_会话管理 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/凭据管理/测试_凭据管理.light",
+            "exit_code": 0,
+            "seconds": 2.061,
+            "stdout_tail": "测试_凭据管理 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/协议ACP/测试_协议ACP.light",
+            "exit_code": 0,
+            "seconds": 1.962,
+            "stdout_tail": "测试_协议ACP 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/反馈通道/测试_反馈通道.light",
+            "exit_code": 0,
+            "seconds": 1.993,
+            "stdout_tail": "测试_反馈通道 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/启动编排/测试_启动编排.light",
+            "exit_code": 0,
+            "seconds": 2.063,
+            "stdout_tail": "测试_启动编排 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/团队界面/测试_团队界面.light",
+            "exit_code": 1,
+            "seconds": 2.758,
+            "stdout_tail": "",
+            "stderr_tail": "rk/lightplugin/插件/团队界面/团队界面.light:23，模块「团队界面」）\n  21 从 工具 导入 造工具定义, 造工具结果\n  22 从 内置核心字典 导入 字典键列表\n  23 从 代理团队 导入 列出成员, 取成员, 汇总团队结果\n  │\n  │                           ^\n  │\n  24 \n  25 # ---------- 模块级状态 ----------\n  建议: 请检查模块名是否拼写正确，确认模块已安装或在标准库路径中。光明中模块名使用中文，如「导入 数学」。\n  参考示例：\n  导入 数学\n  打印(数学.平方根(16))\n\n"
+          },
+          {
+            "file": "插件/图片生成/测试_图片生成.light",
+            "exit_code": 0,
+            "seconds": 1.86,
+            "stdout_tail": "测试_图片生成 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/子代理派发/测试_子代理派发.light",
+            "exit_code": 0,
+            "seconds": 1.829,
+            "stdout_tail": "测试_子代理派发 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/子进程管理/测试_子进程管理.light",
+            "exit_code": 0,
+            "seconds": 1.791,
+            "stdout_tail": "测试_子进程管理 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/存储抽象/测试_存储抽象.light",
+            "exit_code": 0,
+            "seconds": 1.913,
+            "stdout_tail": "测试_存储抽象 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/安全守卫策略/测试_安全守卫策略.light",
+            "exit_code": 0,
+            "seconds": 2.059,
+            "stdout_tail": "测试_安全守卫策略 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/定时提醒/测试_定时提醒.light",
+            "exit_code": 0,
+            "seconds": 2.088,
+            "stdout_tail": "测试_定时提醒 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/客户端状态/测试_客户端状态.light",
+            "exit_code": 0,
+            "seconds": 2.406,
+            "stdout_tail": "测试_客户端状态 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/宿主桥接/测试_宿主桥接.light",
+            "exit_code": 0,
+            "seconds": 1.857,
+            "stdout_tail": "测试_宿主桥接 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/工作区管理/测试_工作区管理.light",
+            "exit_code": 0,
+            "seconds": 1.72,
+            "stdout_tail": "测试_工作区管理 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/工作流编排/测试_工作流编排.light",
+            "exit_code": 0,
+            "seconds": 2.229,
+            "stdout_tail": "测试_工作流编排 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/工作线程打包/测试_工作线程打包.light",
+            "exit_code": 0,
+            "seconds": 1.758,
+            "stdout_tail": "测试_工作线程打包 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/工作线程运行时/测试_工作线程运行时.light",
+            "exit_code": 0,
+            "seconds": 2.046,
+            "stdout_tail": "测试_工作线程运行时 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/工具代理团队/测试_工具代理团队.light",
+            "exit_code": 0,
+            "seconds": 2.037,
+            "stdout_tail": "测试_工具代理团队 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/开发工具包/测试_开发工具包.light",
+            "exit_code": 0,
+            "seconds": 2.101,
+            "stdout_tail": "测试_开发工具包 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/异步作业轮询/测试_异步作业轮询.light",
+            "exit_code": 0,
+            "seconds": 2.171,
+            "stdout_tail": "测试_异步作业轮询 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/待办清单/测试_待办清单.light",
+            "exit_code": 0,
+            "seconds": 1.941,
+            "stdout_tail": "测试_待办清单 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/打包分发/测试_打包分发.light",
+            "exit_code": 0,
+            "seconds": 2.181,
+            "stdout_tail": "测试_打包分发 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/扩展加载/测试_扩展加载.light",
+            "exit_code": 0,
+            "seconds": 2.11,
+            "stdout_tail": "测试_扩展加载 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/技能运行时/测试_技能运行时.light",
+            "exit_code": 0,
+            "seconds": 2.055,
+            "stdout_tail": "测试_技能运行时 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/接口服务/测试_接口服务.light",
+            "exit_code": 0,
+            "seconds": 1.902,
+            "stdout_tail": "测试_接口服务 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/文件系统抽象/测试_文件系统抽象.light",
+            "exit_code": 0,
+            "seconds": 1.828,
+            "stdout_tail": "测试_文件系统抽象 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/文档处理/测试_文档处理.light",
+            "exit_code": 0,
+            "seconds": 2.037,
+            "stdout_tail": "测试_文档处理 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/核心工具桥/测试_核心工具桥.light",
+            "exit_code": 0,
+            "seconds": 1.967,
+            "stdout_tail": "测试_核心工具桥 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/桌面屏幕操作/测试_桌面屏幕操作.light",
+            "exit_code": 0,
+            "seconds": 2.422,
+            "stdout_tail": "测试_桌面屏幕操作 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/桌面驱动CUA协议/测试_桌面驱动CUA协议.light",
+            "exit_code": 1,
+            "seconds": 2.797,
+            "stdout_tail": "",
+            "stderr_tail": "                 ^\n  │\n  82     如果 isinstance(元素, str) == 假:\n  83       抛出 类型错误(\"sequence item \" 加上 转字符串(i) 加上 \": expected str instance, \" 加上 类型(元素).__name__ 加上 \" found\")\n  建议: 请检查字典键是否存在，可以使用「字典包含键()」方法先判断键是否存在，或用「字典获取()」提供默认值。\n  参考示例：\n  设 字典 为 {\"名字\": \"张三\"}\n  如 字典包含键(字典, \"名字\")：\n      打印(字典[\"名字\"])\n\n"
+          },
+          {
+            "file": "插件/桌面驱动CUA原生/测试_桌面驱动CUA原生.light",
+            "exit_code": 1,
+            "seconds": 2.804,
+            "stdout_tail": "",
+            "stderr_tail": "                 ^\n  │\n  82     如果 isinstance(元素, str) == 假:\n  83       抛出 类型错误(\"sequence item \" 加上 转字符串(i) 加上 \": expected str instance, \" 加上 类型(元素).__name__ 加上 \" found\")\n  建议: 请检查字典键是否存在，可以使用「字典包含键()」方法先判断键是否存在，或用「字典获取()」提供默认值。\n  参考示例：\n  设 字典 为 {\"名字\": \"张三\"}\n  如 字典包含键(字典, \"名字\")：\n      打印(字典[\"名字\"])\n\n"
+          },
+          {
+            "file": "插件/模型适配器/测试_模型适配器.light",
+            "exit_code": 0,
+            "seconds": 2.514,
+            "stdout_tail": "测试_模型适配器 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/沙箱隔离/测试_沙箱隔离.light",
+            "exit_code": 0,
+            "seconds": 2.904,
+            "stdout_tail": "测试_沙箱隔离 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/测试支撑/测试_测试支撑.light",
+            "exit_code": 0,
+            "seconds": 2.733,
+            "stdout_tail": "测试_测试支撑 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/浏览器自动化/测试_浏览器自动化.light",
+            "exit_code": 0,
+            "seconds": 2.465,
+            "stdout_tail": "测试_浏览器自动化 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/浏览器运行时/测试_浏览器运行时.light",
+            "exit_code": 0,
+            "seconds": 2.785,
+            "stdout_tail": "测试_浏览器运行时 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/浏览器驱动DevTools/测试_浏览器驱动DevTools.light",
+            "exit_code": 1,
+            "seconds": 2.925,
+            "stdout_tail": "",
+            "stderr_tail": "                 ^\n  │\n  82     如果 isinstance(元素, str) == 假:\n  83       抛出 类型错误(\"sequence item \" 加上 转字符串(i) 加上 \": expected str instance, \" 加上 类型(元素).__name__ 加上 \" found\")\n  建议: 请检查字典键是否存在，可以使用「字典包含键()」方法先判断键是否存在，或用「字典获取()」提供默认值。\n  参考示例：\n  设 字典 为 {\"名字\": \"张三\"}\n  如 字典包含键(字典, \"名字\")：\n      打印(字典[\"名字\"])\n\n"
+          },
+          {
+            "file": "插件/浏览器驱动Playwright/测试_浏览器驱动Playwright.light",
+            "exit_code": 1,
+            "seconds": 2.928,
+            "stdout_tail": "",
+            "stderr_tail": "                 ^\n  │\n  82     如果 isinstance(元素, str) == 假:\n  83       抛出 类型错误(\"sequence item \" 加上 转字符串(i) 加上 \": expected str instance, \" 加上 类型(元素).__name__ 加上 \" found\")\n  建议: 请检查字典键是否存在，可以使用「字典包含键()」方法先判断键是否存在，或用「字典获取()」提供默认值。\n  参考示例：\n  设 字典 为 {\"名字\": \"张三\"}\n  如 字典包含键(字典, \"名字\")：\n      打印(字典[\"名字\"])\n\n"
+          },
+          {
+            "file": "插件/浏览器驱动Stagehand/测试_浏览器驱动Stagehand.light",
+            "exit_code": 1,
+            "seconds": 2.797,
+            "stdout_tail": "",
+            "stderr_tail": "                 ^\n  │\n  82     如果 isinstance(元素, str) == 假:\n  83       抛出 类型错误(\"sequence item \" 加上 转字符串(i) 加上 \": expected str instance, \" 加上 类型(元素).__name__ 加上 \" found\")\n  建议: 请检查字典键是否存在，可以使用「字典包含键()」方法先判断键是否存在，或用「字典获取()」提供默认值。\n  参考示例：\n  设 字典 为 {\"名字\": \"张三\"}\n  如 字典包含键(字典, \"名字\")：\n      打印(字典[\"名字\"])\n\n"
+          },
+          {
+            "file": "插件/溢出缓冲/测试_溢出策略.light",
+            "exit_code": 0,
+            "seconds": 2.842,
+            "stdout_tail": "测试_溢出策略 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/溢出缓冲/测试_溢出缓冲.light",
+            "exit_code": 0,
+            "seconds": 2.802,
+            "stdout_tail": "测试_溢出缓冲 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/目标管理/测试_目标管理.light",
+            "exit_code": 0,
+            "seconds": 2.522,
+            "stdout_tail": "测试_目标管理 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/类型运行时/测试_类型运行时.light",
+            "exit_code": 0,
+            "seconds": 2.916,
+            "stdout_tail": "测试_类型运行时 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/终端会话/测试_终端会话.light",
+            "exit_code": 0,
+            "seconds": 2.444,
+            "stdout_tail": "测试_终端会话 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/网络钩子/测试_网络钩子.light",
+            "exit_code": 0,
+            "seconds": 2.595,
+            "stdout_tail": "测试_网络钩子 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/网页抓取/测试_网页抓取.light",
+            "exit_code": 0,
+            "seconds": 2.689,
+            "stdout_tail": "测试_网页抓取 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/自动审查/测试_自动审查.light",
+            "exit_code": 0,
+            "seconds": 2.7,
+            "stdout_tail": "测试_自动审查 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/视频生成/测试_视频生成.light",
+            "exit_code": 0,
+            "seconds": 2.617,
+            "stdout_tail": "测试_视频生成 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/计划步骤/测试_计划步骤.light",
+            "exit_code": 0,
+            "seconds": 2.293,
+            "stdout_tail": "测试_计划步骤 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/设置持久化/测试_设置持久化.light",
+            "exit_code": 0,
+            "seconds": 2.282,
+            "stdout_tail": "测试_设置持久化 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/语言服务器桥/测试_语言服务器桥.light",
+            "exit_code": 0,
+            "seconds": 2.39,
+            "stdout_tail": "测试_语言服务器桥 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/语音转文字/测试_语音转文字.light",
+            "exit_code": 0,
+            "seconds": 2.42,
+            "stdout_tail": "测试_语音转文字 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/语音输入前端/测试_语音输入前端.light",
+            "exit_code": 0,
+            "seconds": 2.13,
+            "stdout_tail": "测试_语音输入前端 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/语音输入打包/测试_语音输入打包.light",
+            "exit_code": 0,
+            "seconds": 2.091,
+            "stdout_tail": "测试_语音输入打包 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/语音远端控制器/测试_语音远端控制器.light",
+            "exit_code": 0,
+            "seconds": 3.121,
+            "stdout_tail": "测试_语音远端控制器 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/身份人格装配/测试_身份人格装配.light",
+            "exit_code": 0,
+            "seconds": 2.061,
+            "stdout_tail": "测试_身份人格装配 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/运行时PTC/测试_运行时PTC.light",
+            "exit_code": 0,
+            "seconds": 2.262,
+            "stdout_tail": "测试_运行时PTC 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/运行时Python/测试_运行时Python.light",
+            "exit_code": 0,
+            "seconds": 2.013,
+            "stdout_tail": "测试_运行时Python 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/运行时诊断/测试_运行时诊断.light",
+            "exit_code": 0,
+            "seconds": 1.814,
+            "stdout_tail": "测试_运行时诊断 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/运行检视器/测试_运行检视器.light",
+            "exit_code": 0,
+            "seconds": 1.85,
+            "stdout_tail": "测试_运行检视器 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/通用工具/测试_通用工具.light",
+            "exit_code": 0,
+            "seconds": 2.061,
+            "stdout_tail": "测试_通用工具 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/钩子总线/测试_钩子总线.light",
+            "exit_code": 0,
+            "seconds": 1.926,
+            "stdout_tail": "测试_钩子总线 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/附件数据层/测试_附件数据层.light",
+            "exit_code": 0,
+            "seconds": 1.828,
+            "stdout_tail": "测试_附件数据层 全部通过\n",
+            "stderr_tail": ""
+          },
+          {
+            "file": "插件/预设管理/测试_预设管理.light",
+            "exit_code": 0,
+            "seconds": 1.277,
+            "stdout_tail": "测试_预设管理 全部通过\n",
+            "stderr_tail": ""
+          }
+        ],
+        "smoke": {
+          "command": "cd <lightplugin> && LIGHT_MERGE=<light> LIGHTHARNESS=<lightharness> bash smoke.sh",
+          "exit_code": 0,
+          "passed": true,
+          "stdout_tail": "_lp001_verify.light                  OK\n_lpd003_declared.light               OK\n冒烟A_基础.light                 OK\n冒烟B_跨域导入.light           OK\n冒烟C_状态共享.light           OK\nSMOKE OK (5/5; 缺陷探针按预期失败，不计入)\n",
+          "stderr_tail": "",
+          "seconds": 3.692
+        }
+      },
+      "no_new_red": true
+    },
+    "default_switch": {
+      "decision_ref": "D7 / ADR-2D / ADR-1D M1b",
+      "worktree_has_2d_default_switch": false,
+      "note": "当前工作树基线尚未合入 ADR-2D 默认切换代码（T-1857）；before/after 口径按已冻结 D7 + 1D 报告，显式 src/llvm-typed 对照已实测",
+      "platform": "macos",
+      "m1b_default_switch_policy": {
+        "windows": false,
+        "linux": false,
+        "macos": true
+      },
+      "before": {
+        "default_run": "src",
+        "default_compile": "src",
+        "requires_python_for_default": true,
+        "note": "阶段 2 切换前（0A/0E 基线）run/compile 默认均 src"
+      },
+      "after": {
+        "by_platform": {
+          "macos": {
+            "run": "llvm-typed",
+            "compile": "llvm-typed"
+          },
+          "windows": {
+            "run": "src",
+            "compile": "src"
+          },
+          "linux": {
+            "run": "src",
+            "compile": "src"
+          }
+        },
+        "policy_per_platform": {
+          "windows": false,
+          "linux": false,
+          "macos": true
+        },
+        "expected_on_current_platform": "llvm-typed",
+        "rule": "仅该平台 M1b 通过才切默认；未通过/未验证保持 src（ADR-1D/2D）"
+      },
+      "observed_differences": [
+        {
+          "case": "lightharness 运行.py examples/冒烟.light",
+          "legacy_src": {
+            "exit_code": 0,
+            "passed": true,
+            "stdout_tail": "JSON序列化: {\"名字\": \"光明\", \"版本\": \"lightharness\"}\nJSON解析回: 光明\n数学.pi: 3.141592653589793\n自包含 stdlib 冒烟测试通过\n",
+            "stderr_tail": ""
+          },
+          "native_llvm_typed": {
+            "exit_code": null,
+            "timed_out": true,
+            "passed": false,
+            "stdout_tail": "",
+            "stderr_tail": "TIMEOUT after 60s",
+            "timeout_seconds": 60
+          },
+          "diagnostic": {
+            "command": "cli/light.py run --stdlib-dir <lightharness>/stdlib --backend llvm-typed diag.light",
+            "exit_code": 1,
+            "timed_out": false,
+            "passed": false,
+            "stdout_tail": "",
+            "stderr_tail": "原生编译失败（--backend llvm-typed）: 模块 '字符串处理' 的 '/Users/skywalk/.hive/wt/doubao-mac/T-1858/stdlib/字符串处理.light' 是 decl 0 空壳（实现在同名 '/Users/skywalk/.hive/wt/doubao-mac/T-1858/stdlib/字符串处理.py'）。原生腿不加载 Python 实现，请在 .light 里提供真实实现后再导入。\n  【诊断】源码文本级粗数：段落 0 / 类 0（确为无声明清单）。\n"
+          },
+          "difference": "显式 src 冒烟通过；显式 llvm-typed 全量冒烟在 60s 内未完成（如实记为超时，不伪造报错文案）；差异原因为 lightharness 自带 stdlib 与当前工作树原生闭包/最小集不匹配，旧路径以显式 --backend src 守住回归，默认原生闭包覆盖交 2F 继续收敛；最小诊断见 diagnostic"
+        }
+      ],
+      "default_runner_observation": null,
+      "recorded": true
+    },
+    "no_python_smoke": {
+      "status": "passed",
+      "passed": true,
+      "command": "python3 tools/ci/indep_gate_2e.py regression （内部执行 run_no_python_smoke）",
+      "shim_hits": 0,
+      "shim_hits_log": [],
+      "cases": [
+        {
+          "name": "run_explicit_native",
+          "argv": [
+            "/Users/skywalk/Library/Application Support/Doubao/sandbox_runtime/bases/48ab095c4d2616534fe16970f2c4b971/bin/python3",
+            "/Users/skywalk/.hive/wt/doubao-mac/T-1858/cli/light.py",
+            "run",
+            "--backend",
+            "llvm-typed",
+            "hello.light"
+          ],
+          "exit_code": 0,
+          "stdout_ok": true,
+          "passed": true,
+          "stderr_tail": ""
+        },
+        {
+          "name": "compile_explicit_native",
+          "argv": [
+            "/Users/skywalk/Library/Application Support/Doubao/sandbox_runtime/bases/48ab095c4d2616534fe16970f2c4b971/bin/python3",
+            "/Users/skywalk/.hive/wt/doubao-mac/T-1858/cli/light.py",
+            "compile",
+            "--backend",
+            "llvm-typed",
+            "hello.light"
+          ],
+          "exit_code": 0,
+          "stdout_ok": true,
+          "passed": true,
+          "stderr_tail": ""
+        },
+        {
+          "name": "execute_native_artifact_without_python",
+          "argv": [
+            "/var/folders/tw/f916n7l569dbx1xqr67fx8x80000gp/T/light_2e_nopy_a007gwq3/work/hello"
+          ],
+          "exit_code": 0,
+          "stdout_ok": true,
+          "passed": true,
+          "stderr_tail": ""
+        }
+      ],
+      "default_path": {
+        "name": "default_path_without_python",
+        "status": "未验证",
+        "tested": false,
+        "reason": "当前工作树基线尚未包含 ADR-2D 默认切换 helper（depends T-1857 未合入该基线）；脚本已用显式 --backend llvm-typed 验证无 Python 路径，默认切换后由同一 X/Y 入口执行"
+      },
+      "has_2d_default_switch_in_worktree": false,
+      "platform": "macos",
+      "m1b_default_switch_allowed": true
+    }
+  },
+  "modification_budget": {
+    "decision_ref": "D10",
+    "files_max": 10,
+    "lines_max": 500,
+    "planned": {
+      "files": 9,
+      "lines": 460,
+      "files_max": 10,
+      "lines_max": 500,
+      "decision_ref": "D10"
+    },
+    "planned_check": {
+      "files": 9,
+      "lines": 460,
+      "files_max": 10,
+      "lines_max": 500,
+      "over_files": false,
+      "over_lines": false,
+      "over_budget": false,
+      "review_required": false,
+      "review_record": null,
+      "passed": true,
+      "rule": "0G D10：lightharness 修改预算 <=10 文件 / <=500 行（不含生成的标准库同步）；超则另立 ADR 评审并记录"
+    },
+    "actual": {
+      "repo": "/Users/skywalk/dswork/lightharness",
+      "baseline_commit": "6bb67e6e12e7de65de013a14369559ab28db6c34",
+      "head": "6bb67e6e12e7de65de013a14369559ab28db6c34",
+      "files": 2,
+      "lines": 140,
+      "per_file": [
+        {
+          "path": "docs/历史存档/R40探针/_antirun_webhookgh.py",
+          "added": 75,
+          "deleted": 75
+        },
+        {
+          "path": "docs/开发计划-dsh-0.4.1吸收与交互输出优化.md",
+          "added": 65,
+          "deleted": 0,
+          "untracked": true
+        }
+      ],
+      "check": {
+        "files": 2,
+        "lines": 140,
+        "files_max": 10,
+        "lines_max": 500,
+        "over_files": false,
+        "over_lines": false,
+        "over_budget": false,
+        "review_required": false,
+        "review_record": null,
+        "passed": true,
+        "rule": "0G D10：lightharness 修改预算 <=10 文件 / <=500 行（不含生成的标准库同步）；超则另立 ADR 评审并记录"
+      },
+      "note": "统计相对 0A 基线 commit 的已跟踪 diff（按单文件 max(add,del) 计）+ 未跟踪文件行数；不含生成的标准库同步文件；当前工作区既有无关 docs 改动如实计入，未修改它们"
+    },
+    "within_budget": true,
+    "review_required": false,
+    "review_record": null
+  },
+  "startup_bench_reference": {
+    "report": "reports/light_indep/2e_bench.json",
+    "recomputed_ok": true,
+    "passed": true,
+    "gate": {
+      "relative_factor": 1.2,
+      "src_p95_ms": 5999.884,
+      "relative_limit_ms": 7199.861,
+      "native_p50_ms": 21.83,
+      "native_p95_ms": 27.682,
+      "relative_pass": true,
+      "absolute_p50_limit_ms": 50.0,
+      "absolute_p95_limit_ms": 500.0,
+      "absolute_p50_pass": true,
+      "absolute_p95_pass": true,
+      "absolute_pass": true,
+      "exe_bytes": 348520,
+      "exe_bytes_limit": 1048576,
+      "exe_bytes_pass": true,
+      "peak_rss_kb": 1156,
+      "peak_rss_kb_limit": 32768,
+      "peak_rss_pass": true,
+      "package_pass": true,
+      "thresholds_not_relaxed": true,
+      "pre_switch_threshold_ms": 12015.4,
+      "threshold_not_higher_than_pre_switch": true,
+      "passed": true,
+      "rule": "native P95 <= 1.2*src P95 且 P50<=50ms 且 P95<=500ms 且 exe<=1MiB 且 RSS<=32MiB 且包体可测子合计<=0E 初版上限 且门槛未放宽/不高于切换前实测"
+    }
+  },
+  "gates": {
+    "startup_bench": "passed",
+    "legacy_src_no_new_red": true,
+    "lightharness_legacy": "passed",
+    "lightplugin_legacy": "passed",
+    "no_python_smoke": "passed",
+    "modification_budget_within": true,
+    "default_switch_differences_recorded": true
+  },
+  "passed": true,
+  "unverified": [
+    "windows / linux：当前宿主非该平台，2E 基准与回归均未实机验证（不伪造通过）",
+    "lightharness 全量 pytest（0A 基线 4403 collected / 127 known_red，约 39 分钟）：2E 未重跑，仅重跑 T-1247 代表子集 8 项 + smoke；全量标未验证",
+    "lightharness 默认原生（X）路径：旧运行器在显式 llvm-typed 下冒烟遇到 stdlib 导入 Python re 的 NativeImportError；默认切换后的闭包覆盖交 2F，旧路径以 --backend src 兼容开关守住无新增红",
+    "compiler_binary_bytes：独立编译器本体大小未随当前工作树，0E 包体子合计不含该项"
+  ],
+  "automation": {
+    "bench_command": "python3 tools/ci/indep_gate_2e.py bench",
+    "regression_command": "python3 tools/ci/indep_gate_2e.py regression",
+    "all_command": "python3 tools/ci/indep_gate_2e.py all",
+    "self_test_command": "python3 tools/ci/indep_gate_2e.py --self-test",
+    "reverse_check_command": "python3 tools/ci/indep_gate_2e.py --reverse-check",
+    "check_report_command": "python3 tools/ci/indep_gate_2e.py --check-report",
+    "pytest_command": "python3 -m pytest -q tests/test_light_indep_2e.py"
+  }
+}
