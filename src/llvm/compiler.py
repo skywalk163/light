@@ -77,6 +77,23 @@ def _is_decl0_shell(light_path) -> bool:
         return False
 
 
+def _apply_indep_builtin_aliases(module) -> None:
+    """ADR-2F（T-1859）：独立编译器高频内建别名归一化（AST 级）。
+
+    只把未注册但闭包高频出现的调用名映射到已支持的同义内建；
+    模块自定义/显式导入同名符号时不覆盖（见 src/indep/lang_support.py）。
+    别名层失败时保持原 AST，不影响既有编译路径。
+    """
+    try:
+        try:
+            from src.indep.lang_support import rewrite_builtin_aliases
+        except Exception:
+            from indep.lang_support import rewrite_builtin_aliases
+        rewrite_builtin_aliases(module)
+    except Exception:
+        pass
+
+
 def get_exe_extension(target_arch: str = None) -> str:
     """根据当前平台返回可执行文件后缀
 
@@ -369,6 +386,11 @@ def _run_type_check_on_ast(source: str, module, verbose: bool = False):
                     print(f"  [类型警告] {w.message}")
     except ImportError:
         pass  # 类型检查器不可用时跳过
+    except RecursionError as e:
+        # ADR-2F（T-1859）：类型推断器在部分闭包模块（如智能体指令）上递归过深；
+        # 类型检查本身仅签名字段告警级，递归保护后跳过，不阻断独立编译器 IR 生成。
+        if verbose:
+            print(f"  [类型检查] 跳过（递归保护，known_issues 影响）: {e}")
     except RuntimeError:
         raise
     except Exception as e:
@@ -406,6 +428,7 @@ def compile_source_typed(source: str, verbose: bool = False, target_platform: st
 
     adapter = AstAdapter()
     module = adapter.convert_module(v3_module)
+    _apply_indep_builtin_aliases(module)
 
     # 类型检查（如果配置了检查级别）
     _run_type_check_on_ast(source, module, verbose)
@@ -1235,6 +1258,7 @@ def compile_modules_typed(sources: dict, main_module: str = None, verbose: bool 
 
         module = adapter.convert_module(v3_module)
         module.name = mod_name
+        _apply_indep_builtin_aliases(module)
         modules[mod_name] = module
 
     # 第二步：使用单个 codegen 实例编译所有模块

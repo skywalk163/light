@@ -1,0 +1,4132 @@
+{
+  "schema": "light.indep.2f_lang_coverage/v1",
+  "task": "T-1859",
+  "adr": "ADR-2F",
+  "generated_at": "2027-01-02T03:01:39Z",
+  "source_0b": {
+    "path": "reports/light_indep/0b_closure_lang_usage.json",
+    "schema": "light.indep_inventory/v1",
+    "generated_at": "2027-01-01T22:58:09+08:00",
+    "entry": "lightharness/src/总入口.light"
+  },
+  "entry": "lightharness/src/总入口.light",
+  "closures": {
+    "guard": {
+      "plan_card_value": 131,
+      "actual_count": 133,
+      "delta_vs_plan": 2,
+      "official_scan_closure_light_count": 133,
+      "matches_official": true,
+      "python_dependencies": [
+        "codecs",
+        "ctypes",
+        "shutil",
+        "tempfile"
+      ],
+      "note": "任务卡 131 为出题口径；0B 当前 main 实测 guard 闭包以 actual_count 为准（差值为上游新增导入），不伪造 131"
+    },
+    "native_leg_paths": {
+      "actual_count": 136,
+      "unresolved_modules": {
+        "shutil": 2,
+        "tempfile": 1
+      },
+      "search_roots": [
+        "lightharness/native_stubs",
+        "lightharness/src",
+        "lightharness/stdlib",
+        "light/stdlib"
+      ]
+    },
+    "only_in_guard": [
+      "light/stdlib/HTTP.light",
+      "light/stdlib/JSON.light",
+      "light/stdlib/JSON核心.light",
+      "light/stdlib/SSE.light",
+      "light/stdlib/中止.light",
+      "light/stdlib/临时文件.light",
+      "light/stdlib/信号.light",
+      "light/stdlib/内置核心列表.light",
+      "light/stdlib/内置核心判型.light",
+      "light/stdlib/内置核心字典.light",
+      "light/stdlib/内置核心转换.light",
+      "light/stdlib/外部命令.light",
+      "light/stdlib/字符串处理.light",
+      "light/stdlib/字符串工具轻量.light",
+      "light/stdlib/操作系统.light",
+      "light/stdlib/文件流.light",
+      "light/stdlib/文件系统.light",
+      "light/stdlib/时间管理.light",
+      "light/stdlib/环境.light",
+      "light/stdlib/系统接口.light",
+      "light/stdlib/线程.light",
+      "light/stdlib/路径运算.light",
+      "light/stdlib/进程树.light",
+      "light/stdlib/随机.light"
+    ],
+    "only_in_native_leg": [
+      "lightharness/native_stubs/进程树.light",
+      "lightharness/stdlib/HTTP.light",
+      "lightharness/stdlib/JSON.light",
+      "lightharness/stdlib/JSON核心.light",
+      "lightharness/stdlib/SSE.light",
+      "lightharness/stdlib/临时文件.light",
+      "lightharness/stdlib/信号.light",
+      "lightharness/stdlib/内置核心列表.light",
+      "lightharness/stdlib/内置核心判型.light",
+      "lightharness/stdlib/内置核心字典.light",
+      "lightharness/stdlib/内置核心字符串.light",
+      "lightharness/stdlib/内置核心系统.light",
+      "lightharness/stdlib/内置核心转换.light",
+      "lightharness/stdlib/哈希.light",
+      "lightharness/stdlib/外部命令.light",
+      "lightharness/stdlib/字符串处理.light",
+      "lightharness/stdlib/字符串工具轻量.light",
+      "lightharness/stdlib/操作系统.light",
+      "lightharness/stdlib/文件流.light",
+      "lightharness/stdlib/文件系统.light",
+      "lightharness/stdlib/时间管理.light",
+      "lightharness/stdlib/正则表达式.light",
+      "lightharness/stdlib/环境.light",
+      "lightharness/stdlib/系统接口.light",
+      "lightharness/stdlib/线程.light",
+      "lightharness/stdlib/路径运算.light",
+      "lightharness/stdlib/随机.light"
+    ]
+  },
+  "known_issues_check": {
+    "source": "docs/known_issues.md:46（R135-A 残留登记）",
+    "semantic_analyzer_v3_node_coverage": "67/102",
+    "v3_false_positive_rate": "21.1%（63/298 文件）",
+    "independent_compiler_uses_semantic_analyzer": false,
+    "impact_on_independent_compiler": "独立编译器（compile_source_typed/compile_modules_typed/O0 IR 探测）不调用 SemanticAnalyzer v3：其 67/102 节点覆盖与 63/298 假阳性仅属 src 语义告警路径，不会阻断独立编译；但 _run_type_check_on_ast 的类型推断递归在个别模块（如 lightharness/src/智能体指令.light）触发 RecursionError，已在 compiler.py 加递归保护跳过（仅告警级，不改语义基线）。",
+    "compiler_mitigation": "src/llvm/compiler.py:_run_type_check_on_ast 捕获 RecursionError 跳过；独立编译不使用 SemanticAnalyzer"
+  },
+  "matrix": {
+    "syntax_node_classes": [
+      {
+        "name": "Identifier",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 42866
+      },
+      {
+        "name": "StringLiteral",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 22624
+      },
+      {
+        "name": "BinaryOp",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 14455
+      },
+      {
+        "name": "ParagraphCall",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 12259
+      },
+      {
+        "name": "VarDecl",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 10476
+      },
+      {
+        "name": "IfStmt",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 6907
+      },
+      {
+        "name": "ReturnStmt",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 6148
+      },
+      {
+        "name": "NumberLiteral",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 5839
+      },
+      {
+        "name": "IndexAccess",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 5197
+      },
+      {
+        "name": "Paragraph",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 2859
+      },
+      {
+        "name": "MemberAccess",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 2718
+      },
+      {
+        "name": "DictLiteral",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 2052
+      },
+      {
+        "name": "ListLiteral",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 1672
+      },
+      {
+        "name": "Assignment",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 1008
+      },
+      {
+        "name": "ExportStmt",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 954
+      },
+      {
+        "name": "ForeachStmt",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 849
+      },
+      {
+        "name": "ThrowStmt",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 643
+      },
+      {
+        "name": "ClassInstantiation",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 547
+      },
+      {
+        "name": "WhileStmt",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 508
+      },
+      {
+        "name": "Parameter",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 449
+      },
+      {
+        "name": "ImportStmt",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 448
+      },
+      {
+        "name": "MethodDefinition",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 398
+      },
+      {
+        "name": "IndexedAssignment",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 346
+      },
+      {
+        "name": "AttributeDeclaration",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 236
+      },
+      {
+        "name": "TryStmt",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 236
+      },
+      {
+        "name": "ContinueStmt",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 215
+      },
+      {
+        "name": "Module",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/llvm/compiler.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 133
+      },
+      {
+        "name": "SliceExpr",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 129
+      },
+      {
+        "name": "UnaryOp",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 115
+      },
+      {
+        "name": "BreakStmt",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 89
+      },
+      {
+        "name": "ScopeDeclStmt",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 77
+      },
+      {
+        "name": "KeywordArg",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 42
+      },
+      {
+        "name": "ClassDefinition",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 41
+      },
+      {
+        "name": "TupleLiteral",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 38
+      },
+      {
+        "name": "FunctionCallExpr",
+        "support": "partial",
+        "reason": "计算型调用目标（x[i]()/a.b()）支持常见形态，复杂函数值/协程组合仍需闭包实测",
+        "evidence": [
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 20
+      },
+      {
+        "name": "AwaitExpr",
+        "support": "partial",
+        "reason": "协程等待支持，异步闭包级组合仅部分探测覆盖（需闭包工程编译）",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 7
+      },
+      {
+        "name": "YieldStmt",
+        "support": "partial",
+        "reason": "生成器状态机已实现（R10-11b），与文件流/高层生成场景仍按 0G/2C 边界收敛",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 3
+      },
+      {
+        "name": "Pipeline",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/llvm/compiler.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 2
+      },
+      {
+        "name": "StringInterpolation",
+        "support": "supported",
+        "reason": "typed codegen/AstAdapter 注册或探测覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-name",
+          "src/code_generator.py:contains-name"
+        ],
+        "count": 2
+      }
+    ],
+    "syntax_constructs": [
+      {
+        "name": "设",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 12155
+      },
+      {
+        "name": "为",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/c_backend.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 11819
+      },
+      {
+        "name": "如果",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 6803
+      },
+      {
+        "name": "返回",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/c_backend.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 6184
+      },
+      {
+        "name": "段落",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/c_backend.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 3282
+      },
+      {
+        "name": "当",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 1190
+      },
+      {
+        "name": "类",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 1051
+      },
+      {
+        "name": "导出",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 966
+      },
+      {
+        "name": "遍历",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 878
+      },
+      {
+        "name": "否则",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 591
+      },
+      {
+        "name": "导入",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 451
+      },
+      {
+        "name": "引",
+        "support": "partial",
+        "reason": "L4 引 Python/C 等外语言块：原生腿不加载 Python 生态（D1/D7），属设计边界缺口",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 330
+      },
+      {
+        "name": "尝试",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 317
+      },
+      {
+        "name": "捕获",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 216
+      },
+      {
+        "name": "匹配",
+        "support": "partial",
+        "reason": "匹配语句解析已覆盖，原生 codegen 分支/模式组合按部分支持登记（需闭包编译验证）",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 185
+      },
+      {
+        "name": "跳过",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 147
+      },
+      {
+        "name": "等待",
+        "support": "partial",
+        "reason": "等待协程基础支持，复杂等待链按部分支持登记",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 92
+      },
+      {
+        "name": "跳出",
+        "support": "supported",
+        "reason": "语法解析 + typed codegen 已覆盖",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword"
+        ],
+        "count": 85
+      },
+      {
+        "name": "异步",
+        "support": "partial",
+        "reason": "异步/协程已支持基础形态，复杂并发/等待组合按部分支持登记",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-keyword",
+          "src/llvm/compiler.py:contains-keyword",
+          "src/code_generator.py:contains-keyword"
+        ],
+        "count": 42
+      }
+    ],
+    "builtins": [
+      {
+        "name": "字典获取",
+        "support": "supported",
+        "effective_name": "字典获取",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 855
+      },
+      {
+        "name": "转字符串",
+        "support": "supported",
+        "effective_name": "转字符串",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 697
+      },
+      {
+        "name": "长",
+        "support": "supported",
+        "effective_name": "长",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 509
+      },
+      {
+        "name": "列表追加",
+        "support": "supported",
+        "effective_name": "列表追加",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 483
+      },
+      {
+        "name": "字典包含键",
+        "support": "supported",
+        "effective_name": "字典包含键",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 447
+      },
+      {
+        "name": "字典设置",
+        "support": "supported",
+        "effective_name": "字典设置",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 428
+      },
+      {
+        "name": "字符串长度",
+        "support": "supported",
+        "effective_name": "字符串长度",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 305
+      },
+      {
+        "name": "是字典",
+        "support": "supported",
+        "effective_name": "是字典",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 278
+      },
+      {
+        "name": "长度",
+        "support": "supported",
+        "effective_name": "长度",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 225
+      },
+      {
+        "name": "是字符串",
+        "support": "supported",
+        "effective_name": "是字符串",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 223
+      },
+      {
+        "name": "列表长度",
+        "support": "supported",
+        "effective_name": "列表长度",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 207
+      },
+      {
+        "name": "截取",
+        "support": "supported",
+        "effective_name": "截取",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 199
+      },
+      {
+        "name": "取可选",
+        "support": "supported",
+        "effective_name": "取可选",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 149
+      },
+      {
+        "name": "列表包含",
+        "support": "supported",
+        "effective_name": "列表包含",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 123
+      },
+      {
+        "name": "是列表",
+        "support": "supported",
+        "effective_name": "是列表",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 103
+      },
+      {
+        "name": "字典键列表",
+        "support": "supported",
+        "effective_name": "字典键列表",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 102
+      },
+      {
+        "name": "是整数",
+        "support": "supported",
+        "effective_name": "是整数",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 86
+      },
+      {
+        "name": "连接字符串",
+        "support": "supported",
+        "effective_name": "连接字符串",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 86
+      },
+      {
+        "name": "环境变量",
+        "support": "supported",
+        "effective_name": "环境变量",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 84
+      },
+      {
+        "name": "去除空白",
+        "support": "supported",
+        "effective_name": "去除空白",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 83
+      },
+      {
+        "name": "是空",
+        "support": "supported",
+        "effective_name": "是空",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 78
+      },
+      {
+        "name": "开头",
+        "support": "supported",
+        "effective_name": "开头",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 70
+      },
+      {
+        "name": "序列化JSON",
+        "support": "supported",
+        "effective_name": "序列化JSON",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 67
+      },
+      {
+        "name": "转浮点",
+        "support": "supported",
+        "effective_name": "转浮点",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 66
+      },
+      {
+        "name": "字符串获取",
+        "support": "supported",
+        "effective_name": "字符串获取",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 65
+      },
+      {
+        "name": "转整数",
+        "support": "supported",
+        "effective_name": "转整数",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 62
+      },
+      {
+        "name": "时间戳",
+        "support": "supported",
+        "effective_name": "时间戳",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 59
+      },
+      {
+        "name": "连接路径",
+        "support": "supported",
+        "effective_name": "连接路径",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 49
+      },
+      {
+        "name": "列表创建",
+        "support": "supported",
+        "effective_name": "列表创建",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 48
+      },
+      {
+        "name": "字符自码位",
+        "support": "supported",
+        "effective_name": "字符自码位",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 47
+      },
+      {
+        "name": "列表获取",
+        "support": "supported",
+        "effective_name": "列表获取",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 43
+      },
+      {
+        "name": "分割字符串",
+        "support": "supported",
+        "effective_name": "分割字符串",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 40
+      },
+      {
+        "name": "字符串包含",
+        "support": "supported",
+        "effective_name": "字符串包含",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 39
+      },
+      {
+        "name": "替换字符串",
+        "support": "supported",
+        "effective_name": "替换字符串",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 39
+      },
+      {
+        "name": "读取文件",
+        "support": "supported",
+        "effective_name": "读取文件",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 39
+      },
+      {
+        "name": "码位",
+        "support": "supported",
+        "effective_name": "码位",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 38
+      },
+      {
+        "name": "文件存在",
+        "support": "supported",
+        "effective_name": "文件存在",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 35
+      },
+      {
+        "name": "字节长度",
+        "support": "partial",
+        "effective_name": "字节长度",
+        "alias_of": null,
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记",
+        "evidence": [
+          "compiler/code_generator 静态引用"
+        ],
+        "count": 34
+      },
+      {
+        "name": "目录存在",
+        "support": "supported",
+        "effective_name": "目录存在",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 31
+      },
+      {
+        "name": "截取到末尾",
+        "support": "supported",
+        "effective_name": "截取到末尾",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 30
+      },
+      {
+        "name": "查找子串",
+        "support": "supported",
+        "effective_name": "查找子串",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 29
+      },
+      {
+        "name": "结尾",
+        "support": "supported",
+        "effective_name": "结尾",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 29
+      },
+      {
+        "name": "字典删除",
+        "support": "supported",
+        "effective_name": "字典删除",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 28
+      },
+      {
+        "name": "绝对路径",
+        "support": "supported",
+        "effective_name": "绝对路径",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 27
+      },
+      {
+        "name": "取模",
+        "support": "supported",
+        "effective_name": "取模",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 26
+      },
+      {
+        "name": "是浮点",
+        "support": "supported",
+        "effective_name": "是浮点",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 24
+      },
+      {
+        "name": "替换",
+        "support": "supported",
+        "effective_name": "替换",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 24
+      },
+      {
+        "name": "写入文件",
+        "support": "supported",
+        "effective_name": "写入文件",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 22
+      },
+      {
+        "name": "解析JSON",
+        "support": "supported",
+        "effective_name": "解析JSON",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 22
+      },
+      {
+        "name": "整除",
+        "support": "supported",
+        "effective_name": "整除",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 21
+      },
+      {
+        "name": "整数",
+        "support": "supported",
+        "effective_name": "整数",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 19
+      },
+      {
+        "name": "深拷贝",
+        "support": "supported",
+        "effective_name": "深拷贝",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 19
+      },
+      {
+        "name": "转小写",
+        "support": "supported",
+        "effective_name": "转小写",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 19
+      },
+      {
+        "name": "设置环境变量",
+        "support": "supported",
+        "effective_name": "设置环境变量",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 18
+      },
+      {
+        "name": "副本",
+        "support": "supported",
+        "effective_name": "副本",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 17
+      },
+      {
+        "name": "创建目录",
+        "support": "supported",
+        "effective_name": "创建目录",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 16
+      },
+      {
+        "name": "字典创建",
+        "support": "supported",
+        "effective_name": "字典创建",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 16
+      },
+      {
+        "name": "打开文件",
+        "support": "supported",
+        "effective_name": "打开文件",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 15
+      },
+      {
+        "name": "文本",
+        "support": "supported",
+        "effective_name": "文本",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 15
+      },
+      {
+        "name": "当前目录",
+        "support": "supported",
+        "effective_name": "当前目录",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 13
+      },
+      {
+        "name": "新建列表",
+        "support": "supported",
+        "effective_name": "新建列表",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 13
+      },
+      {
+        "name": "追加",
+        "support": "supported",
+        "effective_name": "追加",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 13
+      },
+      {
+        "name": "向上取整",
+        "support": "supported",
+        "effective_name": "向上取整",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 12
+      },
+      {
+        "name": "字典值列表",
+        "support": "missing",
+        "effective_name": "字典值列表",
+        "alias_of": null,
+        "reason": "runtime_typed.c 已有 dv_dict_values，但 codegen_typed.py 未注册内置分支（codegen 文件不在 T-1859 paths）",
+        "evidence": [],
+        "count": 11
+      },
+      {
+        "name": "序列化",
+        "support": "partial",
+        "effective_name": "序列化",
+        "alias_of": null,
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记",
+        "evidence": [
+          "compiler/code_generator 静态引用"
+        ],
+        "count": 11
+      },
+      {
+        "name": "排序列表",
+        "support": "supported",
+        "effective_name": "排序列表",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 10
+      },
+      {
+        "name": "查找",
+        "support": "supported",
+        "effective_name": "查找",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 10
+      },
+      {
+        "name": "列表弹出",
+        "support": "supported",
+        "effective_name": "列表弹出",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 8
+      },
+      {
+        "name": "字符串截取",
+        "support": "supported",
+        "effective_name": "字符串截取",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 8
+      },
+      {
+        "name": "文件名",
+        "support": "supported",
+        "effective_name": "文件名",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 8
+      },
+      {
+        "name": "是字节",
+        "support": "supported",
+        "effective_name": "是字节",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 8
+      },
+      {
+        "name": "大写",
+        "support": "supported",
+        "effective_name": "大写",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 7
+      },
+      {
+        "name": "目录名",
+        "support": "supported",
+        "effective_name": "目录名",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 7
+      },
+      {
+        "name": "路径存在",
+        "support": "supported",
+        "effective_name": "路径存在",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 7
+      },
+      {
+        "name": "主目录",
+        "support": "supported",
+        "effective_name": "主目录",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 6
+      },
+      {
+        "name": "单调时钟",
+        "support": "supported",
+        "effective_name": "单调时钟",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 6
+      },
+      {
+        "name": "向下取整",
+        "support": "supported",
+        "effective_name": "向下取整",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 6
+      },
+      {
+        "name": "最后索引",
+        "support": "supported",
+        "effective_name": "最后索引",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 6
+      },
+      {
+        "name": "_b64_encode",
+        "support": "supported",
+        "effective_name": "_b64_encode",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 5
+      },
+      {
+        "name": "列出目录",
+        "support": "supported",
+        "effective_name": "列出目录",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 5
+      },
+      {
+        "name": "列表排序",
+        "support": "supported",
+        "effective_name": "列表排序",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 5
+      },
+      {
+        "name": "去除右侧空白",
+        "support": "supported",
+        "effective_name": "rstrip",
+        "alias_of": "rstrip",
+        "reason": "通过 ADR-2F 别名归一化映射到已支持内建 rstrip",
+        "evidence": [
+          "src/indep/lang_support.py:BUILTIN_ALIASES[去除右侧空白]=rstrip",
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 5
+      },
+      {
+        "name": "幂",
+        "support": "supported",
+        "effective_name": "幂",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 5
+      },
+      {
+        "name": "文件大小",
+        "support": "supported",
+        "effective_name": "文件大小",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 5
+      },
+      {
+        "name": "是字母",
+        "support": "supported",
+        "effective_name": "是字母",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 5
+      },
+      {
+        "name": "是布尔",
+        "support": "supported",
+        "effective_name": "是布尔",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 5
+      },
+      {
+        "name": "是数字",
+        "support": "supported",
+        "effective_name": "是数字",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 5
+      },
+      {
+        "name": "格式化时间",
+        "support": "supported",
+        "effective_name": "格式化时间",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 5
+      },
+      {
+        "name": "_b64_decode",
+        "support": "supported",
+        "effective_name": "_b64_decode",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 4
+      },
+      {
+        "name": "列表插入",
+        "support": "supported",
+        "effective_name": "列表插入",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 4
+      },
+      {
+        "name": "去空白",
+        "support": "supported",
+        "effective_name": "去除空白",
+        "alias_of": "去除空白",
+        "reason": "通过 ADR-2F 别名归一化映射到已支持内建 去除空白",
+        "evidence": [
+          "src/indep/lang_support.py:BUILTIN_ALIASES[去空白]=去除空白",
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 4
+      },
+      {
+        "name": "参数列表",
+        "support": "supported",
+        "effective_name": "参数列表",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 4
+      },
+      {
+        "name": "字典项列表",
+        "support": "missing",
+        "effective_name": "字典项列表",
+        "alias_of": null,
+        "reason": "runtime_typed.c 无 dv_dict_items 对应符号",
+        "evidence": [],
+        "count": 4
+      },
+      {
+        "name": "字符串对齐右",
+        "support": "supported",
+        "effective_name": "右对齐",
+        "alias_of": "右对齐",
+        "reason": "通过 ADR-2F 别名归一化映射到已支持内建 右对齐",
+        "evidence": [
+          "src/indep/lang_support.py:BUILTIN_ALIASES[字符串对齐右]=右对齐",
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 4
+      },
+      {
+        "name": "异步睡眠",
+        "support": "supported",
+        "effective_name": "异步睡眠",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 4
+      },
+      {
+        "name": "截断",
+        "support": "supported",
+        "effective_name": "截断",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 4
+      },
+      {
+        "name": "打印",
+        "support": "supported",
+        "effective_name": "打印",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 4
+      },
+      {
+        "name": "是文件",
+        "support": "supported",
+        "effective_name": "是文件",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 4
+      },
+      {
+        "name": "类型",
+        "support": "supported",
+        "effective_name": "类型",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 4
+      },
+      {
+        "name": "转文本",
+        "support": "supported",
+        "effective_name": "转文本",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 4
+      },
+      {
+        "name": "随机位",
+        "support": "supported",
+        "effective_name": "随机位",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 4
+      },
+      {
+        "name": "随机字节",
+        "support": "supported",
+        "effective_name": "随机字节",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 4
+      },
+      {
+        "name": "UTF8增量解码器",
+        "support": "supported",
+        "effective_name": "UTF8增量解码器",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "分割",
+        "support": "supported",
+        "effective_name": "分割",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "删除文件",
+        "support": "supported",
+        "effective_name": "删除文件",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "包含",
+        "support": "supported",
+        "effective_name": "包含",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "复制目录",
+        "support": "supported",
+        "effective_name": "复制目录",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "小写",
+        "support": "supported",
+        "effective_name": "小写",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "布尔",
+        "support": "supported",
+        "effective_name": "布尔",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "平方根",
+        "support": "supported",
+        "effective_name": "平方根",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "是负零",
+        "support": "supported",
+        "effective_name": "是负零",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "最大值",
+        "support": "supported",
+        "effective_name": "最大值",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "读取",
+        "support": "supported",
+        "effective_name": "读取",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "追加文件",
+        "support": "supported",
+        "effective_name": "追加文件",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "重命名",
+        "support": "supported",
+        "effective_name": "重命名",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "随机数",
+        "support": "supported",
+        "effective_name": "随机数",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "随机整数",
+        "support": "supported",
+        "effective_name": "随机整数",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 3
+      },
+      {
+        "name": "创建临时目录",
+        "support": "missing",
+        "effective_name": "创建临时目录",
+        "alias_of": null,
+        "reason": "codegen_typed.py/ runtime 未注册创建临时目录原生分支",
+        "evidence": [],
+        "count": 2
+      },
+      {
+        "name": "十六进制",
+        "support": "supported",
+        "effective_name": "十六进制",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "去除左侧空白",
+        "support": "supported",
+        "effective_name": "lstrip",
+        "alias_of": "lstrip",
+        "reason": "通过 ADR-2F 别名归一化映射到已支持内建 lstrip",
+        "evidence": [
+          "src/indep/lang_support.py:BUILTIN_ALIASES[去除左侧空白]=lstrip",
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "去除空格",
+        "support": "supported",
+        "effective_name": "去除空格",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "复制文件",
+        "support": "supported",
+        "effective_name": "复制文件",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "字符串",
+        "support": "supported",
+        "effective_name": "字符串",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "字符串全数字",
+        "support": "missing",
+        "effective_name": "字符串全数字",
+        "alias_of": null,
+        "reason": "codegen_typed.py 未注册字符串全数字分支",
+        "evidence": [],
+        "count": 2
+      },
+      {
+        "name": "字符串对齐左",
+        "support": "supported",
+        "effective_name": "左对齐",
+        "alias_of": "左对齐",
+        "reason": "通过 ADR-2F 别名归一化映射到已支持内建 左对齐",
+        "evidence": [
+          "src/indep/lang_support.py:BUILTIN_ALIASES[字符串对齐左]=左对齐",
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "字符串计数",
+        "support": "supported",
+        "effective_name": "计数",
+        "alias_of": "计数",
+        "reason": "通过 ADR-2F 别名归一化映射到已支持内建 计数",
+        "evidence": [
+          "src/indep/lang_support.py:BUILTIN_ALIASES[字符串计数]=计数",
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "字符串重复",
+        "support": "supported",
+        "effective_name": "字符串重复",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "播种随机种子",
+        "support": "supported",
+        "effective_name": "播种随机种子",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "是空白",
+        "support": "supported",
+        "effective_name": "是空白",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "求和",
+        "support": "supported",
+        "effective_name": "求和",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "浮点数",
+        "support": "supported",
+        "effective_name": "浮点数",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "环境枚举",
+        "support": "supported",
+        "effective_name": "环境枚举",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "转大写",
+        "support": "supported",
+        "effective_name": "转大写",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "退出程序",
+        "support": "supported",
+        "effective_name": "退出程序",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "重复",
+        "support": "supported",
+        "effective_name": "重复",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 2
+      },
+      {
+        "name": "XML生成",
+        "support": "supported",
+        "effective_name": "XML生成",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "XML解析",
+        "support": "supported",
+        "effective_name": "XML解析",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "_hmac_sha256",
+        "support": "supported",
+        "effective_name": "_hmac_sha256",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "_md5",
+        "support": "supported",
+        "effective_name": "_md5",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "_sha1",
+        "support": "supported",
+        "effective_name": "_sha1",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "_sha256",
+        "support": "supported",
+        "effective_name": "_sha256",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "_sha512",
+        "support": "supported",
+        "effective_name": "_sha512",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "中位数",
+        "support": "supported",
+        "effective_name": "中位数",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "低级关闭",
+        "support": "supported",
+        "effective_name": "低级关闭",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "低级写",
+        "support": "supported",
+        "effective_name": "低级写",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "余弦",
+        "support": "supported",
+        "effective_name": "余弦",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "停止所有监控",
+        "support": "supported",
+        "effective_name": "停止所有监控",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "停止目录监控",
+        "support": "supported",
+        "effective_name": "停止目录监控",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "写入",
+        "support": "partial",
+        "effective_name": "写入",
+        "alias_of": null,
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记",
+        "evidence": [
+          "compiler/code_generator 静态引用"
+        ],
+        "count": 1
+      },
+      {
+        "name": "写入二进制文件",
+        "support": "supported",
+        "effective_name": "写入二进制文件",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "冻结",
+        "support": "supported",
+        "effective_name": "冻结",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "列",
+        "support": "supported",
+        "effective_name": "列",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "列表反转",
+        "support": "partial",
+        "effective_name": "列表反转",
+        "alias_of": null,
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记",
+        "evidence": [
+          "compiler/code_generator 静态引用"
+        ],
+        "count": 1
+      },
+      {
+        "name": "创建任务",
+        "support": "supported",
+        "effective_name": "创建任务",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "创建符号链接",
+        "support": "supported",
+        "effective_name": "创建符号链接",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "删目录树",
+        "support": "supported",
+        "effective_name": "删目录树",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "删除目录",
+        "support": "supported",
+        "effective_name": "删除目录",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "十进制乘",
+        "support": "supported",
+        "effective_name": "十进制乘",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "十进制减",
+        "support": "supported",
+        "effective_name": "十进制减",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "十进制加",
+        "support": "supported",
+        "effective_name": "十进制加",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "十进制比较",
+        "support": "supported",
+        "effective_name": "十进制比较",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "十进制除",
+        "support": "supported",
+        "effective_name": "十进制除",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "原子写入",
+        "support": "supported",
+        "effective_name": "原子写入",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "右去除",
+        "support": "supported",
+        "effective_name": "右去除",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "均值",
+        "support": "supported",
+        "effective_name": "均值",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "字符串反转",
+        "support": "partial",
+        "effective_name": "字符串反转",
+        "alias_of": null,
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记",
+        "evidence": [
+          "compiler/code_generator 静态引用"
+        ],
+        "count": 1
+      },
+      {
+        "name": "字符串对齐居中",
+        "support": "partial",
+        "effective_name": "字符串对齐居中",
+        "alias_of": null,
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记",
+        "evidence": [
+          "compiler/code_generator 静态引用"
+        ],
+        "count": 1
+      },
+      {
+        "name": "对数",
+        "support": "supported",
+        "effective_name": "对数",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "并发等待",
+        "support": "supported",
+        "effective_name": "并发等待",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "归档",
+        "support": "supported",
+        "effective_name": "归档",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "执行命令",
+        "support": "supported",
+        "effective_name": "执行命令",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "拼接",
+        "support": "partial",
+        "effective_name": "拼接",
+        "alias_of": null,
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记",
+        "evidence": [
+          "compiler/code_generator 静态引用"
+        ],
+        "count": 1
+      },
+      {
+        "name": "文件监控线程",
+        "support": "supported",
+        "effective_name": "文件监控线程",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "文件解锁",
+        "support": "supported",
+        "effective_name": "文件解锁",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "文件锁定",
+        "support": "supported",
+        "effective_name": "文件锁定",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "新建字典",
+        "support": "supported",
+        "effective_name": "新建字典",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "方差",
+        "support": "supported",
+        "effective_name": "方差",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "是函数",
+        "support": "supported",
+        "effective_name": "是函数",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "是否可执行",
+        "support": "supported",
+        "effective_name": "是否可执行",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "是数值",
+        "support": "supported",
+        "effective_name": "是数值",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "替换字符串次数",
+        "support": "partial",
+        "effective_name": "替换字符串次数",
+        "alias_of": null,
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记",
+        "evidence": [
+          "compiler/code_generator 静态引用"
+        ],
+        "count": 1
+      },
+      {
+        "name": "最小值",
+        "support": "supported",
+        "effective_name": "最小值",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "标准差",
+        "support": "supported",
+        "effective_name": "标准差",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "正弦",
+        "support": "supported",
+        "effective_name": "正弦",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "浅拷贝",
+        "support": "supported",
+        "effective_name": "浅拷贝",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "用户参数",
+        "support": "supported",
+        "effective_name": "用户参数",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "皆空",
+        "support": "partial",
+        "effective_name": "皆空",
+        "alias_of": null,
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记",
+        "evidence": [
+          "compiler/code_generator 静态引用"
+        ],
+        "count": 1
+      },
+      {
+        "name": "目录监控",
+        "support": "supported",
+        "effective_name": "目录监控",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "真实路径",
+        "support": "supported",
+        "effective_name": "真实路径",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "睡眠秒",
+        "support": "supported",
+        "effective_name": "睡眠秒",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "等待线程",
+        "support": "supported",
+        "effective_name": "等待线程",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "美化JSON",
+        "support": "supported",
+        "effective_name": "美化JSON",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "解压",
+        "support": "supported",
+        "effective_name": "解压",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "设置文件所有者",
+        "support": "supported",
+        "effective_name": "设置文件所有者",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "设置权限",
+        "support": "supported",
+        "effective_name": "设置权限",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "读取符号链接",
+        "support": "supported",
+        "effective_name": "读取符号链接",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "读取行",
+        "support": "supported",
+        "effective_name": "读取行",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "转标题",
+        "support": "partial",
+        "effective_name": "转标题",
+        "alias_of": null,
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记",
+        "evidence": [
+          "compiler/code_generator 静态引用"
+        ],
+        "count": 1
+      },
+      {
+        "name": "输出",
+        "support": "supported",
+        "effective_name": "输出",
+        "alias_of": null,
+        "reason": "typed codegen/c_backend 已注册内置分支",
+        "evidence": [
+          "src/llvm/codegen_typed.py:contains-title"
+        ],
+        "count": 1
+      },
+      {
+        "name": "随机浮点",
+        "support": "partial",
+        "effective_name": "随机浮点",
+        "alias_of": null,
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记",
+        "evidence": [
+          "compiler/code_generator 静态引用"
+        ],
+        "count": 1
+      },
+      {
+        "name": "随机选择",
+        "support": "partial",
+        "effective_name": "随机选择",
+        "alias_of": null,
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记",
+        "evidence": [
+          "compiler/code_generator 静态引用"
+        ],
+        "count": 1
+      }
+    ],
+    "imports": [
+      {
+        "name": "内置核心字典",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 26
+      },
+      {
+        "name": "JSON",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 24
+      },
+      {
+        "name": "字符串处理",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 20
+      },
+      {
+        "name": "工具",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 18
+      },
+      {
+        "name": "内置核心列表",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 17
+      },
+      {
+        "name": "内置核心判型",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 17
+      },
+      {
+        "name": "内置核心字符串",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 16
+      },
+      {
+        "name": "文件系统",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 15
+      },
+      {
+        "name": "内置核心转换",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 12
+      },
+      {
+        "name": "字符串工具轻量",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 9
+      },
+      {
+        "name": "工具面装配",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 9
+      },
+      {
+        "name": "re",
+        "resolution": "python_stdlib_dependency",
+        "support": "missing",
+        "reason": "Python 生态/标准库模块；原生腿不加载 Python（D1/D7 设计边界）",
+        "count": 8
+      },
+      {
+        "name": "字符串工具",
+        "resolution": "resolved_light:light/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 8
+      },
+      {
+        "name": "工具_路径安全",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 8
+      },
+      {
+        "name": "sys",
+        "resolution": "python_stdlib_dependency",
+        "support": "missing",
+        "reason": "Python 生态/标准库模块；原生腿不加载 Python（D1/D7 设计边界）",
+        "count": 7
+      },
+      {
+        "name": "会话",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 6
+      },
+      {
+        "name": "外部命令",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 6
+      },
+      {
+        "name": "沙箱策略",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 6
+      },
+      {
+        "name": "os",
+        "resolution": "python_stdlib_dependency",
+        "support": "missing",
+        "reason": "Python 生态/标准库模块；原生腿不加载 Python（D1/D7 设计边界）",
+        "count": 5
+      },
+      {
+        "name": "time",
+        "resolution": "python_stdlib_dependency",
+        "support": "missing",
+        "reason": "Python 生态/标准库模块；原生腿不加载 Python（D1/D7 设计边界）",
+        "count": 5
+      },
+      {
+        "name": "哈希",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 5
+      },
+      {
+        "name": "审批",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 5
+      },
+      {
+        "name": "沙箱_freebsd",
+        "resolution": "resolved_light:native_stubs",
+        "support": "partial",
+        "reason": "命中 native_stubs 桩（接口同形/能力降级）",
+        "count": 5
+      },
+      {
+        "name": "预设组合",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 5
+      },
+      {
+        "name": "HTTP",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 4
+      },
+      {
+        "name": "宿主IO",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 4
+      },
+      {
+        "name": "权限",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 4
+      },
+      {
+        "name": "环境",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 4
+      },
+      {
+        "name": "线程",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 4
+      },
+      {
+        "name": "进程树",
+        "resolution": "resolved_light:native_stubs",
+        "support": "partial",
+        "reason": "命中 native_stubs 桩（接口同形/能力降级）",
+        "count": 4
+      },
+      {
+        "name": "预设",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 4
+      },
+      {
+        "name": "subprocess",
+        "resolution": "python_stdlib_dependency",
+        "support": "missing",
+        "reason": "Python 生态/标准库模块；原生腿不加载 Python（D1/D7 设计边界）",
+        "count": 3
+      },
+      {
+        "name": "threading",
+        "resolution": "python_stdlib_dependency",
+        "support": "missing",
+        "reason": "Python 生态/标准库模块；原生腿不加载 Python（D1/D7 设计边界）",
+        "count": 3
+      },
+      {
+        "name": "令牌估算",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 3
+      },
+      {
+        "name": "令牌计量",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 3
+      },
+      {
+        "name": "会话格式",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 3
+      },
+      {
+        "name": "压缩E5",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 3
+      },
+      {
+        "name": "字符串增强",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 3
+      },
+      {
+        "name": "技能目录",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 3
+      },
+      {
+        "name": "时间管理",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 3
+      },
+      {
+        "name": "核心工具",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 3
+      },
+      {
+        "name": "正则表达式",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 3
+      },
+      {
+        "name": "消息",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 3
+      },
+      {
+        "name": "溢出",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 3
+      },
+      {
+        "name": "目标续跑",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 3
+      },
+      {
+        "name": "_动态加载",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "mcp客户端",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "shutil",
+        "resolution": "python_stdlib_dependency",
+        "support": "missing",
+        "reason": "Python 生态/标准库模块；原生腿不加载 Python（D1/D7 设计边界）",
+        "count": 2
+      },
+      {
+        "name": "uuid工具",
+        "resolution": "resolved_light:light/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "中止",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "任务控制",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "协议深化",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "客户端",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "工作区路径",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "工作目录",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "工具_作业",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "待办",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "步数上限",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "沙箱_bwrap",
+        "resolution": "resolved_light:native_stubs",
+        "support": "partial",
+        "reason": "命中 native_stubs 桩（接口同形/能力降级）",
+        "count": 2
+      },
+      {
+        "name": "沙箱_seatbelt",
+        "resolution": "resolved_light:native_stubs",
+        "support": "partial",
+        "reason": "命中 native_stubs 桩（接口同形/能力降级）",
+        "count": 2
+      },
+      {
+        "name": "沙箱升级",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "沙箱探测",
+        "resolution": "resolved_light:native_stubs",
+        "support": "partial",
+        "reason": "命中 native_stubs 桩（接口同形/能力降级）",
+        "count": 2
+      },
+      {
+        "name": "流",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "编码解码",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "路径运算",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "遥测",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "重复提醒",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "预设挂载过滤",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 2
+      },
+      {
+        "name": "HMR图",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "JSON核心",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "SSE",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "acp内容",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "bash渲染",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "codecs",
+        "resolution": "python_stdlib_dependency",
+        "support": "missing",
+        "reason": "Python 生态/标准库模块；原生腿不加载 Python（D1/D7 设计边界）",
+        "count": 1
+      },
+      {
+        "name": "ctypes",
+        "resolution": "python_stdlib_dependency",
+        "support": "missing",
+        "reason": "Python 生态/标准库模块；原生腿不加载 Python（D1/D7 设计边界）",
+        "count": 1
+      },
+      {
+        "name": "mcp接线",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "tempfile",
+        "resolution": "python_stdlib_dependency",
+        "support": "missing",
+        "reason": "Python 生态/标准库模块；原生腿不加载 Python（D1/D7 设计边界）",
+        "count": 1
+      },
+      {
+        "name": "上下文",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "临时文件",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "主目录路径",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "交付呈现",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "代理",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "代理团队",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "会话持久化根",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "侦察预算",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "信号",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "凭据",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "压缩",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "压缩摘要器",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "压缩策略",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "压缩配套",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "双端队列",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "团队工具",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "子进程",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "字符串替换编辑器",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "定时",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "宿主默认后端",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "工具_bash",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "工具_写文件",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "工具_搜索文件",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "工具_编辑文件",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "工具_网页",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "工具_读文件",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "工具执行",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "应用补丁",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "技能清单",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "抓取策略",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "持久化",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "提供商枢纽",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "提示_MCP段",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "提示_协作段",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "提示_技能段",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "提示_权限段",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "提示_环境段",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "提示_纪律段",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "插件启停",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "插件安装",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "搜索提供商",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "操作系统",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "文件流",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "文件系统工具",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "时间上下文",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "智能体指令",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "沙箱_windows",
+        "resolution": "resolved_light:native_stubs",
+        "support": "partial",
+        "reason": "命中 native_stubs 桩（接口同形/能力降级）",
+        "count": 1
+      },
+      {
+        "name": "沙箱统一",
+        "resolution": "resolved_light:native_stubs",
+        "support": "partial",
+        "reason": "命中 native_stubs 桩（接口同形/能力降级）",
+        "count": 1
+      },
+      {
+        "name": "生产挂载",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "目标工具",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "目标折叠",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "目标轮驱动",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "系统接口",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "系统提示",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "钩子协议",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "随机",
+        "resolution": "resolved_light:lightharness/stdlib",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "预设切换",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      },
+      {
+        "name": "预设深化",
+        "resolution": "resolved_light:lightharness/src",
+        "support": "supported",
+        "reason": "存在同名 .light 模块（可被闭包解析；是否全部可编见 closure_report）",
+        "count": 1
+      }
+    ]
+  },
+  "coverage_summary": {
+    "by_category": {
+      "syntax_node_classes": {
+        "total_items": 39,
+        "supported": 36,
+        "partial": 3,
+        "missing": 0,
+        "supported_pct": 92.31,
+        "full_coverage": false
+      },
+      "syntax_constructs": {
+        "total_items": 19,
+        "supported": 15,
+        "partial": 4,
+        "missing": 0,
+        "supported_pct": 78.95,
+        "full_coverage": false
+      },
+      "builtins": {
+        "total_items": 201,
+        "supported": 185,
+        "partial": 12,
+        "missing": 4,
+        "supported_pct": 92.04,
+        "full_coverage": false
+      },
+      "imports": {
+        "total_items": 135,
+        "supported": 118,
+        "partial": 7,
+        "missing": 10,
+        "supported_pct": 87.41,
+        "full_coverage": false
+      }
+    },
+    "totals": {
+      "total_items": 394,
+      "supported": 354,
+      "partial": 26,
+      "missing": 14,
+      "supported_pct": 89.85,
+      "full_coverage": false
+    },
+    "full_coverage": false,
+    "claim": "覆盖率不足 100%，按 ADR-2F 明确收窄 M4 验收范围；不得写“完整通过”"
+  },
+  "high_frequency_gaps": {
+    "builtins_not_supported": [
+      {
+        "name": "字节长度",
+        "count": 34,
+        "support": "partial",
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记"
+      },
+      {
+        "name": "字典值列表",
+        "count": 11,
+        "support": "missing",
+        "reason": "runtime_typed.c 已有 dv_dict_values，但 codegen_typed.py 未注册内置分支（codegen 文件不在 T-1859 paths）"
+      },
+      {
+        "name": "序列化",
+        "count": 11,
+        "support": "partial",
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记"
+      },
+      {
+        "name": "字典项列表",
+        "count": 4,
+        "support": "missing",
+        "reason": "runtime_typed.c 无 dv_dict_items 对应符号"
+      },
+      {
+        "name": "创建临时目录",
+        "count": 2,
+        "support": "missing",
+        "reason": "codegen_typed.py/ runtime 未注册创建临时目录原生分支"
+      },
+      {
+        "name": "字符串全数字",
+        "count": 2,
+        "support": "missing",
+        "reason": "codegen_typed.py 未注册字符串全数字分支"
+      },
+      {
+        "name": "写入",
+        "count": 1,
+        "support": "partial",
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记"
+      },
+      {
+        "name": "列表反转",
+        "count": 1,
+        "support": "partial",
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记"
+      },
+      {
+        "name": "字符串反转",
+        "count": 1,
+        "support": "partial",
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记"
+      },
+      {
+        "name": "字符串对齐居中",
+        "count": 1,
+        "support": "partial",
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记"
+      },
+      {
+        "name": "拼接",
+        "count": 1,
+        "support": "partial",
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记"
+      },
+      {
+        "name": "替换字符串次数",
+        "count": 1,
+        "support": "partial",
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记"
+      },
+      {
+        "name": "皆空",
+        "count": 1,
+        "support": "partial",
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记"
+      },
+      {
+        "name": "转标题",
+        "count": 1,
+        "support": "partial",
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记"
+      },
+      {
+        "name": "随机浮点",
+        "count": 1,
+        "support": "partial",
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记"
+      },
+      {
+        "name": "随机选择",
+        "count": 1,
+        "support": "partial",
+        "reason": "仅转译腿/编译器静态引用，typed 原生 codegen 分支未登记"
+      }
+    ],
+    "imports_not_supported": [
+      {
+        "name": "re",
+        "count": 8,
+        "resolution": "python_stdlib_dependency",
+        "support": "missing"
+      },
+      {
+        "name": "sys",
+        "count": 7,
+        "resolution": "python_stdlib_dependency",
+        "support": "missing"
+      },
+      {
+        "name": "os",
+        "count": 5,
+        "resolution": "python_stdlib_dependency",
+        "support": "missing"
+      },
+      {
+        "name": "time",
+        "count": 5,
+        "resolution": "python_stdlib_dependency",
+        "support": "missing"
+      },
+      {
+        "name": "沙箱_freebsd",
+        "count": 5,
+        "resolution": "resolved_light:native_stubs",
+        "support": "partial"
+      },
+      {
+        "name": "进程树",
+        "count": 4,
+        "resolution": "resolved_light:native_stubs",
+        "support": "partial"
+      },
+      {
+        "name": "subprocess",
+        "count": 3,
+        "resolution": "python_stdlib_dependency",
+        "support": "missing"
+      },
+      {
+        "name": "threading",
+        "count": 3,
+        "resolution": "python_stdlib_dependency",
+        "support": "missing"
+      },
+      {
+        "name": "shutil",
+        "count": 2,
+        "resolution": "python_stdlib_dependency",
+        "support": "missing"
+      },
+      {
+        "name": "沙箱_bwrap",
+        "count": 2,
+        "resolution": "resolved_light:native_stubs",
+        "support": "partial"
+      },
+      {
+        "name": "沙箱_seatbelt",
+        "count": 2,
+        "resolution": "resolved_light:native_stubs",
+        "support": "partial"
+      },
+      {
+        "name": "沙箱探测",
+        "count": 2,
+        "resolution": "resolved_light:native_stubs",
+        "support": "partial"
+      },
+      {
+        "name": "codecs",
+        "count": 1,
+        "resolution": "python_stdlib_dependency",
+        "support": "missing"
+      },
+      {
+        "name": "ctypes",
+        "count": 1,
+        "resolution": "python_stdlib_dependency",
+        "support": "missing"
+      },
+      {
+        "name": "tempfile",
+        "count": 1,
+        "resolution": "python_stdlib_dependency",
+        "support": "missing"
+      },
+      {
+        "name": "沙箱_windows",
+        "count": 1,
+        "resolution": "resolved_light:native_stubs",
+        "support": "partial"
+      },
+      {
+        "name": "沙箱统一",
+        "count": 1,
+        "resolution": "resolved_light:native_stubs",
+        "support": "partial"
+      }
+    ]
+  },
+  "alias_normalization": {
+    "source": "src/indep/lang_support.py:BUILTIN_ALIASES",
+    "aliases": {
+      "去空白": "去除空白",
+      "去除首尾空白": "去除空白",
+      "去空格": "去除空白",
+      "去除左侧空白": "lstrip",
+      "去除右侧空白": "rstrip",
+      "字符串对齐右": "右对齐",
+      "字符串对齐左": "左对齐",
+      "字符串计数": "计数",
+      "路径连接": "连接路径"
+    },
+    "known_unregistered_builtins": {
+      "字典值列表": "runtime_typed.c 已有 dv_dict_values，但 codegen_typed.py 未注册内置分支（codegen 文件不在 T-1859 paths）",
+      "字典项列表": "runtime_typed.c 无 dv_dict_items 对应符号",
+      "字符串全数字": "codegen_typed.py 未注册字符串全数字分支",
+      "创建临时目录": "codegen_typed.py/ runtime 未注册创建临时目录原生分支"
+    }
+  },
+  "static_evidence_files": {
+    "codegen": "src/llvm/codegen_typed.py",
+    "c_backend": "src/c_backend.py",
+    "compiler": "src/llvm/compiler.py",
+    "runtime": "src/llvm/runtime_typed.c",
+    "src_codegen": "src/code_generator.py",
+    "lang_support": "src/indep/lang_support.py",
+    "native_runner": "src/indep/native_runner.py"
+  }
+}
