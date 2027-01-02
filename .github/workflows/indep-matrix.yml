@@ -1,0 +1,155 @@
+# 光明 Light · 无 Python CI 矩阵（ADR-3G3 / T-1872）
+#
+# 两类镜像严格区分，不用开发/CI 镜像冒充客户镜像：
+#   - dev_ci（开发/CI 镜像）：ubuntu-24.04 + Python（仅构建/测试/静态门禁）+ clang + mbedTLS 开发包；
+#   - client_clean（客户干净镜像）：
+#       * tools/ci/indep_ci_matrix.py 在本机用 sanitized PATH + 记录型 Python shim 模拟，
+#         运行纯光明 IO/JSON/HTTP/TLS 原生探针并断言 shim 0 命中；
+#       * 下方 docker 步骤使用真实 ubuntu:24.04 干净容器（无 Python、无 clang、--network none）
+#         直接运行已编译的 g3_io / g3_json 产物，并显式断言 python3/clang/pip3 不存在。
+#
+# 任何依赖客户 Python/clang 的步骤都必须失败：
+#   - `indep_ci_matrix.py anti-run` 反跑断言 python3 命中 shim(exit 97) 且 clang 不可解析/非 0；
+#   - 若反跑未按预期失败，脚本 exit 1，本 workflow 变红，不得通过。
+name: Indep Matrix
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indep-matrix-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cli/**"
+      - "src/llvm/**"
+      - "stdlib/**"
+      - "tools/ci/indep_ci_matrix.py"
+      - "tools/ci/native_dep_guard.py"
+      - "tools/ci/indep_baseline_compare.py"
+      - "tools/ci/*baseline*.json"
+      - "tests/test_light_indep_*.py"
+      - "reports/light_indep/3g3_matrix.json"
+      - ".github/workflows/indep-matrix.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "cli/**"
+      - "src/llvm/**"
+      - "stdlib/**"
+      - "tools/ci/indep_ci_matrix.py"
+      - "tools/ci/native_dep_guard.py"
+      - "tools/ci/indep_baseline_compare.py"
+      - "tools/ci/*baseline*.json"
+      - "tests/test_light_indep_*.py"
+      - "reports/light_indep/3g3_matrix.json"
+      - ".github/workflows/indep-matrix.yml"
+  workflow_dispatch:
+
+jobs:
+  track-b-tests:
+    name: 轨道 B · 独立化测试接入
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # 开发/CI 镜像：允许 Python（仅构建/测试）与 clang/mbedTLS 开发包
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装开发/CI 镜像依赖（非客户镜像）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libmbedtls-dev openssl
+          python -m pip install --upgrade pip pytest
+
+      - name: 轨道 B 独立化测试（tests/test_light_indep_*.py）
+        run: |
+          set -uo pipefail
+          files=$(ls tests/test_light_indep_*.py)
+          python -m pytest -q $files
+
+  indep-matrix:
+    name: 矩阵 · 开发镜像构建 + 客户干净镜像验证
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装开发/CI 镜像依赖（仅构建/静态门禁；不是客户镜像）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libmbedtls-dev openssl
+          python -m pip install --upgrade pip pytest
+
+      - name: 反跑门禁（客户镜像调用 Python/clang 必须失败）
+        run: |
+          set -euo pipefail
+          mkdir -p build/light_indep/3g3
+          python tools/ci/indep_ci_matrix.py anti-run --json \
+            | tee build/light_indep/3g3/anti_run.json
+          python - <<'PY'
+          import json, pathlib
+          d = json.loads(pathlib.Path("build/light_indep/3g3/anti_run.json").read_text(encoding="utf-8"))
+          assert d["status"] == "passed", d
+          assert d["python"]["rc"] == 97 and d["python"]["shim_hits"] >= 1, d["python"]
+          assert d["clang"]["resolved"] is None and d["clang"]["rc"] != 0, d["clang"]
+          print("[anti-run] python/clang 依赖步骤均按预期失败")
+          PY
+
+      - name: 客户干净镜像矩阵（sanitized PATH + Python shim，0 命中）
+        run: |
+          set -euo pipefail
+          python tools/ci/indep_ci_matrix.py run \
+            --root . \
+            --report reports/light_indep/3g3_matrix.json \
+            --work-dir build/light_indep/3g3
+
+      - name: 校验矩阵报告（缺平台必须标未测；失败/反跑无效即红）
+        run: |
+          set -euo pipefail
+          python tools/ci/indep_ci_matrix.py check-report \
+            --root . --report reports/light_indep/3g3_matrix.json
+
+      # 真实干净容器：无 Python、无 clang、无网络；只运行已编译原生产物
+      - name: 真实客户干净容器（无 Python/无 clang）运行 IO/JSON 产物
+        run: |
+          set -euo pipefail
+          docker run --rm --network none \
+            -v "$PWD/build/light_indep/3g3/client-bin:/work/client-bin:ro" \
+            ubuntu:24.04 sh -eux -c '
+              if command -v python3; then echo "CLIENT_IMAGE_VIOLATION: python3 present"; exit 1; fi
+              if command -v python; then echo "CLIENT_IMAGE_VIOLATION: python present"; exit 1; fi
+              if command -v clang; then echo "CLIENT_IMAGE_VIOLATION: clang present"; exit 1; fi
+              if command -v pip3; then echo "CLIENT_IMAGE_VIOLATION: pip3 present"; exit 1; fi
+              mkdir -p /tmp/g3home
+              env -i PATH=/usr/bin:/bin HOME=/tmp/g3home TMPDIR=/tmp /work/client-bin/g3_io \
+                | grep -qx "G3_IO_OK bytes=11"
+              env -i PATH=/usr/bin:/bin HOME=/tmp/g3home TMPDIR=/tmp /work/client-bin/g3_json \
+                | grep -q "G3_JSON_OK name=light sum=6"
+              echo "CLIENT_CLEAN_CONTAINER_OK"
+            '
+
+      - name: 上传矩阵报告与客户镜像日志
+        uses: actions/upload-artifact@v4
+        with:
+          name: indep-3g3-matrix
+          path: |
+            reports/light_indep/3g3_matrix.json
+            build/light_indep/3g3/anti_run.json
+            build/light_indep/3g3/shim_hits.log
+            build/light_indep/3g3/client-bin/
+          if-no-files-found: error
