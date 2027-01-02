@@ -427,10 +427,13 @@ def build_tls_static(repo: Path, out_dir: Path, source_dir: str | None = None,
         "build": build_desc,
         "link_args": ["-lmbedtls", "-lmbedx509", "-lmbedcrypto", "-lm", "-pthread"],
         "compile_define": "-DLIGHT_TLS_MBEDTLS",
+        "link_lib_files": ["libmbedtls.a", "libmbedx509.a", "libmbedcrypto.a"],
+        "trim_config": "仅保留 TLS 客户端/证书链所需 mbedTLS 3.x 默认配置静态库+公共头+LICENSE，未打包 tests/programs/docs；体积口径见 package_size_bytes",
+        "package_size_bytes": sum(f["size"] for f in files),
         "files": files,
         "unverified": [
             "仅 POSIX 使用 mbedTLS；Windows 走系统 Schannel（不使用/不打包 mbedTLS）",
-            "未做公网 TLS 握手（任务卡只要求后端冒烟与静态链接验证）",
+            "未做公网 TLS 握手；本地自签正反例由 T-1867 生产链路验收覆盖",
         ],
     }
     meta_path.write_text(
