@@ -124,7 +124,92 @@ def get_link_libs() -> list:
     # 缺 -pthread 会 undefined symbol: pthread_create，整条 clang 腿链接失败全腿红
     # （与 L-209/L-210 同类：缺库只在非 Windows 平台暴露）。-pthread 在
     # Linux/BSD/macOS 均安全（macOS/libc 已含 pthread，该标志为 no-op）。
-    return ['-lm', '-pthread']
+    # ADR-3C2（T-1867）：POSIX 生产链路固定启用 mbedTLS 客户端 TLS，
+    # 默认校验开启；静态库由 scripts/indep_build_tls_static.py 随包提供。
+    # 三库顺序按 mbedTLS 依赖：tls -> x509 -> crypto；后两者按需拉取符号。
+    return ['-lmbedtls', '-lmbedx509', '-lmbedcrypto', '-lm', '-pthread']
+
+
+def _posix_tls_triples() -> list:
+    """当前宿主的 mbedTLS 静态库目标三元组候选（对齐 indep_build_tls_static.py）。"""
+    import platform as _platform
+    mach = _platform.machine().lower()
+    if sys.platform == 'darwin':
+        return ['arm64-apple-macosx' if mach in ('arm64', 'aarch64') else 'x86_64-apple-macosx']
+    if sys.platform.startswith('linux'):
+        return ['aarch64-unknown-linux-gnu' if mach in ('arm64', 'aarch64') else 'x86_64-unknown-linux-gnu']
+    return [f"{mach or 'x86_64'}-unknown-{sys.platform}"]
+
+
+def _validate_tls_assets(root: str):
+    """校验一个 mbedTLS 随包/开发包前缀目录：头 + 三个静态库齐全才返回资产。"""
+    r = os.path.abspath(os.path.expanduser(root))
+    include = os.path.join(r, 'include')
+    if not os.path.isfile(os.path.join(include, 'mbedtls', 'ssl.h')):
+        return None
+    libdir = None
+    libs = []
+    for cand in (r, os.path.join(r, 'lib'), os.path.join(r, 'lib64')):
+        names = ['libmbedtls.a', 'libmbedx509.a', 'libmbedcrypto.a']
+        paths = [os.path.join(cand, n) for n in names]
+        if all(os.path.isfile(x) for x in paths):
+            libdir = cand
+            libs = paths
+            break
+    if not libdir:
+        return None
+    return {'root': r, 'include': include, 'libdir': libdir, 'libs': libs}
+
+
+def resolve_posix_tls_assets():
+    """定位 POSIX 生产 TLS 的 mbedTLS 头与静态库。
+
+    严格失败：缺任何头/库都抛 RuntimeError（给出构建/安装步骤），
+    绝不静默退回 runtime_typed.c 的 stub（那等于明文/禁用 TLS 的生产降级）。
+    搜索顺序：显式 LIGHT_TLS_STATIC_DIR → 仓库 build/light_indep/tls/<triple>
+    → LIGHT_PREBUILT_RUNTIME_DIR/LIGHT_HOME 包内 lib/tls → LIGHT_MBEDTLS_PREFIX
+    → 常见系统开发包前缀。
+    """
+    env_static = os.environ.get('LIGHT_TLS_STATIC_DIR')
+    candidates = []
+    if env_static:
+        assets = _validate_tls_assets(env_static)
+        if not assets:
+            raise RuntimeError(
+                f"LIGHT_TLS_STATIC_DIR 指向的 mbedTLS 静态库/头不完整：{env_static}\n"
+                "需要 include/mbedtls/ssl.h 与 libmbedtls.a/libmbedx509.a/libmbedcrypto.a（同一根或 lib/）"
+            )
+        candidates.append(assets)
+    repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    for triple in _posix_tls_triples():
+        candidates.append(_validate_tls_assets(os.path.join(repo_root, 'build', 'light_indep', 'tls', triple)))
+    for env_root in (os.environ.get('LIGHT_PREBUILT_RUNTIME_DIR'), os.environ.get('LIGHT_HOME')):
+        if env_root:
+            candidates.append(_validate_tls_assets(os.path.join(env_root, 'lib', 'tls')))
+            candidates.append(_validate_tls_assets(os.path.join(env_root, 'tls')))
+    prefixes = []
+    if os.environ.get('LIGHT_MBEDTLS_PREFIX'):
+        prefixes.append(os.environ['LIGHT_MBEDTLS_PREFIX'])
+    prefixes.extend(['/usr/local/opt/mbedtls@3', '/opt/homebrew/opt/mbedtls@3',
+                     '/usr/local/opt/mbedtls', '/opt/homebrew/opt/mbedtls',
+                     '/usr/local', '/usr'])
+    for pref in prefixes:
+        candidates.append(_validate_tls_assets(pref))
+    for assets in candidates:
+        if assets:
+            return assets
+    raise RuntimeError(
+        "POSIX 生产编译需要 mbedTLS 静态库与头文件（ADR-3C2 / T-1867）："
+        "已启用 -DLIGHT_TLS_MBEDTLS 与 -lmbedtls -lmbedx509 -lmbedcrypto，"
+        "拒绝静默退回无 TLS stub。\n"
+        "构建机修复步骤（任选其一）：\n"
+        "  1) 仓库内构建随包静态库（推荐，需 mbedTLS 源码或开发包）：\n"
+        "     python3 scripts/indep_build_tls_static.py build\n"
+        "  2) Debian/Ubuntu: apt-get install -y libmbedtls-dev\n"
+        "  3) macOS: brew install mbedtls@3 并设 LIGHT_MBEDTLS_PREFIX=\"$(brew --prefix mbedtls@3)\"\n"
+        "  4) 显式指定随包静态库目录：LIGHT_TLS_STATIC_DIR=<含 include/ 与 .a 的目录>\n"
+        "受控源码缓存目录：~/.cache/light_indep/mbedtls-3.6.7"
+    )
 
 
 def get_lto_link_flags() -> list:
@@ -634,7 +719,7 @@ def compile_light_typed(source_path: str, output_path: str = None, verbose: bool
     prebuilt = find_prebuilt_runtime_libs(clang)
     runtime_o = base_path + '_runtime.o'
     runtime_objs = []
-    tls_libs = []
+    tls_lib_dirs = []
 
     # 使用优化级别对应的编译参数
     opt_flags = get_optimization_flags(optimize_level, optimize_size=optimize_size, lto=lto)
@@ -644,11 +729,23 @@ def compile_light_typed(source_path: str, output_path: str = None, verbose: bool
 
     if prebuilt:
         runtime_objs.append(prebuilt['runtime'])
-        tls_libs.extend(prebuilt.get('tls', []))
+        tls_paths = prebuilt.get('tls', [])
+        for tp in tls_paths:
+            d = os.path.dirname(os.path.abspath(tp))
+            if d not in tls_lib_dirs:
+                tls_lib_dirs.append(d)
+        if sys.platform != 'win32' and not tls_paths:
+            # 预编译运行时库内置 mbedTLS 分支；随包缺 TLS 静态库必须显式失败，
+            # 不允许链接时静默落到 stub/缺符号。
+            tls_assets = resolve_posix_tls_assets()
+            if tls_assets['libdir'] not in tls_lib_dirs:
+                tls_lib_dirs.append(tls_assets['libdir'])
         if verbose:
             print(f"[3/6] 使用预编译运行时库: {prebuilt['runtime']}")
-            if tls_libs:
-                print(f"      TLS 静态库: {', '.join(tls_libs)}")
+            if tls_paths:
+                print(f"      TLS 静态库: {', '.join(tls_paths)}")
+            elif tls_lib_dirs:
+                print(f"      TLS 静态库目录: {', '.join(tls_lib_dirs)}")
     else:
         # 编译 typed 运行时库
         runtime_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)))
@@ -660,6 +757,15 @@ def compile_light_typed(source_path: str, output_path: str = None, verbose: bool
         _rt_cmd = [clang, '-c', *opt_flags, *arch_flags, *debug_flags, *msvc_cflags]
         if private_sysroot:
             _rt_cmd.extend(['-isysroot', private_sysroot])
+        if sys.platform != 'win32':
+            # ADR-3C2（T-1867）：POSIX 强制启用 mbedTLS 真实现，缺库直接抛错；
+            # 不定义 LIGHT_TLS_MBEDTLS 会让 runtime 落到 stub，属于静默降级明文。
+            tls_assets = resolve_posix_tls_assets()
+            _rt_cmd.extend(['-DLIGHT_TLS_MBEDTLS', '-I', tls_assets['include']])
+            if tls_assets['libdir'] not in tls_lib_dirs:
+                tls_lib_dirs.append(tls_assets['libdir'])
+            if verbose:
+                print(f"      mbedTLS: {tls_assets['root']} (-DLIGHT_TLS_MBEDTLS)")
         _rt_cmd.extend([runtime_c, '-o', runtime_o])
         result = subprocess.run(
             _rt_cmd,
@@ -696,12 +802,14 @@ def compile_light_typed(source_path: str, output_path: str = None, verbose: bool
         print(f"[5/6] 链接为可执行文件...")
 
     link_args = [clang, *clang_support.get('link_flags', []), *arch_flags, *msvc_ldflags,
-                 ir_o, *runtime_objs, *tls_libs]
+                 ir_o, *runtime_objs]
     if private_sysroot:
         link_args.extend(['-isysroot', private_sysroot])
     link_args.extend(['-o', exe_path])
     if debug:
         link_args.append('-g')
+    for d in tls_lib_dirs:
+        link_args.extend(['-L', d])
     link_args.extend(get_link_libs())
     if lto:
         link_args.extend(get_lto_link_flags())
@@ -1903,25 +2011,58 @@ def compile_light_project(source_path: str, output_path: str = None, verbose: bo
     # IR 验证
     verify_ir_with_clang(ll_path, clang, verbose)
 
-    # 编译 typed 运行时库
+    # 编译 typed 运行时库（或多模块路径同样优先复用预编译运行库）
+    clang_support = _clang_toolchain_support(clang)
+    clang_env = clang_support.get('env')
+    private_sysroot = clang_support.get('sysroot')
+    prebuilt = find_prebuilt_runtime_libs(clang)
     runtime_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)))
     runtime_c = os.path.join(runtime_dir, 'runtime_typed.c')
     runtime_o = base_path + '_runtime.o'
+    runtime_objs = []
+    tls_lib_dirs = []
 
     # 使用优化级别对应的编译参数
     opt_flags = get_optimization_flags(optimize_level, optimize_size=optimize_size, lto=lto)
     arch_flags = get_arch_specific_cflags(target_arch)
     debug_flags = ['-g'] if debug else []
 
-    if verbose:
-        print("[3/5] 编译 typed 运行时库...")
-
-    result = subprocess.run(
-        [clang, '-c', *opt_flags, *arch_flags, *debug_flags, *msvc_cflags, runtime_c, '-o', runtime_o],
-        capture_output=True, text=True, encoding='utf-8', errors='replace'
-    )
-    if result.returncode != 0:
-        raise RuntimeError(f"运行时库编译失败:\n{result.stderr}")
+    if prebuilt:
+        runtime_objs.append(prebuilt['runtime'])
+        tls_paths = prebuilt.get('tls', [])
+        for tp in tls_paths:
+            d = os.path.dirname(os.path.abspath(tp))
+            if d not in tls_lib_dirs:
+                tls_lib_dirs.append(d)
+        if sys.platform != 'win32' and not tls_paths:
+            tls_assets = resolve_posix_tls_assets()
+            if tls_assets['libdir'] not in tls_lib_dirs:
+                tls_lib_dirs.append(tls_assets['libdir'])
+        if verbose:
+            print(f"[3/5] 使用预编译运行时库: {prebuilt['runtime']}")
+    else:
+        if verbose:
+            print("[3/5] 编译 typed 运行时库...")
+        _rt_cmd = [clang, '-c', *opt_flags, *arch_flags, *debug_flags, *msvc_cflags]
+        if private_sysroot:
+            _rt_cmd.extend(['-isysroot', private_sysroot])
+        if sys.platform != 'win32':
+            # ADR-3C2（T-1867）：多模块生产路径同样强制 mbedTLS，不静默退回 stub
+            tls_assets = resolve_posix_tls_assets()
+            _rt_cmd.extend(['-DLIGHT_TLS_MBEDTLS', '-I', tls_assets['include']])
+            if tls_assets['libdir'] not in tls_lib_dirs:
+                tls_lib_dirs.append(tls_assets['libdir'])
+            if verbose:
+                print(f"      mbedTLS: {tls_assets['root']} (-DLIGHT_TLS_MBEDTLS)")
+        _rt_cmd.extend([runtime_c, '-o', runtime_o])
+        result = subprocess.run(
+            _rt_cmd,
+            capture_output=True, text=True, encoding='utf-8', errors='replace',
+            env=clang_env,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"运行时库编译失败:\n{result.stderr}")
+        runtime_objs.append(runtime_o)
 
     # 编译 .ll 为 .o
     if verbose:
@@ -1942,9 +2083,11 @@ def compile_light_project(source_path: str, output_path: str = None, verbose: bo
     if verbose:
         print(f"[5/5] 链接为可执行文件...")
 
-    link_args = [clang, *arch_flags, *msvc_ldflags, ir_o, runtime_o, '-o', exe_path]
+    link_args = [clang, *arch_flags, *msvc_ldflags, ir_o, *runtime_objs, '-o', exe_path]
     if debug:
         link_args.append('-g')
+    for d in tls_lib_dirs:
+        link_args.extend(['-L', d])
     link_args.extend(get_link_libs())
     if lto:
         link_args.extend(get_lto_link_flags())

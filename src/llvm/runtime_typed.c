@@ -15026,7 +15026,24 @@ int dv_tls_handshake(LightTLS* t) {
     {
         char ebuf[128];
         mbedtls_strerror(r, ebuf, sizeof(ebuf));
-        snprintf(g_tls_error, sizeof(g_tls_error), "TLS 握手失败: %s (-0x%04X)", ebuf, (unsigned)(-r));
+        /* ADR-3C2（T-1867）：校验失败时追加上 mbedTLS 的具体原因位
+           （过期 / 主机名不匹配 / 非受信 CA 等），避免只有笼统 X509 错误。 */
+        uint32_t vr = (t->verify && t->hs_started) ? mbedtls_ssl_get_verify_result(&t->ssl) : 0;
+        if (vr != 0) {
+            char vinfo[320];
+            vinfo[0] = '\0';
+            mbedtls_x509_crt_verify_info(vinfo, sizeof(vinfo), "", vr);
+            for (char* q = vinfo; *q; ++q) {
+                if (*q == '\n' || *q == '\r') *q = ' ';
+            }
+            snprintf(g_tls_error, sizeof(g_tls_error),
+                     "TLS 握手失败（证书校验不通过，host=%s）: %s | flags=0x%08X | %s (-0x%04X)",
+                     t->host, ebuf, (unsigned)vr, vinfo, (unsigned)(-r));
+        } else {
+            snprintf(g_tls_error, sizeof(g_tls_error),
+                     "TLS 握手失败（host=%s）: %s (-0x%04X)",
+                     t->host, ebuf, (unsigned)(-r));
+        }
     }
     return DV_TLS_ERROR;
 }
